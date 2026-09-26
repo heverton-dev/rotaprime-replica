@@ -13,11 +13,11 @@ export function PageHeader({
   className,
 }: {
   titulo: ReactNode;
-  descricao?: ReactNode;
-  acoes?: ReactNode;
+  descricao?: ReactNode | undefined;
+  acoes?: ReactNode | undefined;
   /** Elemento à esquerda do título (botão de menu, voltar). */
-  antes?: ReactNode;
-  className?: string;
+  antes?: ReactNode | undefined;
+  className?: string | undefined;
 }) {
   return (
     <header className={cn("header-floating border-b border-border bg-card/85 print:hidden", className)}>
