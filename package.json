@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint:codigo": "eslint . --rule \"prettier/prettier: off\"",
-    "verificar": "npm run typecheck && npm run lint:codigo && npm test && npm run build"
+    "verificar": "npm run gate:seguranca && npm run typecheck && npm run lint:codigo && npm test && npm run build",
+    "gate:seguranca": "node scripts/validar-seguranca.mjs",
+    "hooks:instalar": "git config core.hooksPath .githooks"
   },
   "overrides": {
     "rolldown": "1.2.1"

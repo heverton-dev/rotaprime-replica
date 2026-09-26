@@ -39,3 +39,4 @@ dist-ssr
 
 # AIDD Forge: dependencias (lockfiles ficam versionados: npm ci e Lovable precisam deles)
 node_modules/
+.git-verificar.log

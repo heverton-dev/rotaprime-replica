@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blindagem AIDD: nunca commitar vermelho. Ativar uma vez: npm run hooks:instalar
+npm run --silent verificar > .git-verificar.log 2>&1 || { tail -n 30 .git-verificar.log; echo "[pre-commit] suite vermelha: commit bloqueado"; exit 1; }
+rm -f .git-verificar.log
