@@ -1,5 +1,6 @@
 import "leaflet/dist/leaflet.css";
-import { MapContainer, TileLayer, CircleMarker, Popup, Polyline } from "react-leaflet";
+import { divIcon } from "leaflet";
+import { MapContainer, TileLayer, CircleMarker, Marker, Popup, Polyline, Tooltip } from "react-leaflet";
 
 export type MapPonto = {
   id: string;
@@ -8,7 +9,35 @@ export type MapPonto = {
   titulo: string;
   subtitulo?: string;
   cor: string;
+  tipo?: "parada" | "estafeta";
+  fotoUrl?: string | null;
+  iniciais?: string;
+  onClick?: () => void;
 };
+
+function iconeEstafeta(ponto: MapPonto) {
+  const elemento = document.createElement("div");
+  elemento.className = "courier-map-marker";
+
+  if (ponto.fotoUrl) {
+    const imagem = document.createElement("img");
+    imagem.src = ponto.fotoUrl;
+    imagem.alt = "";
+    elemento.appendChild(imagem);
+  } else {
+    const iniciais = document.createElement("span");
+    iniciais.textContent = ponto.iniciais ?? "E";
+    elemento.appendChild(iniciais);
+  }
+
+  return divIcon({
+    html: elemento,
+    className: "courier-map-icon",
+    iconSize: [48, 48],
+    iconAnchor: [24, 24],
+    tooltipAnchor: [0, -26],
+  });
+}
 
 export function FleetMap({
   pontos,
@@ -44,24 +73,35 @@ export function FleetMap({
             pathOptions={{ color: "#1f3f66", weight: 3, opacity: 0.6 }}
           />
         ) : null}
-        {pontos.map((p) => (
-          <CircleMarker
-            key={p.id}
-            center={[p.lat, p.lng]}
-            radius={9}
-            pathOptions={{ color: p.cor, fillColor: p.cor, fillOpacity: 0.85, weight: 2 }}
-          >
-            <Popup>
-              <strong>{p.titulo}</strong>
-              {p.subtitulo ? (
-                <>
-                  <br />
-                  {p.subtitulo}
-                </>
-              ) : null}
-            </Popup>
-          </CircleMarker>
-        ))}
+        {pontos.map((p) =>
+          p.tipo === "estafeta" ? (
+            <Marker
+              key={p.id}
+              position={[p.lat, p.lng]}
+              icon={iconeEstafeta(p)}
+              {...(p.onClick ? { eventHandlers: { click: p.onClick } } : {})}
+              keyboard={Boolean(p.onClick)}
+              title={`Ver rota de ${p.titulo}`}
+            >
+              <Tooltip direction="top">
+                <strong>{p.titulo}</strong>
+                {p.subtitulo ? <><br />{p.subtitulo}</> : null}
+              </Tooltip>
+            </Marker>
+          ) : (
+            <CircleMarker
+              key={p.id}
+              center={[p.lat, p.lng]}
+              radius={9}
+              pathOptions={{ color: p.cor, fillColor: p.cor, fillOpacity: 0.85, weight: 2 }}
+            >
+              <Popup>
+                <strong>{p.titulo}</strong>
+                {p.subtitulo ? <><br />{p.subtitulo}</> : null}
+              </Popup>
+            </CircleMarker>
+          ),
+        )}
       </MapContainer>
     </div>
   );

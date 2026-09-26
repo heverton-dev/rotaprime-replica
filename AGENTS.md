@@ -21,9 +21,12 @@ Leia `SPEC.md` primeiro (fonte funcional). UI e textos em português de Portugal
 - Mapas Leaflet/OSM carregados só no cliente — Leaflet quebra no SSR.
 - Escritas do estafeta passam por `src/lib/offline.ts` — garante offline-first.
 - Endpoint MCP é só leitura e sem dados pessoais — é público.
+- Elementos visuais comuns (KPIs, estados, campos, secções, formatadores pt-PT) vivem em `src/shared` e importam-se de `@/shared` — evita retrabalho e mantém consistência.
 - Cores só por tokens semânticos em `src/styles.css` — mantém tema e modo escuro.
 - Classificação de ocorrências por IA só no servidor (`src/lib/ocorrencias.functions.ts`, `/v1/responses`, streaming) — a chave nunca vai ao cliente.
 - Posição dos estafetas em `courier_locations` (uma linha por estafeta, realtime) — o mapa ao vivo lê só a última posição.
+- Fotografias de perfil são JPEGs quadrados otimizados e guardados em `profiles.avatar_url` sob RLS — mantém os marcadores privados e evita dependências de URLs temporários.
+- Relatórios PDF do painel são gerados no navegador com jsPDF a partir dos filtros ativos — evita expor dados operacionais num serviço externo.
 
 
 <!-- AIDD-FORGE:EXEC-DIRECTIVES:BEGIN -->

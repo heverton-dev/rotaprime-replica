@@ -17,7 +17,7 @@ export const TABELAS: Tabela[] = [
     nome: "profiles",
     desc: "Perfil de cada utilizador (criado automaticamente no registo).",
     acesso: "Gestores leem/editam todos; cada utilizador lê o seu.",
-    colunas: [c("id", "string"), c("nome", "string"), c("telefone", "string", true), c("carta_conducao", "string", true), c("base", "string", true), c("ativo", "boolean"), c("created_at", "string"), c("updated_at", "string")],
+    colunas: [c("id", "string"), c("nome", "string"), c("telefone", "string", true), c("carta_conducao", "string", true), c("base", "string", true), c("avatar_url", "string", true), c("ativo", "boolean"), c("created_at", "string"), c("updated_at", "string")],
   },
   {
     nome: "user_roles",

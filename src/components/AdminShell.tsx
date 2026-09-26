@@ -61,7 +61,7 @@ export function AdminShell({
     <div className="min-h-screen bg-background md:grid md:grid-cols-[248px_1fr]">
       <aside
         className={cn(
-          "bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-screen md:border-r md:border-sidebar-border",
+          "bg-sidebar text-sidebar-foreground print:hidden md:sticky md:top-0 md:h-screen md:border-r md:border-sidebar-border",
           aberto ? "block" : "hidden md:block",
         )}
       >
@@ -115,7 +115,7 @@ export function AdminShell({
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="border-b border-border bg-card">
+        <header className="border-b border-border bg-card print:hidden">
           <div className="flex items-start justify-between gap-4 px-4 py-4 md:px-8 md:py-6">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ export function AdminShell({
             {acoes ? <div className="flex shrink-0 gap-2">{acoes}</div> : null}
           </div>
         </header>
-        <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-6 print:p-0 md:px-8">{children}</main>
       </div>
     </div>
   );

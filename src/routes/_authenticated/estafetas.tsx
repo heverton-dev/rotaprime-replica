@@ -1,9 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { InlineEditField, StatusBadge } from "@/shared";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { StatusBadge } from "@/components/StatusBadge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -38,7 +42,7 @@ function Estafetas() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, nome, telefone, carta_conducao, base, ativo")
+        .select("id, nome, telefone, carta_conducao, base, ativo, avatar_url")
         .order("nome");
       if (error) throw error;
       return data;
@@ -107,17 +111,23 @@ function Estafetas() {
                 />
               </CardHeader>
               <CardContent className="space-y-3">
-                <Campo
+                <FotografiaPerfil
+                  id={p.id}
+                  nome={p.nome || "Estafeta"}
+                  foto={p.avatar_url}
+                  onGuardar={(foto) => guardar.mutate({ id: p.id, campos: { avatar_url: foto } })}
+                />
+                <InlineEditField
                   label="Telefone"
                   valor={p.telefone ?? ""}
                   onGuardar={(v) => guardar.mutate({ id: p.id, campos: { telefone: v } })}
                 />
-                <Campo
+                <InlineEditField
                   label="Carta de condução"
                   valor={p.carta_conducao ?? ""}
                   onGuardar={(v) => guardar.mutate({ id: p.id, campos: { carta_conducao: v } })}
                 />
-                <Campo
+                <InlineEditField
                   label="Base operacional"
                   valor={p.base ?? ""}
                   onGuardar={(v) => guardar.mutate({ id: p.id, campos: { base: v } })}
@@ -152,24 +162,65 @@ function Estafetas() {
   );
 }
 
-function Campo({
-  label,
-  valor,
-  onGuardar,
-}: {
-  label: string;
-  valor: string;
-  onGuardar: (v: string) => void;
-}) {
+function FotografiaPerfil({ id, nome, foto, onGuardar }: { id: string; nome: string; foto: string | null; onGuardar: (foto: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [aProcessar, setAProcessar] = useState(false);
+  const iniciais = nome.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
+
+  const escolher = async (ficheiro?: File) => {
+    if (!ficheiro) return;
+    setAProcessar(true);
+    try {
+      const fotoOtimizada = await otimizarFotografia(ficheiro);
+      onGuardar(fotoOtimizada);
+    } catch {
+      toast.error("Não foi possível preparar a fotografia.");
+    } finally {
+      setAProcessar(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+
   return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <Input
-        defaultValue={valor}
-        onBlur={(e) => {
-          if (e.target.value !== valor) onGuardar(e.target.value);
-        }}
-      />
+    <div className="flex items-center gap-3 border-b border-border pb-3">
+      <Avatar className="h-14 w-14 border border-border">
+        <AvatarImage src={foto ?? undefined} alt={`Fotografia de ${nome}`} />
+        <AvatarFallback>{iniciais}</AvatarFallback>
+      </Avatar>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">Fotografia de perfil</p>
+        <p className="text-xs text-muted-foreground">Usada na identificação do mapa ao vivo.</p>
+      </div>
+      <input ref={input} id={`foto-${id}`} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void escolher(e.target.files?.[0])} />
+      <Button type="button" size="icon" variant="outline" disabled={aProcessar} onClick={() => input.current?.click()} title="Alterar fotografia" aria-label={`Alterar fotografia de ${nome}`}>
+        {aProcessar ? <Loader2 className="animate-spin" /> : <Camera />}
+      </Button>
     </div>
   );
+}
+
+function otimizarFotografia(ficheiro: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onerror = () => reject(new Error("Leitura inválida"));
+    leitor.onload = () => {
+      const imagem = new Image();
+      imagem.onerror = () => reject(new Error("Imagem inválida"));
+      imagem.onload = () => {
+        const tamanho = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = tamanho;
+        canvas.height = tamanho;
+        const contexto = canvas.getContext("2d");
+        if (!contexto) return reject(new Error("Imagem inválida"));
+        const lado = Math.min(imagem.width, imagem.height);
+        const origemX = (imagem.width - lado) / 2;
+        const origemY = (imagem.height - lado) / 2;
+        contexto.drawImage(imagem, origemX, origemY, lado, lado, 0, 0, tamanho, tamanho);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      imagem.src = String(leitor.result);
+    };
+    leitor.readAsDataURL(ficheiro);
+  });
 }
