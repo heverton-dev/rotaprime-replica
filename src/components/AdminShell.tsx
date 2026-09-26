@@ -263,6 +263,7 @@ export function AdminShell({
                   const ligacao = (
                     <Link
                       to={item.to}
+                      aria-label={n > 0 ? `${item.label} (${n})` : item.label}
                       aria-current={ativo ? "page" : undefined}
                       className={cn(
                         "group relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
