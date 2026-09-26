@@ -7,6 +7,7 @@ import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
@@ -47,7 +48,7 @@ function MapaAoVivo() {
       const [rotas, locs, perfis] = await Promise.all([
         supabase.from("delivery_routes").select("id, nome, estafeta_id, estado").eq("data", hoje),
         supabase.from("courier_locations").select("*"),
-        supabase.from("profiles").select("id, nome, avatar_url"),
+        supabase.from("profiles").select("id, nome, telefone, carta_conducao, base, ativo, avatar_url"),
       ]);
       if (rotas.error) throw rotas.error;
       const ids = (rotas.data ?? []).map((r) => r.id);
@@ -140,11 +141,25 @@ function MapaAoVivo() {
               const feitas = s.filter((x) => x.estado !== "pendente" && x.estado !== "em_curso").length;
               const loc = d!.locs.find((l) => l.user_id === r.estafeta_id);
               const minutos = loc ? Math.round((Date.now() - new Date(loc.updated_at).getTime()) / 60000) : null;
+              const perfil = d!.perfis.find((p) => p.id === r.estafeta_id);
+              const nome = nomeDe(r.estafeta_id);
               return (
-                <div key={r.id} className="space-y-1 border-b border-border pb-3 last:border-0">
-                  <p className="text-sm font-semibold">{nomeDe(r.estafeta_id)}</p>
-                  <p className="text-xs text-muted-foreground">{r.nome}</p>
-                  <div className="flex flex-wrap items-center gap-2">
+                <div key={r.id} className="flex gap-3 border-b border-border pb-4 last:border-0">
+                  <Avatar className="h-10 w-10 shrink-0 border border-border">
+                    <AvatarImage src={perfil?.avatar_url ?? undefined} alt={nome} />
+                    <AvatarFallback>{iniciaisDe(nome)}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto max-w-full justify-start overflow-hidden p-0 text-left text-sm font-semibold"
+                      onClick={() => r.estafeta_id && setEstafetaSelecionado(r.estafeta_id)}
+                    >
+                      <span className="truncate">{nome}</span>
+                    </Button>
+                    <p className="truncate text-xs text-muted-foreground">{r.nome}</p>
+                    <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge label={`${feitas}/${s.length} paradas`} tone="info" />
                     {minutos == null ? (
                       <StatusBadge label="Sem sinal" tone="muted" />
@@ -153,6 +168,7 @@ function MapaAoVivo() {
                     ) : (
                       <StatusBadge label={`Há ${minutos} min`} tone="warning" />
                     )}
+                    </div>
                   </div>
                 </div>
               );
@@ -185,6 +201,12 @@ function MapaAoVivo() {
 
           {rotaSelecionada ? (
             <div className="space-y-5">
+              <div className="grid gap-x-6 gap-y-3 rounded-md border border-border p-4 text-sm sm:grid-cols-2">
+                <DadoEstafeta label="Telefone" valor={perfilSelecionado?.telefone || "Não indicado"} />
+                <DadoEstafeta label="Carta de condução" valor={perfilSelecionado?.carta_conducao || "Não indicada"} />
+                <DadoEstafeta label="Base operacional" valor={perfilSelecionado?.base || "Não indicada"} />
+                <DadoEstafeta label="Estado do cadastro" valor={perfilSelecionado?.ativo ? "Ativo" : "Inativo"} />
+              </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-md border border-border p-3">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground"><RouteIcon /> Rota</div>
@@ -216,7 +238,7 @@ function MapaAoVivo() {
                       <p className="truncate text-sm font-medium">{parada.cliente}</p>
                       <p className="truncate text-xs text-muted-foreground">{parada.morada}</p>
                     </div>
-                    <StatusBadge label={STOP_ESTADOS[parada.estado as keyof typeof STOP_ESTADOS]?.label ?? parada.estado} tone={parada.estado === "concluida" || parada.estado === "entregue" ? "success" : parada.estado === "insucesso" ? "danger" : parada.estado === "em_curso" ? "info" : "muted"} />
+                    <StatusBadge label={STOP_ESTADOS[parada.estado as keyof typeof STOP_ESTADOS]?.label ?? parada.estado} tone={parada.estado === "concluida" || parada.estado === "entregue" ? "success" : parada.estado === "insucesso" ? "destructive" : parada.estado === "em_curso" ? "info" : "muted"} />
                   </div>
                 ))}
               </div>
@@ -227,5 +249,14 @@ function MapaAoVivo() {
         </DialogContent>
       </Dialog>
     </AdminShell>
+  );
+}
+
+function DadoEstafeta({ label, valor }: { label: string; valor: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="truncate font-medium">{valor}</p>
+    </div>
   );
 }

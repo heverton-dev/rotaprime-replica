@@ -1,30 +1,3 @@
-/* Fotografia circular usada pelos estafetas no mapa Leaflet. */
-.courier-map-icon {
-  background: transparent;
-  border: 0;
-}
-
-.courier-map-marker {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  place-items: center;
-  overflow: hidden;
-  border: 3px solid var(--background);
-  border-radius: 999px;
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-  box-shadow: 0 4px 14px color-mix(in oklab, var(--foreground) 30%, transparent);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.courier-map-marker img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -252,4 +225,32 @@
 @utility touch-target {
   min-height: 48px;
   min-width: 48px;
+}
+
+/* Fotografia circular usada pelos estafetas no mapa Leaflet. */
+.courier-map-icon {
+  background: transparent;
+  border: 0;
+}
+
+.courier-map-marker {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--background);
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  box-shadow: 0 4px 14px color-mix(in oklab, var(--foreground) 30%, transparent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.courier-map-marker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
