@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790427049779,
+      "tag": "0000_rotaprime_schema_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790427063408,
+      "tag": "0001_rotaprime_function_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790427082371,
+      "tag": "0002_rotaprime_seed_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790427092448,
+      "tag": "0003_rotaprime_confirm_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790427104127,
+      "tag": "0004_rotaprime_assign_estafeta",
+      "breakpoints": true
+    }
+  ]
+}

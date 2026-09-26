@@ -1,0 +1,14 @@
+{
+  "source": "github:heverton-dev/rotaprime",
+  "capabilities": [
+    { "capability": "code", "source": "github repo", "outcome": "copied byte-for-byte into project", "status": "verified", "next_action": null },
+    { "capability": "schema", "source": "supabase/migrations (5 files)", "outcome": "applied via lov_database--migration", "status": "verified", "next_action": null },
+    { "capability": "records", "source": "seed data inside migrations", "outcome": "vehicles, route, stops seeded", "status": "verified", "next_action": null },
+    { "capability": "auth identities", "source": "seed migration", "outcome": "4 users recreated with roles (god/super_admin/admin/estafeta), email auth enabled, signup disabled, auto-confirm on", "status": "verified", "next_action": null },
+    { "capability": "authorization", "source": "user_roles + has_role/is_gestor + RLS", "outcome": "migrated", "status": "verified", "next_action": null },
+    { "capability": "public endpoints", "source": "/api/public/openapi.json, /api/public/mcp", "outcome": "routes copied", "status": "verified", "next_action": null },
+    { "capability": "storage", "source": "none detected", "outcome": "n/a", "status": "verified", "next_action": null },
+    { "capability": "external providers", "source": "OpenStreetMap/Nominatim (keyless)", "outcome": "works without keys", "status": "verified", "next_action": null },
+    { "capability": "verification", "source": "playwright", "outcome": "home page renders; login as entregador@ctt.com lands on /app with seeded route and map", "status": "verified", "next_action": null }
+  ]
+}
