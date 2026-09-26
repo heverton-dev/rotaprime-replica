@@ -1,11 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Clock3, MapPin, Route as RouteIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 import { STOP_ESTADOS } from "@/lib/domain";
 
 export const Route = createFileRoute("/_authenticated/mapa")({
@@ -33,6 +37,7 @@ const COR_ESTAFETA = "#111827";
 
 function MapaAoVivo() {
   const qc = useQueryClient();
+  const [estafetaSelecionado, setEstafetaSelecionado] = useState<string | null>(null);
   const hoje = new Date().toISOString().slice(0, 10);
 
   const dados = useQuery({
@@ -40,9 +45,9 @@ function MapaAoVivo() {
     refetchInterval: 60000,
     queryFn: async () => {
       const [rotas, locs, perfis] = await Promise.all([
-        supabase.from("delivery_routes").select("id, nome, estafeta_id").eq("data", hoje),
+        supabase.from("delivery_routes").select("id, nome, estafeta_id, estado").eq("data", hoje),
         supabase.from("courier_locations").select("*"),
-        supabase.from("profiles").select("id, nome"),
+        supabase.from("profiles").select("id, nome, avatar_url"),
       ]);
       if (rotas.error) throw rotas.error;
       const ids = (rotas.data ?? []).map((r) => r.id);
@@ -71,6 +76,9 @@ function MapaAoVivo() {
       .on("postgres_changes", { event: "*", schema: "public", table: "stops" }, () =>
         void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
       )
+      .on("postgres_changes", { event: "*", schema: "public", table: "delivery_routes" }, () =>
+        void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
+      )
       .subscribe();
     return () => {
       void supabase.removeChannel(canal);
@@ -79,6 +87,7 @@ function MapaAoVivo() {
 
   const d = dados.data;
   const nomeDe = (id: string | null) => d?.perfis.find((p) => p.id === id)?.nome || "Estafeta";
+  const iniciaisDe = (nome: string) => nome.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
 
   const pontos: MapPonto[] = [
     ...(d?.stops ?? [])
@@ -98,8 +107,21 @@ function MapaAoVivo() {
       titulo: nomeDe(l.user_id),
       subtitulo: `Atualizado às ${new Date(l.updated_at).toLocaleTimeString("pt-PT")}`,
       cor: COR_ESTAFETA,
+      tipo: "estafeta" as const,
+      fotoUrl: d?.perfis.find((p) => p.id === l.user_id)?.avatar_url,
+      iniciais: iniciaisDe(nomeDe(l.user_id)),
+      onClick: () => setEstafetaSelecionado(l.user_id),
     })),
   ];
+
+  const perfilSelecionado = d?.perfis.find((p) => p.id === estafetaSelecionado);
+  const localizacaoSelecionada = d?.locs.find((l) => l.user_id === estafetaSelecionado);
+  const rotaSelecionada = d?.rotas.find((r) => r.estafeta_id === estafetaSelecionado);
+  const paradasSelecionadas = (d?.stops ?? [])
+    .filter((s) => s.route_id === rotaSelecionada?.id)
+    .sort((a, b) => a.ordem - b.ordem);
+  const concluidas = paradasSelecionadas.filter((s) => s.estado === "concluida" || s.estado === "entregue").length;
+  const progresso = paradasSelecionadas.length ? Math.round((concluidas / paradasSelecionadas.length) * 100) : 0;
 
   return (
     <AdminShell titulo="Mapa ao vivo" descricao="Posição dos estafetas e estado das entregas de hoje, atualizado em tempo real.">
@@ -135,10 +157,75 @@ function MapaAoVivo() {
                 </div>
               );
             })}
-            <p className="text-xs text-muted-foreground">Ponto escuro no mapa = estafeta; cores = estado da parada.</p>
+            <p className="text-xs text-muted-foreground">Fotografia no mapa = estafeta; cores = estado da parada.</p>
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={Boolean(estafetaSelecionado)} onOpenChange={(aberto) => !aberto && setEstafetaSelecionado(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <div className="flex items-center gap-3 pr-8">
+              <Avatar className="h-12 w-12 border border-border">
+                <AvatarImage src={perfilSelecionado?.avatar_url ?? undefined} alt={perfilSelecionado?.nome ?? "Estafeta"} />
+                <AvatarFallback>{iniciaisDe(perfilSelecionado?.nome || "Estafeta")}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <DialogTitle className="truncate">{perfilSelecionado?.nome || "Estafeta"}</DialogTitle>
+                <DialogDescription className="flex items-center gap-1">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+                  </span>
+                  Atualização em tempo real
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          {rotaSelecionada ? (
+            <div className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-md border border-border p-3">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground"><RouteIcon /> Rota</div>
+                  <p className="mt-1 truncate text-sm font-semibold">{rotaSelecionada.nome}</p>
+                </div>
+                <div className="rounded-md border border-border p-3">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground"><MapPin /> Progresso</div>
+                  <p className="mt-1 text-sm font-semibold numeric-data">{concluidas}/{paradasSelecionadas.length} paradas</p>
+                </div>
+                <div className="rounded-md border border-border p-3">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground"><Clock3 /> Último sinal</div>
+                  <p className="mt-1 text-sm font-semibold numeric-data">
+                    {localizacaoSelecionada ? new Date(localizacaoSelecionada.updated_at).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "Sem sinal"}
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span>Progresso da rota</span><span className="font-semibold numeric-data">{progresso}%</span>
+                </div>
+                <Progress value={progresso} />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold">Paradas de hoje</h3>
+                {paradasSelecionadas.map((parada) => (
+                  <div key={parada.id} className="flex items-start gap-3 rounded-md border border-border p-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-secondary-foreground numeric-data">{parada.ordem}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{parada.cliente}</p>
+                      <p className="truncate text-xs text-muted-foreground">{parada.morada}</p>
+                    </div>
+                    <StatusBadge label={STOP_ESTADOS[parada.estado as keyof typeof STOP_ESTADOS]?.label ?? parada.estado} tone={parada.estado === "concluida" || parada.estado === "entregue" ? "success" : parada.estado === "insucesso" ? "danger" : parada.estado === "em_curso" ? "info" : "muted"} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="py-8 text-center text-sm text-muted-foreground">Este estafeta não tem rota atribuída para hoje.</p>
+          )}
+        </DialogContent>
+      </Dialog>
     </AdminShell>
   );
 }
