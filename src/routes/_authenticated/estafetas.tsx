@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { InlineEditField, StatusBadge } from "@/shared";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -117,17 +117,17 @@ function Estafetas() {
                   foto={p.avatar_url}
                   onGuardar={(foto) => guardar.mutate({ id: p.id, campos: { avatar_url: foto } })}
                 />
-                <Campo
+                <InlineEditField
                   label="Telefone"
                   valor={p.telefone ?? ""}
                   onGuardar={(v) => guardar.mutate({ id: p.id, campos: { telefone: v } })}
                 />
-                <Campo
+                <InlineEditField
                   label="Carta de condução"
                   valor={p.carta_conducao ?? ""}
                   onGuardar={(v) => guardar.mutate({ id: p.id, campos: { carta_conducao: v } })}
                 />
-                <Campo
+                <InlineEditField
                   label="Base operacional"
                   valor={p.base ?? ""}
                   onGuardar={(v) => guardar.mutate({ id: p.id, campos: { base: v } })}
@@ -223,26 +223,4 @@ function otimizarFotografia(ficheiro: File): Promise<string> {
     };
     leitor.readAsDataURL(ficheiro);
   });
-}
-
-function Campo({
-  label,
-  valor,
-  onGuardar,
-}: {
-  label: string;
-  valor: string;
-  onGuardar: (v: string) => void;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <Input
-        defaultValue={valor}
-        onBlur={(e) => {
-          if (e.target.value !== valor) onGuardar(e.target.value);
-        }}
-      />
-    </div>
-  );
 }
