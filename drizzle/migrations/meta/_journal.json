@@ -29,6 +29,13 @@
       "when": 1790427092448,
       "tag": "0003_rotaprime_confirm_users",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790427104127,
+      "tag": "0004_rotaprime_assign_estafeta",
+      "breakpoints": true
     }
   ]
 }
