@@ -63,7 +63,7 @@ function Landing() {
             Gestão operacional de entregas · Portugal
           </p>
           <h1 className="mt-4 max-w-3xl text-4xl leading-tight md:text-5xl">
-            Frota, rotas e estafetas sob controlo — do check-in ao comprovativo de entrega.
+            Frota, rotas e estafetas sob controlo: do check-in ao comprovativo de entrega.
           </h1>
           <p className="mt-5 max-w-2xl text-base text-muted-foreground">
             Painel corporativo para a gestão e aplicação móvel para o estafeta, com validação de
