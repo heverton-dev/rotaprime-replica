@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedCustosRouteImport } from './routes/_authenticated/custos'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedEstafetasRouteImport } from './routes/_authenticated/estafetas'
+import { Route as AuthenticatedOcorrenciasRouteImport } from './routes/_authenticated/ocorrencias'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedVeiculosRouteImport } from './routes/_authenticated/veiculos'
@@ -61,6 +62,12 @@ const AuthenticatedEstafetasRoute = AuthenticatedEstafetasRouteImport.update({
   path: '/estafetas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedOcorrenciasRoute =
+  AuthenticatedOcorrenciasRouteImport.update({
+    id: '/ocorrencias',
+    path: '/ocorrencias',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
@@ -151,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/custos': typeof AuthenticatedCustosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/estafetas': typeof AuthenticatedEstafetasRoute
+  '/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/studio': typeof AuthenticatedStudioRouteWithChildren
   '/veiculos': typeof AuthenticatedVeiculosRoute
@@ -174,6 +182,7 @@ export interface FileRoutesByTo {
   '/custos': typeof AuthenticatedCustosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/estafetas': typeof AuthenticatedEstafetasRoute
+  '/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/veiculos': typeof AuthenticatedVeiculosRoute
   '/app/ponto': typeof AuthenticatedAppPontoRoute
@@ -198,6 +207,7 @@ export interface FileRoutesById {
   '/_authenticated/custos': typeof AuthenticatedCustosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/estafetas': typeof AuthenticatedEstafetasRoute
+  '/_authenticated/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRouteWithChildren
   '/_authenticated/veiculos': typeof AuthenticatedVeiculosRoute
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
     | '/custos'
     | '/dashboard'
     | '/estafetas'
+    | '/ocorrencias'
     | '/relatorios'
     | '/studio'
     | '/veiculos'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/custos'
     | '/dashboard'
     | '/estafetas'
+    | '/ocorrencias'
     | '/relatorios'
     | '/veiculos'
     | '/app/ponto'
@@ -269,6 +281,7 @@ export interface FileRouteTypes {
     | '/_authenticated/custos'
     | '/_authenticated/dashboard'
     | '/_authenticated/estafetas'
+    | '/_authenticated/ocorrencias'
     | '/_authenticated/relatorios'
     | '/_authenticated/studio'
     | '/_authenticated/veiculos'
@@ -337,6 +350,13 @@ declare module '@tanstack/react-router' {
       path: '/estafetas'
       fullPath: '/estafetas'
       preLoaderRoute: typeof AuthenticatedEstafetasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ocorrencias': {
+      id: '/_authenticated/ocorrencias'
+      path: '/ocorrencias'
+      fullPath: '/ocorrencias'
+      preLoaderRoute: typeof AuthenticatedOcorrenciasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/relatorios': {
@@ -477,6 +497,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCustosRoute: typeof AuthenticatedCustosRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedEstafetasRoute: typeof AuthenticatedEstafetasRoute
+  AuthenticatedOcorrenciasRoute: typeof AuthenticatedOcorrenciasRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRouteWithChildren
   AuthenticatedVeiculosRoute: typeof AuthenticatedVeiculosRoute
@@ -492,6 +513,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCustosRoute: AuthenticatedCustosRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedEstafetasRoute: AuthenticatedEstafetasRoute,
+  AuthenticatedOcorrenciasRoute: AuthenticatedOcorrenciasRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRouteWithChildren,
   AuthenticatedVeiculosRoute: AuthenticatedVeiculosRoute,
