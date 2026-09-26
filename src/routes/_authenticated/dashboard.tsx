@@ -6,7 +6,6 @@ import { AlertTriangle, CheckCircle2, Clock, Download, Gauge, MapPin, Printer, R
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AdminShell } from "@/components/AdminShell";
-import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { title: "Painel de controlo — Prime Router" },
       {
         name: "description",
-        content: "Indicadores operacionais, frota no mapa e alertas de SLA do dia.",
+        content: "Indicadores operacionais, financeiros e alertas de SLA do dia.",
       },
       { property: "og:title", content: "Painel de controlo — Prime Router" },
       { property: "og:description", content: "Indicadores operacionais e alertas de SLA do dia." },
@@ -34,14 +33,6 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   }),
   component: Dashboard,
 });
-
-const CORES: Record<string, string> = {
-  pendente: "#94a3b8",
-  em_curso: "#1f6feb",
-  concluida: "#15803d",
-  insucesso: "#e30613",
-  reversa: "#ea8c0c",
-};
 
 function Dashboard() {
   const { isGestor, roles } = useAuth();
@@ -186,17 +177,6 @@ function Dashboard() {
     }
   };
 
-  const pontos: MapPonto[] = lista
-    .filter((s) => s.lat != null && s.lng != null)
-    .map((s) => ({
-      id: s.id,
-      lat: s.lat as number,
-      lng: s.lng as number,
-      titulo: `#${s.ordem} ${s.cliente}`,
-      subtitulo: s.morada,
-      cor: CORES[s.estado] ?? "#94a3b8",
-    }));
-
   return (
     <AdminShell
       titulo="Painel de controlo"
@@ -250,22 +230,7 @@ function Dashboard() {
         <StatCard icon={AlertTriangle} label="Alertas SLA" valor={String(emAtraso.length)} tone={emAtraso.length ? "destructive" : "success"} />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-base">Monitorização em tempo real</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {pontos.length ? (
-              <FleetMap pontos={pontos} altura={380} />
-            ) : (
-              <p className="py-10 text-center text-sm text-muted-foreground">
-                Sem paradas com coordenadas para hoje.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
+      <div className="mt-4">
         <div className="space-y-4">
           <Card>
             <CardHeader>
