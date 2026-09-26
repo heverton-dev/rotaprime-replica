@@ -19,8 +19,9 @@ import { GRUPOS_NAVEGACAO, itemAtivo, type ItemNavegacao } from "@/lib/navegacao
 import { useTema } from "@/lib/tema";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
-  CommandDialog,
+  Command,
   CommandEmpty,
   CommandGroup,
   CommandInput,
@@ -33,6 +34,14 @@ import { PageHeader } from "@/shared";
 import { cn } from "@/lib/utils";
 
 const CHAVE_RECOLHIDO = "pr.menu-recolhido";
+
+/** Pesquisa sem acentos e sem distinção de maiúsculas (substring, não difusa). */
+function normalizar(t: string) {
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+function filtroPaleta(valor: string, pesquisa: string) {
+  return normalizar(valor).includes(normalizar(pesquisa.trim())) ? 1 : 0;
+}
 
 type Contadores = { alertas: number; custosPendentes: number; ocorrenciasAbertas: number };
 
@@ -442,9 +451,12 @@ export function AdminShell({
         <main className="min-w-0 flex-1 px-4 py-6 print:p-0 md:px-8">{children}</main>
       </div>
 
-      <CommandDialog open={paleta} onOpenChange={setPaleta}>
+      <Dialog open={paleta} onOpenChange={setPaleta}>
+        <DialogContent className="top-[12%] translate-y-0 overflow-hidden p-0 sm:max-w-xl">
+          <DialogTitle className="sr-only">Pesquisa rápida</DialogTitle>
+          <Command filter={filtroPaleta} className="[&_[cmdk-group-heading]]:eyebrow [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group]]:px-2 [&_[cmdk-item]]:h-10 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]_svg]:size-4">
         <CommandInput placeholder="Ir para uma página ou executar uma ação…" />
-        <CommandList>
+        <CommandList className="max-h-[60vh] pb-2">
           <CommandEmpty>Sem resultados.</CommandEmpty>
           {grupos.map((g) => (
             <CommandGroup key={g.id} heading={g.titulo}>
@@ -491,7 +503,9 @@ export function AdminShell({
             </CommandItem>
           </CommandGroup>
         </CommandList>
-      </CommandDialog>
+          </Command>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
