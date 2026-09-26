@@ -36,3 +36,6 @@ dist-ssr
 .env.local
 .env.*.local
 !.env.example
+
+# AIDD Forge: dependencias (lockfiles ficam versionados: npm ci e Lovable precisam deles)
+node_modules/
