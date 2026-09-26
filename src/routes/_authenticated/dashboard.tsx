@@ -177,17 +177,6 @@ function Dashboard() {
     }
   };
 
-  const pontos: MapPonto[] = lista
-    .filter((s) => s.lat != null && s.lng != null)
-    .map((s) => ({
-      id: s.id,
-      lat: s.lat as number,
-      lng: s.lng as number,
-      titulo: `#${s.ordem} ${s.cliente}`,
-      subtitulo: s.morada,
-      cor: CORES[s.estado] ?? "#94a3b8",
-    }));
-
   return (
     <AdminShell
       titulo="Painel de controlo"
@@ -241,22 +230,7 @@ function Dashboard() {
         <StatCard icon={AlertTriangle} label="Alertas SLA" valor={String(emAtraso.length)} tone={emAtraso.length ? "destructive" : "success"} />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-base">Monitorização em tempo real</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {pontos.length ? (
-              <FleetMap pontos={pontos} altura={380} />
-            ) : (
-              <p className="py-10 text-center text-sm text-muted-foreground">
-                Sem paradas com coordenadas para hoje.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
+      <div className="mt-4">
         <div className="space-y-4">
           <Card>
             <CardHeader>
