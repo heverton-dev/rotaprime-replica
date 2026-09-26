@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { title: "Painel de controlo — Prime Router" },
       {
         name: "description",
-        content: "Indicadores operacionais, frota no mapa e alertas de SLA do dia.",
+        content: "Indicadores operacionais, financeiros e alertas de SLA do dia.",
       },
       { property: "og:title", content: "Painel de controlo — Prime Router" },
       { property: "og:description", content: "Indicadores operacionais e alertas de SLA do dia." },
