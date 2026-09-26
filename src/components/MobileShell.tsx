@@ -57,7 +57,7 @@ function BotaoCabecalho({
       aria-label={label}
       title={label}
       className={cn(
-        "touch-target flex items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
+        "flex size-11 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
         tom === "perigo"
           ? "bg-destructive text-destructive-foreground shadow-elev-1 hover:bg-destructive/90"
           : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-foreground",
@@ -142,26 +142,12 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="header-floating bg-sidebar/95 text-sidebar-foreground border-b border-sidebar-border">
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-3 py-2">
-          <div className="flex min-w-0 items-center gap-2.5 pl-1">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-[11px] font-extrabold text-primary-foreground">
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1 px-2 py-1.5">
+          <Link to="/app" aria-label="Prime Router — Rota do dia" className="flex size-11 shrink-0 items-center justify-center">
+            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-[11px] font-extrabold text-primary-foreground">
               PR
             </span>
-            <div className="min-w-0">
-              <h1 className="truncate text-base leading-tight font-bold">{titulo}</h1>
-              <p className="flex items-center gap-1 text-[11px] leading-tight text-sidebar-foreground/65">
-                {!online ? (
-                  <>
-                    <WifiOff className="size-3" /> Sem rede
-                  </>
-                ) : pendentes > 0 ? (
-                  `${pendentes} por sincronizar`
-                ) : (
-                  perfil.data?.perfil?.nome ?? "Estafeta"
-                )}
-              </p>
-            </div>
-          </div>
+          </Link>
           <nav className="flex items-center gap-0.5" aria-label="Ações rápidas">
             <BotaoCabecalho label="Enviar alerta à empresa" onClick={() => setAlertaAberto(true)} tom="perigo">
               <Siren className="size-5" />
@@ -171,7 +157,7 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
               aria-label="Custos em rota"
               title="Custos em rota"
               className={cn(
-                "touch-target flex items-center justify-center rounded-md text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
+                "flex size-11 items-center justify-center rounded-md text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
                 pathname.startsWith("/app/custos") && "bg-sidebar-accent text-sidebar-foreground",
               )}
             >
@@ -196,7 +182,7 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
                 to="/dashboard"
                 aria-label="Painel de gestão"
                 title="Painel de gestão"
-                className="touch-target flex items-center justify-center rounded-md text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+                className="flex size-11 items-center justify-center rounded-md text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
               >
                 <LayoutDashboard className="size-5" />
               </Link>
@@ -206,10 +192,30 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
             </BotaoCabecalho>
           </nav>
         </div>
-        {acoes ? <div className="mx-auto w-full max-w-2xl px-3 pb-2">{acoes}</div> : null}
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-4 pb-28">{children}</main>
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-3 pb-28">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl leading-tight">{titulo}</h1>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+              {!online ? (
+                <>
+                  <WifiOff className="size-3.5 text-warning" /> Sem rede — os registos ficam guardados no telemóvel
+                </>
+              ) : pendentes > 0 ? (
+                <>
+                  <span className="size-2 rounded-full bg-warning" aria-hidden="true" /> {pendentes} registo(s) por sincronizar
+                </>
+              ) : (
+                perfil.data?.perfil?.nome ?? "Estafeta"
+              )}
+            </p>
+          </div>
+          {acoes ? <div className="flex shrink-0 items-center gap-2">{acoes}</div> : null}
+        </div>
+        {children}
+      </main>
 
       <nav className="fixed right-0 bottom-0 left-0 z-30 border-t border-border bg-card/95 backdrop-blur-md print:hidden" aria-label="Navegação da app">
         <div className="pb-safe mx-auto flex w-full max-w-2xl">
