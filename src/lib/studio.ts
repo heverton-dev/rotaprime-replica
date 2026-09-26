@@ -41,7 +41,19 @@ export const TABELAS: Tabela[] = [
     nome: "stops",
     desc: "Paradas (entregas/recolhas) de cada rota, com checklist JSONB e comprovativo.",
     acesso: "Gestores: tudo. Estafeta: lê/atualiza paradas das suas rotas.",
-    colunas: [c("id", "string"), c("route_id", "string"), c("ordem", "number"), c("tipo", "string", false, "entrega | recolha"), c("cliente", "string"), c("morada", "string"), c("codigo_postal", "string", true), c("telefone", "string", true), c("lat", "number", true), c("lng", "number", true), c("objetos", "number"), c("estado", "string", false, "pendente | em_curso | entregue | insucesso"), c("checklist", "object"), c("assinatura_nome", "string", true), c("foto_url", "string", true), c("motivo_insucesso", "string", true), c("iniciada_em", "string", true), c("concluida_em", "string", true), c("created_at", "string")],
+    colunas: [c("id", "string"), c("route_id", "string"), c("ordem", "number"), c("tipo", "string", false, "entrega | recolha"), c("cliente", "string"), c("morada", "string"), c("codigo_postal", "string", true), c("telefone", "string", true), c("lat", "number", true), c("lng", "number", true), c("objetos", "number"), c("estado", "string", false, "pendente | em_curso | entregue | insucesso"), c("checklist", "object"), c("assinatura_nome", "string", true), c("assinatura_img", "string", true), c("foto_url", "string", true), c("prova_lat", "number", true), c("prova_lng", "number", true), c("prova_em", "string", true), c("motivo_insucesso", "string", true), c("iniciada_em", "string", true), c("concluida_em", "string", true), c("created_at", "string")],
+  },
+  {
+    nome: "incidents",
+    desc: "Ocorrências de entrega descritas pelo gestor e classificadas por IA.",
+    acesso: "Só gestores.",
+    colunas: [c("id", "string"), c("descricao", "string"), c("stop_id", "string", true), c("categoria", "string", true), c("gravidade", "string", true, "baixa | media | alta | critica"), c("resumo", "string", true), c("proximos_passos", "object"), c("estado", "string"), c("created_by", "string"), c("created_at", "string")],
+  },
+  {
+    nome: "courier_locations",
+    desc: "Última posição conhecida de cada estafeta (tempo real).",
+    acesso: "Gestores leem tudo; estafeta escreve a sua.",
+    colunas: [c("user_id", "string"), c("lat", "number"), c("lng", "number"), c("precisao", "number", true), c("updated_at", "string")],
   },
   {
     nome: "time_entries",
