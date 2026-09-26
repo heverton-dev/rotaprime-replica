@@ -307,8 +307,23 @@ function DetalheRota() {
                   {s.assinatura_nome ? (
                     <p className="mt-1 text-xs text-muted-foreground">
                       Comprovativo assinado por {s.assinatura_nome}
-                      {s.foto_url ? " · com registo fotográfico" : ""}
+                      {s.prova_em ? ` · ${new Date(s.prova_em).toLocaleString("pt-PT")}` : ""}
+                      {s.prova_lat != null && s.prova_lng != null
+                        ? ` · ${s.prova_lat.toFixed(5)}, ${s.prova_lng.toFixed(5)}`
+                        : ""}
                     </p>
+                  ) : null}
+                  {s.foto_url || s.assinatura_img ? (
+                    <div className="mt-2 flex gap-2">
+                      {s.foto_url ? (
+                        <a href={s.foto_url} target="_blank" rel="noreferrer">
+                          <img src={s.foto_url} alt="Fotografia do comprovativo" className="h-16 w-16 rounded border border-border object-cover" />
+                        </a>
+                      ) : null}
+                      {s.assinatura_img ? (
+                        <img src={s.assinatura_img} alt="Assinatura do destinatário" className="h-16 w-32 rounded border border-border bg-card object-contain" />
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-3 text-xs">
