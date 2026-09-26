@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Download, Gauge, MapPin, Printer, Route as RouteIcon, Truck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Download, Gauge, MapPin, Printer, Route as RouteIcon, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AdminShell } from "@/components/AdminShell";
@@ -171,7 +171,7 @@ function Dashboard() {
         headStyles: { fillColor: [218, 30, 40] },
       });
       autoTable(doc, {
-        startY: (doc.lastAutoTable?.finalY ?? 100) + 8,
+        startY: 125,
         head: [["Rota", "Data", "Estado", "Concluídas", "Total"]],
         body: rotasFiltradas.map((r) => {
           const paradasRota = lista.filter((s) => s.route_id === r.id);
@@ -246,7 +246,7 @@ function Dashboard() {
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon={MapPin} label="Pendentes" valor={String(pendentes)} />
         <Kpi icon={Gauge} label="SLA cumprido" valor={`${slaCumprido}%`} tone={slaCumprido >= 90 ? "success" : "destructive"} />
-        <Kpi icon={ClockIcon} label="Permanência média" valor={`${permanenciaMedia} min`} />
+        <Kpi icon={Clock} label="Permanência média" valor={`${permanenciaMedia} min`} />
         <Kpi icon={AlertTriangle} label="Alertas SLA" valor={String(emAtraso.length)} tone={emAtraso.length ? "destructive" : "success"} />
       </div>
 

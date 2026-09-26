@@ -254,3 +254,18 @@
   height: 100%;
   object-fit: cover;
 }
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  body {
+    background: var(--background);
+  }
+
+  .leaflet-control-container {
+    display: none;
+  }
+}
