@@ -8,6 +8,13 @@
       "when": 1790427049779,
       "tag": "0000_rotaprime_schema_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790427063408,
+      "tag": "0001_rotaprime_function_grants",
+      "breakpoints": true
     }
   ]
 }
