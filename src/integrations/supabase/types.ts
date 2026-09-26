@@ -205,6 +205,7 @@ export type Database = {
       profiles: {
         Row: {
           ativo: boolean
+          avatar_url: string | null
           base: string | null
           carta_conducao: string | null
           created_at: string
@@ -215,6 +216,7 @@ export type Database = {
         }
         Insert: {
           ativo?: boolean
+          avatar_url?: string | null
           base?: string | null
           carta_conducao?: string | null
           created_at?: string
@@ -225,6 +227,7 @@ export type Database = {
         }
         Update: {
           ativo?: boolean
+          avatar_url?: string | null
           base?: string | null
           carta_conducao?: string | null
           created_at?: string
