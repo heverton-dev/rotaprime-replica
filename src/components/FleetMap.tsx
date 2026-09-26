@@ -79,7 +79,7 @@ export function FleetMap({
               key={p.id}
               position={[p.lat, p.lng]}
               icon={iconeEstafeta(p)}
-              eventHandlers={p.onClick ? { click: p.onClick } : undefined}
+              {...(p.onClick ? { eventHandlers: { click: p.onClick } } : {})}
               keyboard={Boolean(p.onClick)}
               title={`Ver rota de ${p.titulo}`}
             >
