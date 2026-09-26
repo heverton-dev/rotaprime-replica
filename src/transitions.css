@@ -62,13 +62,14 @@
 .t-modal[data-state="closed"] {
   animation: t-modal-out var(--modal-close-dur) var(--t-ease) both;
 }
+/* O posicionamento (-50%) vem da propriedade `translate` das utilities; aqui só escala e opacidade. */
 @keyframes t-modal-in {
-  from { transform: translate(-50%, -50%) scale(var(--modal-scale)); opacity: 0; }
-  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  from { transform: scale(var(--modal-scale)); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 @keyframes t-modal-out {
-  from { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  to { transform: translate(-50%, -50%) scale(var(--modal-scale)); opacity: 0; }
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(var(--modal-scale)); opacity: 0; }
 }
 .t-overlay[data-state="open"] { animation: t-fade-in var(--modal-open-dur) var(--t-ease) both; }
 .t-overlay[data-state="closed"] { animation: t-fade-out var(--modal-close-dur) var(--t-ease) both; }

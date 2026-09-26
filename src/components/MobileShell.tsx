@@ -1,27 +1,92 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { MapPin, Clock, BarChart3, LogOut, LayoutDashboard, Siren } from "lucide-react";
+import {
+  BarChart3,
+  Clock,
+  Download,
+  Euro,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  PackageOpen,
+  Share,
+  Siren,
+  WifiOff,
+  Moon,
+  Sun,
+} from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, useRef, type ReactNode } from "react";
-import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
-import { enviarPosicao } from "@/lib/offline";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
+import { enviarPosicao, sincronizarFila, tamanhoFila } from "@/lib/offline";
 import { useAuth } from "@/lib/auth";
+import { useMeuPerfil } from "@/lib/useMeuPerfil";
+import { useInstalarPWA } from "@/lib/pwa";
+import { useTema } from "@/lib/tema";
+import { ConfirmDialog, Modal } from "@/shared";
+import { AlertaModal } from "@/components/estafeta/AlertaModal";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const tabs = [
-  { to: "/app", label: "Rota", icon: MapPin, exact: true },
   { to: "/app/ponto", label: "Ponto", icon: Clock, exact: false },
+  { to: "/app/carga", label: "Carga", icon: PackageOpen, exact: false },
+  { to: "/app", label: "Rota", icon: MapPin, exact: true },
+  { to: "/app/custos", label: "Custos", icon: Euro, exact: false },
   { to: "/app/resumo", label: "Resumo", icon: BarChart3, exact: false },
 ] as const;
 
-export function MobileShell({ titulo, children }: { titulo: string; children: ReactNode }) {
+function BotaoCabecalho({
+  label,
+  onClick,
+  children,
+  tom,
+  ativo,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+  tom?: "perigo";
+  ativo?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "flex size-11 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
+        tom === "perigo"
+          ? "bg-destructive text-destructive-foreground shadow-elev-1 hover:bg-destructive/90"
+          : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+        ativo && "bg-sidebar-accent text-sidebar-foreground",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Cabeçalho e rodapé da app do estafeta (ícones no topo, cinco separadores em baixo). */
+export function MobileShell({ titulo, children, acoes }: { titulo: string; children: ReactNode; acoes?: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { nome, isGestor } = useAuth();
+  const { user, isGestor } = useAuth();
+  const perfil = useMeuPerfil();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { posicao } = useGeolocalizacao();
   const ultimoEnvio = useRef(0);
+  const pwa = useInstalarPWA();
+  const tema = useTema();
+
+  const [alertaAberto, setAlertaAberto] = useState(false);
+  const [sairAberto, setSairAberto] = useState(false);
+  const [aSair, setASair] = useState(false);
+  const [instrucoesIos, setInstrucoesIos] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [pendentes, setPendentes] = useState(0);
 
   useEffect(() => {
     if (!posicao || Date.now() - ultimoEnvio.current < 5000) return;
@@ -29,86 +94,229 @@ export function MobileShell({ titulo, children }: { titulo: string; children: Re
     void enviarPosicao(posicao.lat, posicao.lng, posicao.precisao);
   }, [posicao]);
 
-  async function alertar() {
-    if (!window.confirm("Enviar alerta de emergência à empresa?")) return;
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) return;
-    const { error } = await supabase.from("courier_alerts").insert({
-      user_id: data.user.id,
-      lat: posicao?.lat ?? null,
-      lng: posicao?.lng ?? null,
-      mensagem: "Alerta emitido pelo estafeta",
-    });
-    if (error) toast.error("Não foi possível enviar o alerta. Verifique a rede e tente de novo.");
-    else toast.success("Alerta enviado. A empresa foi avisada.");
-    if (posicao) void enviarPosicao(posicao.lat, posicao.lng, posicao.precisao);
-  }
+  useEffect(() => {
+    const ler = () => {
+      setOnline(navigator.onLine);
+      setPendentes(tamanhoFila());
+    };
+    ler();
+    const aoVoltar = async () => {
+      ler();
+      const n = await sincronizarFila();
+      if (n) {
+        toast.success(`${n} registo(s) sincronizado(s).`);
+        void queryClient.invalidateQueries();
+      }
+      ler();
+    };
+    window.addEventListener("online", aoVoltar);
+    window.addEventListener("offline", ler);
+    window.addEventListener("ctt-fila", ler);
+    return () => {
+      window.removeEventListener("online", aoVoltar);
+      window.removeEventListener("offline", ler);
+      window.removeEventListener("ctt-fila", ler);
+    };
+  }, [queryClient]);
 
   async function sair() {
+    setASair(true);
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
     void navigate({ to: "/auth", replace: true });
   }
 
+  async function instalar() {
+    if (pwa.disponivel) {
+      const r = await pwa.instalar();
+      if (r === "aceite") toast.success("Prime Router instalado no ecrã inicial.");
+      return;
+    }
+    setInstrucoesIos(true);
+  }
+
+  const mostrarInstalar = !pwa.instalada;
+  const telefoneEmpresa = perfil.data?.empresa?.telefone ?? null;
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-20 bg-secondary text-secondary-foreground">
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0">
-            <p className="text-[11px] tracking-wide uppercase opacity-75">{nome || "Estafeta"}</p>
-            <h1 className="truncate text-lg font-bold">{titulo}</h1>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={alertar}
-              aria-label="Enviar alerta à empresa"
-              className="touch-target flex items-center justify-center gap-1 rounded-md bg-destructive px-3 text-xs font-bold text-destructive-foreground"
+      <header className="header-floating bg-sidebar/95 text-sidebar-foreground border-b border-sidebar-border">
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1 px-2 py-1.5">
+          <Link to="/app" aria-label="Prime Router — Rota do dia" className="flex size-11 shrink-0 items-center justify-center">
+            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-[11px] font-extrabold text-primary-foreground">
+              PR
+            </span>
+          </Link>
+          <nav className="flex items-center gap-0.5" aria-label="Ações rápidas">
+            <BotaoCabecalho label="Enviar alerta à empresa" onClick={() => setAlertaAberto(true)} tom="perigo">
+              <Siren className="size-5" />
+            </BotaoCabecalho>
+            <Link
+              to="/app/custos"
+              aria-label="Custos em rota"
+              title="Custos em rota"
+              className={cn(
+                "flex size-11 items-center justify-center rounded-md text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
+                pathname.startsWith("/app/custos") && "bg-sidebar-accent text-sidebar-foreground",
+              )}
             >
-              <Siren className="size-5" /> Alerta
-            </button>
+              <Euro className="size-5" />
+            </Link>
+            {mostrarInstalar ? (
+              <BotaoCabecalho label="Instalar a app no telemóvel" onClick={() => void instalar()}>
+                <Download className="size-5" />
+              </BotaoCabecalho>
+            ) : null}
+            <BotaoCabecalho
+              label={tema.efetivo === "escuro" ? "Mudar para modo claro" : "Mudar para modo escuro"}
+              onClick={tema.alternar}
+            >
+              <span className="t-icon-swap" data-state={tema.efetivo === "escuro" ? "b" : "a"}>
+                <Moon className="t-icon size-5" data-icon="a" />
+                <Sun className="t-icon size-5" data-icon="b" />
+              </span>
+            </BotaoCabecalho>
             {isGestor ? (
               <Link
                 to="/dashboard"
                 aria-label="Painel de gestão"
-                className="touch-target flex items-center justify-center rounded-md hover:bg-white/10"
+                title="Painel de gestão"
+                className="flex size-11 items-center justify-center rounded-md text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
               >
                 <LayoutDashboard className="size-5" />
               </Link>
             ) : null}
-            <button
-              onClick={sair}
-              aria-label="Terminar sessão"
-              className="touch-target flex items-center justify-center rounded-md hover:bg-white/10"
-            >
+            <BotaoCabecalho label="Terminar sessão" onClick={() => setSairAberto(true)}>
               <LogOut className="size-5" />
-            </button>
-          </div>
+            </BotaoCabecalho>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-4 pb-28">{children}</main>
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-3 pb-28">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl leading-tight">{titulo}</h1>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+              {!online ? (
+                <>
+                  <WifiOff className="size-3.5 text-warning" /> Sem rede — os registos ficam guardados no telemóvel
+                </>
+              ) : pendentes > 0 ? (
+                <>
+                  <span className="size-2 rounded-full bg-warning" aria-hidden="true" /> {pendentes} registo(s) por sincronizar
+                </>
+              ) : (
+                perfil.data?.perfil?.nome ?? "Estafeta"
+              )}
+            </p>
+          </div>
+          {acoes ? <div className="flex shrink-0 items-center gap-2">{acoes}</div> : null}
+        </div>
+        {children}
+      </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-20 border-t border-border bg-card">
-        <div className="mx-auto flex w-full max-w-2xl">
+      <nav className="fixed right-0 bottom-0 left-0 z-30 border-t border-border bg-card/95 backdrop-blur-md print:hidden" aria-label="Navegação da app">
+        <div className="pb-safe mx-auto flex w-full max-w-2xl">
           {tabs.map((t) => {
             const ativo = t.exact ? pathname === t.to : pathname.startsWith(t.to);
+            const central = t.to === "/app";
             return (
               <Link
                 key={t.to}
                 to={t.to}
+                aria-current={ativo ? "page" : undefined}
                 className={cn(
-                  "touch-target flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold",
-                  ativo ? "text-primary" : "text-muted-foreground",
+                  "touch-target relative flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  ativo ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <t.icon className="size-5" />
+                <span
+                  className={cn(
+                    "absolute top-0 h-0.5 w-8 rounded-b-full bg-primary transition-transform duration-200",
+                    ativo ? "scale-x-100" : "scale-x-0",
+                  )}
+                  aria-hidden="true"
+                />
+                {central ? (
+                  <span
+                    className={cn(
+                      "flex size-9 items-center justify-center rounded-full transition-colors",
+                      ativo ? "bg-primary text-primary-foreground shadow-elev-1" : "bg-muted text-foreground",
+                    )}
+                  >
+                    <t.icon className="size-5" />
+                  </span>
+                ) : (
+                  <t.icon className="size-5" />
+                )}
                 {t.label}
               </Link>
             );
           })}
         </div>
       </nav>
+
+      {user ? (
+        <AlertaModal
+          aberto={alertaAberto}
+          onAbertoChange={setAlertaAberto}
+          userId={user.id}
+          posicao={posicao}
+          telefoneEmpresa={telefoneEmpresa}
+        />
+      ) : null}
+
+      <ConfirmDialog
+        aberto={sairAberto}
+        onAbertoChange={setSairAberto}
+        titulo="Terminar sessão?"
+        descricao={
+          pendentes > 0
+            ? `Tem ${pendentes} registo(s) por sincronizar. Ficam guardados neste telemóvel e são enviados quando voltar a entrar com rede.`
+            : "Vai precisar do e-mail e da palavra-passe para voltar a entrar."
+        }
+        textoConfirmar="Terminar sessão"
+        aProcessar={aSair}
+        onConfirmar={sair}
+      />
+
+      <Modal
+        aberto={instrucoesIos}
+        onAbertoChange={setInstrucoesIos}
+        titulo="Instalar no ecrã inicial"
+        descricao="A app fica com ícone próprio, abre em ecrã inteiro e funciona sem rede."
+        largura="sm"
+        rodape={<Button onClick={() => setInstrucoesIos(false)}>Percebi</Button>}
+      >
+        <ol className="space-y-3 text-sm">
+          <li className="flex gap-3">
+            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">1</span>
+            <span>
+              {pwa.ios ? (
+                <>
+                  Toque em <Share className="mx-0.5 inline size-4 align-text-bottom" /> <strong>Partilhar</strong> na barra do Safari.
+                </>
+              ) : (
+                <>
+                  Abra o menu do navegador (<strong>⋮</strong>) no canto superior direito.
+                </>
+              )}
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">2</span>
+            <span>
+              Escolha <strong>{pwa.ios ? "Adicionar ao ecrã principal" : "Instalar aplicação"}</strong>.
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">3</span>
+            <span>Confirme com <strong>Adicionar</strong>. O ícone Prime Router aparece junto às outras apps.</span>
+          </li>
+        </ol>
+      </Modal>
     </div>
   );
 }
