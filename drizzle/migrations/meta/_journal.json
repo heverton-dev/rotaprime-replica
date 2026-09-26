@@ -15,6 +15,13 @@
       "when": 1790427063408,
       "tag": "0001_rotaprime_function_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790427082371,
+      "tag": "0002_rotaprime_seed_users",
+      "breakpoints": true
     }
   ]
 }
