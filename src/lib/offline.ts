@@ -7,7 +7,11 @@ import { supabase } from "@/integrations/supabase/client";
  */
 type Pendente =
   | { kind: "stop"; id: string; campos: Record<string, unknown> }
-  | { kind: "time"; payload: Record<string, unknown> };
+  | { kind: "time"; payload: Record<string, unknown> }
+  | { kind: "expense"; payload: Record<string, unknown> }
+  | { kind: "alert"; payload: Record<string, unknown> }
+  | { kind: "stop-insert"; payload: Record<string, unknown> }
+  | { kind: "route"; id: string; campos: Record<string, unknown> };
 
 const CHAVE = "ctt.fila-sincronizacao";
 
@@ -35,13 +39,73 @@ function enfileirar(item: Pendente) {
 }
 
 async function enviar(item: Pendente) {
-  if (item.kind === "stop") {
-    const { error } = await supabase.from("stops").update(item.campos as never).eq("id", item.id);
-    if (error) throw error;
-  } else {
-    const { error } = await supabase.from("time_entries").insert(item.payload as never);
-    if (error) throw error;
+  switch (item.kind) {
+    case "stop": {
+      const { error } = await supabase.from("stops").update(item.campos as never).eq("id", item.id);
+      if (error) throw error;
+      return;
+    }
+    case "time": {
+      const { error } = await supabase.from("time_entries").insert(item.payload as never);
+      if (error) throw error;
+      return;
+    }
+    case "expense": {
+      const { error } = await supabase.from("expenses").insert(item.payload as never);
+      if (error) throw error;
+      return;
+    }
+    case "alert": {
+      const { error } = await supabase.from("courier_alerts").insert(item.payload as never);
+      if (error) throw error;
+      return;
+    }
+    case "stop-insert": {
+      const { error } = await supabase.from("stops").insert(item.payload as never);
+      if (error) throw error;
+      return;
+    }
+    case "route": {
+      const { error } = await supabase.from("delivery_routes").update(item.campos as never).eq("id", item.id);
+      if (error) throw error;
+      return;
+    }
   }
+}
+
+/** Tenta enviar já; sem rede ou em falha, guarda na fila local. */
+async function tentar(item: Pendente): Promise<{ sincronizado: boolean }> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    enfileirar(item);
+    return { sincronizado: false };
+  }
+  try {
+    await enviar(item);
+    return { sincronizado: true };
+  } catch {
+    enfileirar(item);
+    return { sincronizado: false };
+  }
+}
+
+/** Custo em rota (combustível, portagem…) com comprovativo opcional. */
+export function guardarCusto(payload: Record<string, unknown>) {
+  return tentar({ kind: "expense", payload });
+}
+
+/** Alerta de emergência com motivo e nota; sem rede fica em fila. */
+export function enviarAlerta(payload: Record<string, unknown>) {
+  return tentar({ kind: "alert", payload });
+}
+
+/** Nova parada acrescentada pelo estafeta (carga do dia). */
+export function inserirParada(payload: Record<string, unknown>) {
+  return tentar({ kind: "stop-insert", payload });
+}
+
+/** Alteração da rota do estafeta (iniciar/concluir). */
+export function guardarRota(id: string, campos: Record<string, unknown>) {
+  return tentar({ kind: "route", id, campos });
 }
 
 /** Tenta enviar já; em falha ou sem rede, guarda para sincronizar mais tarde. */
