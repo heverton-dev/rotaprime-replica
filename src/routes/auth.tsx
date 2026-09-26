@@ -50,7 +50,7 @@ function AuthPage() {
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-2.5 text-secondary-foreground">
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-sm font-extrabold text-primary-foreground">
-            RC
+            PR
           </span>
           <span className="text-sm font-bold tracking-wide uppercase">Prime Router</span>
         </div>

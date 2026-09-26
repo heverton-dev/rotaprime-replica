@@ -41,7 +41,7 @@ function Landing() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-sm font-extrabold text-primary-foreground">
-              RC
+              PR
             </span>
             <span className="text-sm font-bold tracking-wide uppercase">Prime Router</span>
           </div>
