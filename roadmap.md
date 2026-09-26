@@ -5,5 +5,5 @@
 - [x] Apresentar a lista lateral com nome e fotografia de perfil
 - [x] Abrir no nome uma janela com todos os dados do estafeta e a rota diária em tempo real
 - [ ] Validar permissões, compilação e visual em computador e telemóvel
-- [ ] Melhorar o painel com filtros e indicadores empresariais essenciais
-- [ ] Permitir descarregar e imprimir relatórios do painel em PDF
+- [x] Melhorar o painel com filtros e indicadores empresariais essenciais
+- [x] Permitir descarregar e imprimir relatórios do painel em PDF
