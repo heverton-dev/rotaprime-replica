@@ -64,6 +64,13 @@
       "when": 1790447043675,
       "tag": "0008_courier_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790450440589,
+      "tag": "0009_zonas_config_checklists_pagamentos",
+      "breakpoints": true
     }
   ]
 }
