@@ -27,3 +27,5 @@ Leia `SPEC.md` primeiro (fonte funcional). UI e textos em português de Portugal
 - Posição dos estafetas em `courier_locations` (uma linha por estafeta, realtime) — o mapa ao vivo lê só a última posição.
 - Fotografias de perfil são JPEGs quadrados otimizados e guardados em `profiles.avatar_url` sob RLS — mantém os marcadores privados e evita dependências de URLs temporários.
 - Relatórios PDF do painel são gerados no navegador com jsPDF a partir dos filtros ativos — evita expor dados operacionais num serviço externo.
+- Menu lateral da empresa definido em `src/lib/navegacao.ts` (grupos Operação → Equipa e frota → Financeiro → Sistema, contadores, atalhos) — uma única fonte alimenta a barra lateral, a gaveta móvel e a pesquisa rápida Ctrl+K; ao criar uma página de gestão, acrescente-a aí.
+- Tema claro/escuro por `src/lib/tema.ts` (classe `dark`/`light` na raiz + script inline no `__root`) — evita piscar e respeita a preferência do SO por omissão.
