@@ -6,7 +6,6 @@ import { AlertTriangle, CheckCircle2, Clock, Download, Gauge, MapPin, Printer, R
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AdminShell } from "@/components/AdminShell";
-import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -34,14 +33,6 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   }),
   component: Dashboard,
 });
-
-const CORES: Record<string, string> = {
-  pendente: "#94a3b8",
-  em_curso: "#1f6feb",
-  concluida: "#15803d",
-  insucesso: "#e30613",
-  reversa: "#ea8c0c",
-};
 
 function Dashboard() {
   const { isGestor, roles } = useAuth();
