@@ -30,3 +30,13 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Segredos (blindagem AIDD)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# AIDD Forge: dependencias (lockfiles ficam versionados: npm ci e Lovable precisam deles)
+node_modules/
+.git-verificar.log

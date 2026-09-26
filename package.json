@@ -9,7 +9,13 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint:codigo": "eslint . --rule \"prettier/prettier: off\"",
+    "verificar": "npm run gate:seguranca && npm run typecheck && npm run lint:codigo && npm test && npm run build",
+    "gate:seguranca": "node scripts/validar-seguranca.mjs",
+    "hooks:instalar": "git config core.hooksPath .githooks"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -95,6 +101,7 @@
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "8.1.5"
+    "vite": "8.1.5",
+    "vitest": "^4.1.11"
   }
 }
