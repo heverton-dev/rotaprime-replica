@@ -45,7 +45,7 @@ export function SegmentedTabs({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "t-tabs w-full max-w-full gap-0.5 overflow-x-auto rounded-md bg-muted p-1",
+        "t-tabs w-full min-w-0 max-w-full gap-0.5 overflow-x-auto rounded-md bg-muted p-1",
         className,
       )}
     >

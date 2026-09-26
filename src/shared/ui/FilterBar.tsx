@@ -22,7 +22,7 @@ export function FilterBar({
       className={cn("mb-4 rounded-lg border border-border bg-card p-4 print:hidden", className)}
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="grid flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{children}</div>
+        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{children}</div>
         {acoes ? <div className="flex shrink-0 flex-wrap items-end gap-2">{acoes}</div> : null}
       </div>
       {rodape ? <div className="mt-3 flex flex-wrap items-center gap-2">{rodape}</div> : null}
@@ -74,7 +74,7 @@ export function PeriodoFiltro({
   })?.id;
   return (
     <>
-      <div className="space-y-1.5">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor={`${idPrefixo}-inicio`}>Data inicial</Label>
         <Input
           id={`${idPrefixo}-inicio`}
@@ -84,7 +84,7 @@ export function PeriodoFiltro({
           onChange={(e) => onChange({ ...valor, inicio: e.target.value })}
         />
       </div>
-      <div className="space-y-1.5">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor={`${idPrefixo}-fim`}>Data final</Label>
         <Input
           id={`${idPrefixo}-fim`}
@@ -94,7 +94,7 @@ export function PeriodoFiltro({
           onChange={(e) => onChange({ ...valor, fim: e.target.value })}
         />
       </div>
-      <div className="space-y-1.5 sm:col-span-2">
+      <div className="min-w-0 space-y-1.5 sm:col-span-2">
         <Label>Atalhos</Label>
         <SegmentedTabs
           valor={ativo ?? ""}
