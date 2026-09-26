@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { StatCard, StatusBadge } from "@/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bar,
@@ -11,7 +12,6 @@ import {
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { StatusBadge } from "@/components/StatusBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SLA_PARADA_MIN, dataCurta, euro, minutosEntre } from "@/lib/domain";
 
@@ -98,10 +98,10 @@ function Relatorios() {
       descricao="Consolidação das últimas rotas, tempos de permanência e proventos por parada."
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Paradas no período" valor={String(totalParadas)} />
-        <Kpi label="Concluídas" valor={String(concluidas)} />
-        <Kpi label="Taxa de insucesso" valor={`${taxaInsucesso}%`} />
-        <Kpi label="Proventos por parada" valor={euro(proventos)} />
+        <StatCard label="Paradas no período" valor={String(totalParadas)} />
+        <StatCard label="Concluídas" valor={String(concluidas)} />
+        <StatCard label="Taxa de insucesso" valor={`${taxaInsucesso}%`} />
+        <StatCard label="Proventos por parada" valor={euro(proventos)} />
       </div>
 
       <Card className="mt-4">
@@ -149,16 +149,5 @@ function Relatorios() {
         </CardContent>
       </Card>
     </AdminShell>
-  );
-}
-
-function Kpi({ label, valor }: { label: string; valor: string }) {
-  return (
-    <Card>
-      <CardContent className="py-5">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl numeric-data">{valor}</p>
-      </CardContent>
-    </Card>
   );
 }

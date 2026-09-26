@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { StatCard, DataRow, StatusBadge } from "@/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Clock, Download, Gauge, MapPin, Printer, Route as RouteIcon, Truck } from "lucide-react";
@@ -6,7 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
-import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -226,17 +226,17 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-        <Kpi icon={RouteIcon} label="Rotas" valor={String(rotasFiltradas.length)} />
-        <Kpi icon={MapPin} label="Paradas" valor={String(lista.length)} />
-        <Kpi icon={CheckCircle2} label="Concluídas" valor={String(concluidas)} tone="success" />
-        <Kpi icon={Gauge} label="Taxa de conclusão" valor={`${taxaConclusao}%`} tone="success" />
-        <Kpi
+        <StatCard icon={RouteIcon} label="Rotas" valor={String(rotasFiltradas.length)} />
+        <StatCard icon={MapPin} label="Paradas" valor={String(lista.length)} />
+        <StatCard icon={CheckCircle2} label="Concluídas" valor={String(concluidas)} tone="success" />
+        <StatCard icon={Gauge} label="Taxa de conclusão" valor={`${taxaConclusao}%`} tone="success" />
+        <StatCard
           icon={AlertTriangle}
           label="Insucessos / reversa"
           valor={String(insucessos)}
           tone="destructive"
         />
-        <Kpi
+        <StatCard
           icon={Truck}
           label="Carrinhas ativas"
           valor={String((veiculos.data ?? []).filter((v) => v.estado === "ativa").length)}
@@ -244,10 +244,10 @@ function Dashboard() {
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi icon={MapPin} label="Pendentes" valor={String(pendentes)} />
-        <Kpi icon={Gauge} label="SLA cumprido" valor={`${slaCumprido}%`} tone={slaCumprido >= 90 ? "success" : "destructive"} />
-        <Kpi icon={Clock} label="Permanência média" valor={`${permanenciaMedia} min`} />
-        <Kpi icon={AlertTriangle} label="Alertas SLA" valor={String(emAtraso.length)} tone={emAtraso.length ? "destructive" : "success"} />
+        <StatCard icon={MapPin} label="Pendentes" valor={String(pendentes)} />
+        <StatCard icon={Gauge} label="SLA cumprido" valor={`${slaCumprido}%`} tone={slaCumprido >= 90 ? "success" : "destructive"} />
+        <StatCard icon={Clock} label="Permanência média" valor={`${permanenciaMedia} min`} />
+        <StatCard icon={AlertTriangle} label="Alertas SLA" valor={String(emAtraso.length)} tone={emAtraso.length ? "destructive" : "success"} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -272,12 +272,12 @@ function Dashboard() {
               <CardTitle className="text-base">Financeiro do período</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <Linha label="Proventos por parada atendida" valor={euro(proventos)} />
-              <Linha label="Custos operacionais do mês" valor={euro(totalCustos)} />
-              <Linha
+              <DataRow label="Proventos por parada atendida" valor={euro(proventos)} />
+              <DataRow label="Custos operacionais do mês" valor={euro(totalCustos)} />
+              <DataRow
                 label="Resultado"
                 valor={euro(proventos - totalCustos)}
-                destaque={proventos - totalCustos >= 0 ? "success" : "destructive"}
+                tone={proventos - totalCustos >= 0 ? "success" : "destructive"}
               />
             </CardContent>
           </Card>
@@ -354,66 +354,5 @@ function Dashboard() {
       </p>
       </div>
     </AdminShell>
-  );
-}
-
-function Kpi({
-  icon: Icon,
-  label,
-  valor,
-  tone,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  valor: string;
-  tone?: "success" | "destructive";
-}) {
-  return (
-    <Card>
-      <CardContent className="flex items-center gap-3 py-5">
-        <span
-          className={
-            tone === "success"
-              ? "flex size-10 items-center justify-center rounded-md bg-success/12 text-success"
-              : tone === "destructive"
-                ? "flex size-10 items-center justify-center rounded-md bg-destructive/12 text-destructive"
-                : "flex size-10 items-center justify-center rounded-md bg-accent text-accent-foreground"
-          }
-        >
-          <Icon className="size-5" />
-        </span>
-        <span>
-          <span className="block text-2xl numeric-data">{valor}</span>
-          <span className="block text-xs text-muted-foreground">{label}</span>
-        </span>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Linha({
-  label,
-  valor,
-  destaque,
-}: {
-  label: string;
-  valor: string;
-  destaque?: "success" | "destructive";
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-muted-foreground">{label}</span>
-      <span
-        className={
-          destaque === "success"
-            ? "numeric-data text-success"
-            : destaque === "destructive"
-              ? "numeric-data text-destructive"
-              : "numeric-data"
-        }
-      >
-        {valor}
-      </span>
-    </div>
   );
 }

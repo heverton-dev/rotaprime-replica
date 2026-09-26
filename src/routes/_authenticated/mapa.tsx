@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { DataField, StatusBadge } from "@/shared";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock3, MapPin, Route as RouteIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
-import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -202,10 +202,10 @@ function MapaAoVivo() {
           {rotaSelecionada ? (
             <div className="space-y-5">
               <div className="grid gap-x-6 gap-y-3 rounded-md border border-border p-4 text-sm sm:grid-cols-2">
-                <DadoEstafeta label="Telefone" valor={perfilSelecionado?.telefone || "Não indicado"} />
-                <DadoEstafeta label="Carta de condução" valor={perfilSelecionado?.carta_conducao || "Não indicada"} />
-                <DadoEstafeta label="Base operacional" valor={perfilSelecionado?.base || "Não indicada"} />
-                <DadoEstafeta label="Estado do cadastro" valor={perfilSelecionado?.ativo ? "Ativo" : "Inativo"} />
+                <DataField label="Telefone" valor={perfilSelecionado?.telefone || "Não indicado"} />
+                <DataField label="Carta de condução" valor={perfilSelecionado?.carta_conducao || "Não indicada"} />
+                <DataField label="Base operacional" valor={perfilSelecionado?.base || "Não indicada"} />
+                <DataField label="Estado do cadastro" valor={perfilSelecionado?.ativo ? "Ativo" : "Inativo"} />
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-md border border-border p-3">
@@ -249,14 +249,5 @@ function MapaAoVivo() {
         </DialogContent>
       </Dialog>
     </AdminShell>
-  );
-}
-
-function DadoEstafeta({ label, valor }: { label: string; valor: string }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="truncate font-medium">{valor}</p>
-    </div>
   );
 }
