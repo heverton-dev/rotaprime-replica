@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790427049779,
+      "tag": "0000_rotaprime_schema_inicial",
+      "breakpoints": true
+    }
+  ]
 }
