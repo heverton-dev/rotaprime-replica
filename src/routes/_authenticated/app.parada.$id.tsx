@@ -16,6 +16,7 @@ import { GEOFENCE_RAIO_M, STOP_ESTADOS, distanciaM, hora } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
 import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
 import { guardarParada } from "@/lib/offline";
+import { SignaturePad } from "@/components/SignaturePad";
 
 export const Route = createFileRoute("/_authenticated/app/parada/$id")({
   head: () => ({
@@ -53,6 +54,7 @@ function Parada() {
   const [assinatura, setAssinatura] = useState("");
   const [motivo, setMotivo] = useState("");
   const [foto, setFoto] = useState<string | null>(null);
+  const [assinaturaImg, setAssinaturaImg] = useState<string | null>(null);
   const [aGuardar, setAGuardar] = useState(false);
 
   const parada = useQuery({
@@ -106,13 +108,25 @@ function Parada() {
       toast.error("Indique quem recebeu para a prova de entrega.");
       return;
     }
+    if (!assinaturaImg) {
+      toast.error("Recolha a assinatura do destinatário.");
+      return;
+    }
+    if (!foto) {
+      toast.error("Anexe a fotografia do comprovativo.");
+      return;
+    }
     setAGuardar(true);
     const r = await guardarParada(id, {
       estado: "concluida",
       concluida_em: new Date().toISOString(),
       checklist: itens,
       assinatura_nome: assinatura.trim(),
+      assinatura_img: assinaturaImg,
       foto_url: foto,
+      prova_em: new Date().toISOString(),
+      prova_lat: posicao?.lat ?? null,
+      prova_lng: posicao?.lng ?? null,
       motivo_insucesso: null,
     });
     setAGuardar(false);
@@ -249,6 +263,14 @@ function Parada() {
               placeholder="Nome de quem recebeu"
             />
           </div>
+          <div className="space-y-1.5">
+            <Label>Assinatura do destinatário</Label>
+            <SignaturePad onChange={setAssinaturaImg} />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            O comprovativo guarda a data, a hora e a localização
+            {posicao ? ` (${posicao.lat.toFixed(5)}, ${posicao.lng.toFixed(5)})` : " atual"}.
+          </p>
           <div className="space-y-1.5">
             <Label htmlFor="foto">Fotografia do comprovativo</Label>
             <Input

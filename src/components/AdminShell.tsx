@@ -10,6 +10,8 @@ import {
   Smartphone,
   Menu,
   Code2,
+  Radar,
+  AlertTriangle,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,6 +24,8 @@ import { cn } from "@/lib/utils";
 const nav = [
   { to: "/dashboard", label: "Painel", icon: LayoutDashboard },
   { to: "/rotas", label: "Rotas", icon: RouteIcon },
+  { to: "/mapa", label: "Mapa ao vivo", icon: Radar },
+  { to: "/ocorrencias", label: "Ocorrências", icon: AlertTriangle },
   { to: "/estafetas", label: "Estafetas", icon: Users },
   { to: "/veiculos", label: "Carrinhas", icon: Truck },
   { to: "/custos", label: "Custos", icon: Euro },
@@ -63,9 +67,9 @@ export function AdminShell({
       >
         <div className="flex items-center gap-2.5 px-5 py-5">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-xs font-extrabold text-primary-foreground">
-            RC
+            PR
           </span>
-          <span className="text-sm font-bold tracking-wide uppercase">RotaPrime</span>
+          <span className="text-sm font-bold tracking-wide uppercase">Prime Router</span>
         </div>
         <nav className="space-y-1 px-3 pb-4">
           {nav.map((item) => {

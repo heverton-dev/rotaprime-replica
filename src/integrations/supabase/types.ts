@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      courier_locations: {
+        Row: {
+          lat: number
+          lng: number
+          precisao: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          lat: number
+          lng: number
+          precisao?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          lat?: number
+          lng?: number
+          precisao?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       delivery_routes: {
         Row: {
           created_at: string
@@ -96,6 +120,53 @@ export type Database = {
           },
         ]
       }
+      incidents: {
+        Row: {
+          categoria: string | null
+          created_at: string
+          created_by: string
+          descricao: string
+          estado: string
+          gravidade: string | null
+          id: string
+          proximos_passos: Json
+          resumo: string | null
+          stop_id: string | null
+        }
+        Insert: {
+          categoria?: string | null
+          created_at?: string
+          created_by?: string
+          descricao: string
+          estado?: string
+          gravidade?: string | null
+          id?: string
+          proximos_passos?: Json
+          resumo?: string | null
+          stop_id?: string | null
+        }
+        Update: {
+          categoria?: string | null
+          created_at?: string
+          created_by?: string
+          descricao?: string
+          estado?: string
+          gravidade?: string | null
+          id?: string
+          proximos_passos?: Json
+          resumo?: string | null
+          stop_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incidents_stop_id_fkey"
+            columns: ["stop_id"]
+            isOneToOne: false
+            referencedRelation: "stops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       maintenance_requests: {
         Row: {
           created_at: string
@@ -166,6 +237,7 @@ export type Database = {
       }
       stops: {
         Row: {
+          assinatura_img: string | null
           assinatura_nome: string | null
           checklist: Json
           cliente: string
@@ -182,11 +254,15 @@ export type Database = {
           motivo_insucesso: string | null
           objetos: number
           ordem: number
+          prova_em: string | null
+          prova_lat: number | null
+          prova_lng: number | null
           route_id: string
           telefone: string | null
           tipo: string
         }
         Insert: {
+          assinatura_img?: string | null
           assinatura_nome?: string | null
           checklist?: Json
           cliente?: string
@@ -203,11 +279,15 @@ export type Database = {
           motivo_insucesso?: string | null
           objetos?: number
           ordem?: number
+          prova_em?: string | null
+          prova_lat?: number | null
+          prova_lng?: number | null
           route_id: string
           telefone?: string | null
           tipo?: string
         }
         Update: {
+          assinatura_img?: string | null
           assinatura_nome?: string | null
           checklist?: Json
           cliente?: string
@@ -224,6 +304,9 @@ export type Database = {
           motivo_insucesso?: string | null
           objetos?: number
           ordem?: number
+          prova_em?: string | null
+          prova_lat?: number | null
+          prova_lng?: number | null
           route_id?: string
           telefone?: string | null
           tipo?: string

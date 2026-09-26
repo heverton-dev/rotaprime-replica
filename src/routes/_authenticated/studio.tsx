@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/studio")({
   head: () => ({
     meta: [
-      { title: "Studio — RotaPrime" },
+      { title: "Studio — Prime Router" },
       { name: "description", content: "Studio de desenvolvimento: API, eventos, MCP e documentação." },
-      { property: "og:title", content: "Studio — RotaPrime" },
+      { property: "og:title", content: "Studio — Prime Router" },
       { property: "og:description", content: "API, eventos, MCP e documentação da plataforma." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

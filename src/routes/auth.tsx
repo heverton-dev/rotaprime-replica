@@ -11,9 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — RotaPrime" },
+      { title: "Entrar — Prime Router" },
       { name: "description", content: "Acesso ao painel de gestão e à aplicação do estafeta." },
-      { property: "og:title", content: "Entrar — RotaPrime" },
+      { property: "og:title", content: "Entrar — Prime Router" },
       { property: "og:description", content: "Acesso ao painel de gestão e à aplicação do estafeta." },
       { name: "robots", content: "noindex" },
     ],
@@ -50,9 +50,9 @@ function AuthPage() {
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-2.5 text-secondary-foreground">
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-sm font-extrabold text-primary-foreground">
-            RC
+            PR
           </span>
-          <span className="text-sm font-bold tracking-wide uppercase">RotaPrime</span>
+          <span className="text-sm font-bold tracking-wide uppercase">Prime Router</span>
         </div>
 
         <Card>

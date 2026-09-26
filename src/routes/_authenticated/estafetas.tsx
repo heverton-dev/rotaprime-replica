@@ -14,12 +14,12 @@ import { useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/_authenticated/estafetas")({
   head: () => ({
     meta: [
-      { title: "Estafetas — RotaPrime" },
+      { title: "Estafetas — Prime Router" },
       {
         name: "description",
         content: "Cadastro de estafetas, carta de condução, base operacional e níveis de acesso.",
       },
-      { property: "og:title", content: "Estafetas — RotaPrime" },
+      { property: "og:title", content: "Estafetas — Prime Router" },
       {
         property: "og:description",
         content: "Cadastro de estafetas, carta de condução e níveis de acesso.",

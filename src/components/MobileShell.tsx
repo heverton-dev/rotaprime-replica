@@ -1,6 +1,8 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { MapPin, Clock, BarChart3, LogOut, LayoutDashboard } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
+import { enviarPosicao } from "@/lib/offline";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -17,6 +19,14 @@ export function MobileShell({ titulo, children }: { titulo: string; children: Re
   const { nome, isGestor } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { posicao } = useGeolocalizacao();
+  const ultimoEnvio = useRef(0);
+
+  useEffect(() => {
+    if (!posicao || Date.now() - ultimoEnvio.current < 15000) return;
+    ultimoEnvio.current = Date.now();
+    void enviarPosicao(posicao.lat, posicao.lng, posicao.precisao);
+  }, [posicao]);
 
   async function sair() {
     await queryClient.cancelQueries();

@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-# AGENTS.md — RotaPrime
+# AGENTS.md — Prime Router
 
 Leia `SPEC.md` primeiro (fonte funcional). UI e textos em português de Portugal.
 
@@ -22,3 +22,5 @@ Leia `SPEC.md` primeiro (fonte funcional). UI e textos em português de Portugal
 - Escritas do estafeta passam por `src/lib/offline.ts` — garante offline-first.
 - Endpoint MCP é só leitura e sem dados pessoais — é público.
 - Cores só por tokens semânticos em `src/styles.css` — mantém tema e modo escuro.
+- Classificação de ocorrências por IA só no servidor (`src/lib/ocorrencias.functions.ts`, `/v1/responses`, streaming) — a chave nunca vai ao cliente.
+- Posição dos estafetas em `courier_locations` (uma linha por estafeta, realtime) — o mapa ao vivo lê só a última posição.

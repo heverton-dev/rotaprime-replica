@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "RotaPrime — Gestão e Roteirização de Entregas" },
+      { title: "Prime Router — Gestão e Roteirização de Entregas" },
       {
         name: "description",
         content:
           "Painel de gestão de frota e aplicação para estafetas: roteirização, ponto, geofencing, custos e comprovativos de entrega em Portugal.",
       },
-      { property: "og:title", content: "RotaPrime — Gestão e Roteirização de Entregas" },
+      { property: "og:title", content: "Prime Router — Gestão e Roteirização de Entregas" },
       {
         property: "og:description",
         content:
@@ -41,9 +41,9 @@ function Landing() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-sm font-extrabold text-primary-foreground">
-              RC
+              PR
             </span>
-            <span className="text-sm font-bold tracking-wide uppercase">RotaPrime</span>
+            <span className="text-sm font-bold tracking-wide uppercase">Prime Router</span>
           </div>
           {loading ? null : session ? (
             <Button asChild variant="default" size="sm">
@@ -97,7 +97,7 @@ function Landing() {
 
       <footer className="border-t border-border py-8">
         <div className="mx-auto max-w-6xl px-4 text-xs text-muted-foreground">
-          RotaPrime · Sistema de gestão e roteirização de entregas
+          Prime Router · Sistema de gestão e roteirização de entregas
         </div>
       </footer>
     </div>

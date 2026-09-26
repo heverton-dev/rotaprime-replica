@@ -90,3 +90,18 @@ export async function sincronizarFila() {
   if (enviados) escrever(fila.slice(enviados));
   return enviados;
 }
+
+/** Telemetria de posição do estafeta: envio direto; sem rede, descarta (a próxima leitura substitui). */
+export async function enviarPosicao(lat: number, lng: number, precisao: number | null) {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return false;
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return false;
+  const { error } = await supabase.from("courier_locations").upsert({
+    user_id: data.user.id,
+    lat,
+    lng,
+    precisao,
+    updated_at: new Date().toISOString(),
+  });
+  return !error;
+}

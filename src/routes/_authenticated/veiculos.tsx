@@ -30,12 +30,12 @@ import { useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/_authenticated/veiculos")({
   head: () => ({
     meta: [
-      { title: "Carrinhas e manutenção — RotaPrime" },
+      { title: "Carrinhas e manutenção — Prime Router" },
       {
         name: "description",
         content: "Atribuição de carrinhas a estafetas, quilómetros e pedidos de manutenção.",
       },
-      { property: "og:title", content: "Carrinhas e manutenção — RotaPrime" },
+      { property: "og:title", content: "Carrinhas e manutenção — Prime Router" },
       {
         property: "og:description",
         content: "Atribuição de carrinhas, quilómetros e pedidos de manutenção.",

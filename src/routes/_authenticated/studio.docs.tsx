@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 
 export const Route = createFileRoute("/_authenticated/studio/docs")({
-  head: () => ({ meta: [{ title: "Studio Doc — RotaPrime" }, { name: "description", content: "Documentação completa da plataforma e design system." }] }),
+  head: () => ({ meta: [{ title: "Studio Doc — Prime Router" }, { name: "description", content: "Documentação completa da plataforma e design system." }] }),
   component: StudioDocs,
 });
 

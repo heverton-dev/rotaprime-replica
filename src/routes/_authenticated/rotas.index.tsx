@@ -31,12 +31,12 @@ import { geocodificar } from "@/lib/geocode";
 export const Route = createFileRoute("/_authenticated/rotas/")({
   head: () => ({
     meta: [
-      { title: "Rotas — RotaPrime" },
+      { title: "Rotas — Prime Router" },
       {
         name: "description",
         content: "Criação, otimização e acompanhamento das rotas diárias de entrega e recolha.",
       },
-      { property: "og:title", content: "Rotas — RotaPrime" },
+      { property: "og:title", content: "Rotas — Prime Router" },
       { property: "og:description", content: "Criação e acompanhamento das rotas diárias." },
     ],
   }),

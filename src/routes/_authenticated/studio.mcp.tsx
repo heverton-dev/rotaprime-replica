@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/studio/mcp")({
-  head: () => ({ meta: [{ title: "Studio MCP — RotaPrime" }, { name: "description", content: "Servidor MCP para desenvolvimento assistido por IA." }] }),
+  head: () => ({ meta: [{ title: "Studio MCP — Prime Router" }, { name: "description", content: "Servidor MCP para desenvolvimento assistido por IA." }] }),
   component: StudioMcp,
 });
 
