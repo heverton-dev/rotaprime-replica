@@ -23,22 +23,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Engenharia (blindagem AIDD)
-
-Setup local:
-
-```sh
-cp .env.example .env      # preencha com os valores do Lovable Cloud
-npm ci                    # use npm: o bun.lock aponta para o registry privado do Lovable
-npm run hooks:instalar    # uma vez: ativa o pre-commit que bloqueia commit vermelho
-```
-
-| Comando | O que faz |
-| --- | --- |
-| `npm run verificar` | gate de segurança + typecheck + lint + testes + build (o mesmo do hook e do CI) |
-| `npm run gate:seguranca` | regras R1–R6: `.env` fora do git, service role só no servidor, migration sem senha, RLS em toda tabela, endpoint público sem banco |
-| `npm test` | Vitest (`tests/`) |
-
-- Contas de acesso se criam pela administração da app, nunca em migration.
-- Problemas já corrigidos e o teste que impede a volta de cada um: `POSTMORTEM.md`.

@@ -28,7 +28,15 @@ export function Section({
 }
 
 /** Estado vazio consistente para listas e tabelas. */
-export function EmptyState({ titulo, descricao, acao }: { titulo: string; descricao?: string; acao?: ReactNode }) {
+export function EmptyState({
+  titulo,
+  descricao,
+  acao,
+}: {
+  titulo: string;
+  descricao?: string | undefined;
+  acao?: ReactNode;
+}) {
   return (
     <div className="rounded-lg border border-dashed px-6 py-10 text-center">
       <p className="font-medium">{titulo}</p>

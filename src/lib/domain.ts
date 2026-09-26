@@ -40,6 +40,38 @@ export const TIME_TIPOS = {
   checkout: "Fim de expediente",
 } as const;
 
+/** Motivos do alerta de emergência emitido pelo estafeta. */
+export const ALERTA_MOTIVOS = {
+  acidente: { label: "Acidente", descricao: "Colisão ou incidente na via" },
+  avaria: { label: "Avaria", descricao: "Carrinha imobilizada ou com problema" },
+  agressao: { label: "Agressão ou ameaça", descricao: "Situação de risco pessoal" },
+  saude: { label: "Problema de saúde", descricao: "Mal-estar ou emergência médica" },
+  roubo: { label: "Roubo ou assalto", descricao: "Carga, carrinha ou pertences" },
+  outro: { label: "Outro", descricao: "Descreva na nota" },
+} as const;
+
+/** Estados do custo em rota. */
+export const EXPENSE_ESTADOS = {
+  pendente: { label: "Por aprovar", tone: "warning" },
+  aprovado: { label: "Aprovado", tone: "info" },
+  rejeitado: { label: "Rejeitado", tone: "destructive" },
+  pago: { label: "Pago", tone: "success" },
+} as const;
+
+/** Estados do pagamento ao estafeta. */
+export const PAYMENT_ESTADOS = {
+  pendente: { label: "Por pagar", tone: "warning" },
+  pago: { label: "Pago", tone: "success" },
+  cancelado: { label: "Cancelado", tone: "muted" },
+} as const;
+
+export const PERIODICIDADES = {
+  diario: "Diário",
+  semanal: "Semanal",
+  quinzenal: "Quinzenal",
+  mensal: "Mensal",
+} as const;
+
 /** Tolerância de geofencing em metros para concluir uma parada. */
 export const GEOFENCE_RAIO_M = 120;
 

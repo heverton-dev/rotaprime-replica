@@ -27,12 +27,5 @@ Leia `SPEC.md` primeiro (fonte funcional). UI e textos em português de Portugal
 - Posição dos estafetas em `courier_locations` (uma linha por estafeta, realtime) — o mapa ao vivo lê só a última posição.
 - Fotografias de perfil são JPEGs quadrados otimizados e guardados em `profiles.avatar_url` sob RLS — mantém os marcadores privados e evita dependências de URLs temporários.
 - Relatórios PDF do painel são gerados no navegador com jsPDF a partir dos filtros ativos — evita expor dados operacionais num serviço externo.
-
-
-<!-- AIDD-FORGE:EXEC-DIRECTIVES:BEGIN -->
-- **Thinking constraint:** Think strictly in compact English. No meta-deliberation. Focus only on architectural invariants and edge cases. Under 150 words of reasoning.
-- **Execution limit:** Resolve tasks in 3 to 5 discrete steps. Stop and request confirmation if more steps are required.
-- **Output format:** Silent executor. Return code edits and 1-line execution status only. Do not explain what was changed unless explicitly asked. Do not repeat code in conversational reply.
-- **Bash rule:** Always pipe verbose commands to tail/grep. E.g., `pytest 2>&1 | tail -n 25`. Never dump raw bundle outputs, logs, or lockfiles into context.
-- **Graph-first:** Always query knowledge graph (code-review-graph MCP) before Grep, Glob, or full file reads.
-<!-- AIDD-FORGE:EXEC-DIRECTIVES:END -->
+- Menu lateral da empresa definido em `src/lib/navegacao.ts` (grupos Operação → Equipa e frota → Financeiro → Sistema, contadores, atalhos) — uma única fonte alimenta a barra lateral, a gaveta móvel e a pesquisa rápida Ctrl+K; ao criar uma página de gestão, acrescente-a aí.
+- Tema claro/escuro por `src/lib/tema.ts` (classe `dark`/`light` na raiz + script inline no `__root`) — evita piscar e respeita a preferência do SO por omissão.
