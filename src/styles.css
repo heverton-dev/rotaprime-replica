@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./transitions.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -201,6 +202,28 @@
 @layer base {
   * {
     border-color: var(--color-border);
+    /* Scrollbars finas (4 px) na cor do design system */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--foreground) 28%, transparent) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--foreground) 28%, transparent);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
@@ -208,6 +231,7 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1,
@@ -215,19 +239,59 @@
   h3,
   h4 {
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  input[type="date"],
+  input[type="time"],
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Ecrãs do estafeta: sem zoom por toque duplo nos botões */
+  button,
+  a {
+    touch-action: manipulation;
   }
 }
 
 @utility numeric-data {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Etiquetas pequenas em maiúsculas com espaçamento aberto */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 /* Área de toque mínima 48x48 no ambiente do estafeta */
 @utility touch-target {
   min-height: 48px;
   min-width: 48px;
+}
+
+/* Cabeçalhos flutuantes com fundo translúcido */
+@utility header-floating {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Área segura em telemóveis com barra inferior */
+@utility pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
 }
 
 /* Fotografia circular usada pelos estafetas no mapa Leaflet. */
