@@ -1,5 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { MapPin, Clock, BarChart3, LogOut, LayoutDashboard } from "lucide-react";
+import { MapPin, Clock, BarChart3, LogOut, LayoutDashboard, Siren } from "lucide-react";
+import { toast } from "sonner";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
 import { enviarPosicao } from "@/lib/offline";
@@ -23,10 +24,25 @@ export function MobileShell({ titulo, children }: { titulo: string; children: Re
   const ultimoEnvio = useRef(0);
 
   useEffect(() => {
-    if (!posicao || Date.now() - ultimoEnvio.current < 15000) return;
+    if (!posicao || Date.now() - ultimoEnvio.current < 5000) return;
     ultimoEnvio.current = Date.now();
     void enviarPosicao(posicao.lat, posicao.lng, posicao.precisao);
   }, [posicao]);
+
+  async function alertar() {
+    if (!window.confirm("Enviar alerta de emergência à empresa?")) return;
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return;
+    const { error } = await supabase.from("courier_alerts").insert({
+      user_id: data.user.id,
+      lat: posicao?.lat ?? null,
+      lng: posicao?.lng ?? null,
+      mensagem: "Alerta emitido pelo estafeta",
+    });
+    if (error) toast.error("Não foi possível enviar o alerta. Verifique a rede e tente de novo.");
+    else toast.success("Alerta enviado. A empresa foi avisada.");
+    if (posicao) void enviarPosicao(posicao.lat, posicao.lng, posicao.precisao);
+  }
 
   async function sair() {
     await queryClient.cancelQueries();
@@ -44,6 +60,13 @@ export function MobileShell({ titulo, children }: { titulo: string; children: Re
             <h1 className="truncate text-lg font-bold">{titulo}</h1>
           </div>
           <div className="flex items-center gap-1">
+            <button
+              onClick={alertar}
+              aria-label="Enviar alerta à empresa"
+              className="touch-target flex items-center justify-center gap-1 rounded-md bg-destructive px-3 text-xs font-bold text-destructive-foreground"
+            >
+              <Siren className="size-5" /> Alerta
+            </button>
             {isGestor ? (
               <Link
                 to="/dashboard"

@@ -252,6 +252,42 @@
   cursor: pointer;
 }
 
+.courier-map-marker {
+  position: relative;
+  overflow: visible;
+}
+.courier-map-marker img,
+.courier-map-marker span {
+  border-radius: 999px;
+}
+.courier-map-marker img {
+  overflow: hidden;
+}
+.courier-map-marker--alerta {
+  border-color: var(--destructive);
+}
+.courier-map-marker--alerta::before,
+.courier-map-marker--alerta::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 3px solid var(--destructive);
+  animation: onda-alerta 1.6s ease-out infinite;
+  pointer-events: none;
+}
+.courier-map-marker--alerta::after {
+  animation-delay: 0.8s;
+}
+@keyframes onda-alerta {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .courier-map-marker--alerta::before,
+  .courier-map-marker--alerta::after { animation-duration: 3s; }
+}
+
 .courier-map-marker img {
   width: 100%;
   height: 100%;
