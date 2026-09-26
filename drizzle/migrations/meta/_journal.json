@@ -57,6 +57,13 @@
       "when": 1790445943503,
       "tag": "0007_add_profile_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790447043675,
+      "tag": "0008_courier_alerts",
+      "breakpoints": true
     }
   ]
 }

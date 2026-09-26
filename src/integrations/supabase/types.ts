@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      courier_alerts: {
+        Row: {
+          created_at: string
+          estado: string
+          id: string
+          lat: number | null
+          lng: number | null
+          mensagem: string | null
+          resolvido_em: string | null
+          resolvido_por: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          estado?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          mensagem?: string | null
+          resolvido_em?: string | null
+          resolvido_por?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          estado?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          mensagem?: string | null
+          resolvido_em?: string | null
+          resolvido_por?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       courier_locations: {
         Row: {
           lat: number

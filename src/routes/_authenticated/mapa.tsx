@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DataField, StatusBadge } from "@/shared";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock3, MapPin, Route as RouteIcon } from "lucide-react";
+import { Clock3, MapPin, Route as RouteIcon, Siren } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
@@ -39,16 +39,18 @@ const COR_ESTAFETA = "#111827";
 function MapaAoVivo() {
   const qc = useQueryClient();
   const [estafetaSelecionado, setEstafetaSelecionado] = useState<string | null>(null);
+  const [alertaAviso, setAlertaAviso] = useState<string | null>(null);
   const hoje = new Date().toISOString().slice(0, 10);
 
   const dados = useQuery({
     queryKey: ["mapa-vivo", hoje],
     refetchInterval: 60000,
     queryFn: async () => {
-      const [rotas, locs, perfis] = await Promise.all([
+      const [rotas, locs, perfis, alertas] = await Promise.all([
         supabase.from("delivery_routes").select("id, nome, estafeta_id, estado").eq("data", hoje),
         supabase.from("courier_locations").select("*"),
         supabase.from("profiles").select("id, nome, telefone, carta_conducao, base, ativo, avatar_url"),
+        supabase.from("courier_alerts").select("*").eq("estado", "aberto").order("created_at", { ascending: false }),
       ]);
       if (rotas.error) throw rotas.error;
       const ids = (rotas.data ?? []).map((r) => r.id);
@@ -64,6 +66,7 @@ function MapaAoVivo() {
         locs: locs.data ?? [],
         perfis: perfis.data ?? [],
         stops: stops.data ?? [],
+        alertas: alertas.data ?? [],
       };
     },
   });
@@ -75,6 +78,13 @@ function MapaAoVivo() {
         void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
       )
       .on("postgres_changes", { event: "*", schema: "public", table: "stops" }, () =>
+        void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
+      )
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "courier_alerts" }, (payload) => {
+        setAlertaAviso((payload.new as { id: string }).id);
+        void qc.invalidateQueries({ queryKey: ["mapa-vivo"] });
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "courier_alerts" }, () =>
         void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
       )
       .on("postgres_changes", { event: "*", schema: "public", table: "delivery_routes" }, () =>
@@ -90,6 +100,28 @@ function MapaAoVivo() {
   const nomeDe = (id: string | null) => d?.perfis.find((p) => p.id === id)?.nome || "Estafeta";
   const iniciaisDe = (nome: string) => nome.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
 
+  const emAlerta = new Set((d?.alertas ?? []).map((a) => a.user_id));
+  const alertaAtual = d?.alertas.find((a) => a.id === alertaAviso);
+  const alertaAberto = alertaAviso ? alertaAtual : undefined;
+  const [aResolver, setAResolver] = useState(false);
+  async function resolverAlerta(id: string) {
+    setAResolver(true);
+    const { data: u } = await supabase.auth.getUser();
+    await supabase
+      .from("courier_alerts")
+      .update({ estado: "resolvido", resolvido_em: new Date().toISOString(), resolvido_por: u.user?.id ?? null })
+      .eq("id", id);
+    setAResolver(false);
+    setAlertaAviso(null);
+    void qc.invalidateQueries({ queryKey: ["mapa-vivo"] });
+  }
+  const locsComAlerta = [...(d?.locs ?? [])];
+  for (const a of d?.alertas ?? []) {
+    if (!locsComAlerta.some((l) => l.user_id === a.user_id) && a.lat != null && a.lng != null) {
+      locsComAlerta.push({ user_id: a.user_id, lat: a.lat, lng: a.lng, precisao: null, updated_at: a.created_at });
+    }
+  }
+
   const pontos: MapPonto[] = [
     ...(d?.stops ?? [])
       .filter((s) => s.lat != null && s.lng != null)
@@ -101,7 +133,7 @@ function MapaAoVivo() {
         subtitulo: `${s.morada} · ${STOP_ESTADOS[s.estado as keyof typeof STOP_ESTADOS]?.label ?? s.estado}`,
         cor: CORES[s.estado] ?? "#94a3b8",
       })),
-    ...(d?.locs ?? []).map((l) => ({
+    ...locsComAlerta.map((l) => ({
       id: `loc-${l.user_id}`,
       lat: l.lat,
       lng: l.lng,
@@ -111,6 +143,7 @@ function MapaAoVivo() {
       tipo: "estafeta" as const,
       fotoUrl: d?.perfis.find((p) => p.id === l.user_id)?.avatar_url,
       iniciais: iniciaisDe(nomeDe(l.user_id)),
+      alerta: emAlerta.has(l.user_id),
       onClick: () => setEstafetaSelecionado(l.user_id),
     })),
   ];
@@ -126,6 +159,49 @@ function MapaAoVivo() {
 
   return (
     <AdminShell titulo="Mapa ao vivo" descricao="Posição dos estafetas e estado das entregas de hoje, atualizado em tempo real.">
+      {(d?.alertas.length ?? 0) > 0 ? (
+        <div role="alert" className="mb-4 space-y-2">
+          {d!.alertas.map((a) => (
+            <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive bg-destructive/10 p-3 text-sm">
+              <Siren className="size-5 text-destructive" />
+              <span className="flex-1 font-semibold">
+                {nomeDe(a.user_id)} emitiu um alerta às {new Date(a.created_at).toLocaleTimeString("pt-PT")}
+              </span>
+              <Button size="sm" variant="outline" onClick={() => setEstafetaSelecionado(a.user_id)}>Ver estafeta</Button>
+              <Button size="sm" variant="destructive" disabled={aResolver} onClick={() => void resolverAlerta(a.id)}>Marcar como resolvido</Button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <Dialog open={Boolean(alertaAberto)} onOpenChange={(o) => !o && setAlertaAviso(null)}>
+        <DialogContent className="border-destructive">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Siren className="size-5" /> Alerta de estafeta
+            </DialogTitle>
+            <DialogDescription>
+              {alertaAberto ? `${nomeDe(alertaAberto.user_id)} acionou um alerta às ${new Date(alertaAberto.created_at).toLocaleTimeString("pt-PT")}.` : ""}
+            </DialogDescription>
+          </DialogHeader>
+          {alertaAberto ? (
+            <div className="space-y-3 text-sm">
+              <p>
+                {alertaAberto.lat != null && alertaAberto.lng != null
+                  ? `Localização: ${alertaAberto.lat.toFixed(5)}, ${alertaAberto.lng.toFixed(5)}`
+                  : "Sem localização disponível no momento do alerta."}
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="outline" onClick={() => { setEstafetaSelecionado(alertaAberto.user_id); setAlertaAviso(null); }}>
+                  Ver estafeta
+                </Button>
+                <Button variant="destructive" disabled={aResolver} onClick={() => void resolverAlerta(alertaAberto.id)}>
+                  Marcar como resolvido
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <FleetMap pontos={pontos} altura={560} />
         <Card>

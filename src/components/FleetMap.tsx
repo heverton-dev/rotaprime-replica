@@ -13,11 +13,12 @@ export type MapPonto = {
   fotoUrl?: string | null;
   iniciais?: string;
   onClick?: () => void;
+  alerta?: boolean;
 };
 
 function iconeEstafeta(ponto: MapPonto) {
   const elemento = document.createElement("div");
-  elemento.className = "courier-map-marker";
+  elemento.className = ponto.alerta ? "courier-map-marker courier-map-marker--alerta" : "courier-map-marker";
 
   if (ponto.fotoUrl) {
     const imagem = document.createElement("img");
@@ -54,7 +55,7 @@ export function FleetMap({
 
   return (
     <div
-      className="overflow-hidden rounded-lg border border-border"
+      className="relative isolate z-0 overflow-hidden rounded-lg border border-border"
       style={{ height: altura, width: "100%" }}
     >
       <MapContainer
@@ -77,6 +78,7 @@ export function FleetMap({
           p.tipo === "estafeta" ? (
             <Marker
               key={p.id}
+              zIndexOffset={p.alerta ? 1000 : 500}
               position={[p.lat, p.lng]}
               icon={iconeEstafeta(p)}
               {...(p.onClick ? { eventHandlers: { click: p.onClick } } : {})}
