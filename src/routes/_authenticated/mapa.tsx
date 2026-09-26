@@ -101,7 +101,7 @@ function MapaAoVivo() {
   const iniciaisDe = (nome: string) => nome.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
 
   const emAlerta = new Set((d?.alertas ?? []).map((a) => a.user_id));
-  const alertaAtual = d?.alertas.find((a) => a.id === alertaAviso);
+  const alertaAtual = (d?.alertas ?? []).find((a) => a.id === alertaAviso);
   const alertaAberto = alertaAviso ? alertaAtual : undefined;
   const [aResolver, setAResolver] = useState(false);
   async function resolverAlerta(id: string) {
@@ -159,9 +159,9 @@ function MapaAoVivo() {
 
   return (
     <AdminShell titulo="Mapa ao vivo" descricao="Posição dos estafetas e estado das entregas de hoje, atualizado em tempo real.">
-      {(d?.alertas.length ?? 0) > 0 ? (
+      {(d?.alertas?.length ?? 0) > 0 ? (
         <div role="alert" className="mb-4 space-y-2">
-          {d!.alertas.map((a) => (
+          {(d?.alertas ?? []).map((a) => (
             <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive bg-destructive/10 p-3 text-sm">
               <Siren className="size-5 text-destructive" />
               <span className="flex-1 font-semibold">
