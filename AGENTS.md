@@ -25,3 +25,4 @@ Leia `SPEC.md` primeiro (fonte funcional). UI e textos em português de Portugal
 - Classificação de ocorrências por IA só no servidor (`src/lib/ocorrencias.functions.ts`, `/v1/responses`, streaming) — a chave nunca vai ao cliente.
 - Posição dos estafetas em `courier_locations` (uma linha por estafeta, realtime) — o mapa ao vivo lê só a última posição.
 - Fotografias de perfil são JPEGs quadrados otimizados e guardados em `profiles.avatar_url` sob RLS — mantém os marcadores privados e evita dependências de URLs temporários.
+- Relatórios PDF do painel são gerados no navegador com jsPDF a partir dos filtros ativos — evita expor dados operacionais num serviço externo.
