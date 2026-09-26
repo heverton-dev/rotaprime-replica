@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-# AGENTS.md — RotaPrime
+# AGENTS.md — Prime Router
 
 Leia `SPEC.md` primeiro (fonte funcional). UI e textos em português de Portugal.
 

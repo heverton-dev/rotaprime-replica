@@ -19,12 +19,12 @@ import {
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Painel de controlo — RotaPrime" },
+      { title: "Painel de controlo — Prime Router" },
       {
         name: "description",
         content: "Indicadores operacionais, frota no mapa e alertas de SLA do dia.",
       },
-      { property: "og:title", content: "Painel de controlo — RotaPrime" },
+      { property: "og:title", content: "Painel de controlo — Prime Router" },
       { property: "og:description", content: "Indicadores operacionais e alertas de SLA do dia." },
     ],
   }),

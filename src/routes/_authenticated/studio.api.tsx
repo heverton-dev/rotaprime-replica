@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/studio/api")({
-  head: () => ({ meta: [{ title: "Studio API — RotaPrime" }, { name: "description", content: "OpenAPI / Swagger com todas as rotas de dados." }] }),
+  head: () => ({ meta: [{ title: "Studio API — Prime Router" }, { name: "description", content: "OpenAPI / Swagger com todas as rotas de dados." }] }),
   component: StudioApi,
 });
 

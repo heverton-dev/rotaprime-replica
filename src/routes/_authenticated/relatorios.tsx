@@ -18,12 +18,12 @@ import { SLA_PARADA_MIN, dataCurta, euro, minutosEntre } from "@/lib/domain";
 export const Route = createFileRoute("/_authenticated/relatorios")({
   head: () => ({
     meta: [
-      { title: "Relatórios e SLA — RotaPrime" },
+      { title: "Relatórios e SLA — Prime Router" },
       {
         name: "description",
         content: "Produtividade por rota, taxa de insucesso, tempos de permanência e proventos.",
       },
-      { property: "og:title", content: "Relatórios e SLA — RotaPrime" },
+      { property: "og:title", content: "Relatórios e SLA — Prime Router" },
       {
         property: "og:description",
         content: "Produtividade, taxa de insucesso, tempos de permanência e proventos.",

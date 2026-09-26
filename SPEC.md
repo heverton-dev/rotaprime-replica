@@ -1,4 +1,4 @@
-# SPEC.md — RotaPrime (estado real, v2.0.0)
+# SPEC.md — Prime Router (estado real, v2.0.0)
 
 Especificação do sistema tal como está implementado. Substitui a SPEC original (React Native/Flutter, Mapbox, PostGIS), que serviu de ponto de partida.
 

@@ -39,7 +39,7 @@ Junta num só sistema o que alternativas (planilha, WhatsApp, software de frota 
 
 ## Brand Commitments
 
-- **Nome: PRIME ROUTER** (o código atual usa "RotaPrime"; renomeação para Prime Router é compromisso de marca).
+- **Nome: PRIME ROUTER** (o código atual usa "Prime Router"; renomeação para Prime Router é compromisso de marca).
 - Interface e textos sempre em **português de Portugal**.
 - **Identidade CTT** (vermelho CTT como referência cromática).
 - Modo **dark e light** corporativo — ambos obrigatórios.

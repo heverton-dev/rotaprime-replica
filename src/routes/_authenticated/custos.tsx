@@ -21,12 +21,12 @@ import { useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/_authenticated/custos")({
   head: () => ({
     meta: [
-      { title: "Custos operacionais — RotaPrime" },
+      { title: "Custos operacionais — Prime Router" },
       {
         name: "description",
         content: "Registo e consolidação de combustível, portagens e estacionamento em euros.",
       },
-      { property: "og:title", content: "Custos operacionais — RotaPrime" },
+      { property: "og:title", content: "Custos operacionais — Prime Router" },
       {
         property: "og:description",
         content: "Combustível, portagens e estacionamento consolidados em euros.",

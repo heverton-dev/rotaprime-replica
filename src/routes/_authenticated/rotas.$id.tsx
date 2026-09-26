@@ -30,12 +30,12 @@ import {
 export const Route = createFileRoute("/_authenticated/rotas/$id")({
   head: () => ({
     meta: [
-      { title: "Auditoria de rota — RotaPrime" },
+      { title: "Auditoria de rota — Prime Router" },
       {
         name: "description",
         content: "Detalhe da rota: paradas, tempos de permanência, insucessos e comprovativos.",
       },
-      { property: "og:title", content: "Auditoria de rota — RotaPrime" },
+      { property: "og:title", content: "Auditoria de rota — Prime Router" },
       {
         property: "og:description",
         content: "Paradas, tempos de permanência, insucessos e comprovativos.",

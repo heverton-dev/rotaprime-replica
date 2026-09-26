@@ -4,7 +4,7 @@
  * o servidor MCP (Studio MCP) e a documentação (Studio Doc).
  */
 
-export const APP_NAME = "RotaPrime";
+export const APP_NAME = "Prime Router";
 export const APP_VERSION = "2.0.0";
 
 type Col = { nome: string; tipo: "string" | "number" | "boolean" | "object"; nulo?: boolean; desc?: string | undefined };
