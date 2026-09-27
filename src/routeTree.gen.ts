@@ -21,6 +21,7 @@ import { Route as AuthenticatedOcorrenciasRouteImport } from './routes/_authenti
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedVeiculosRouteImport } from './routes/_authenticated/veiculos'
+import { Route as AuthenticatedZonasRouteImport } from './routes/_authenticated/zonas'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppCargaRouteImport } from './routes/_authenticated/app.carga'
 import { Route as AuthenticatedAppCustosRouteImport } from './routes/_authenticated/app.custos'
@@ -95,6 +96,11 @@ const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
 const AuthenticatedVeiculosRoute = AuthenticatedVeiculosRouteImport.update({
   id: '/veiculos',
   path: '/veiculos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedZonasRoute = AuthenticatedZonasRouteImport.update({
+  id: '/zonas',
+  path: '/zonas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/studio': typeof AuthenticatedStudioRouteWithChildren
   '/veiculos': typeof AuthenticatedVeiculosRoute
+  '/zonas': typeof AuthenticatedZonasRoute
   '/app/carga': typeof AuthenticatedAppCargaRoute
   '/app/custos': typeof AuthenticatedAppCustosRoute
   '/app/ponto': typeof AuthenticatedAppPontoRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByTo {
   '/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/veiculos': typeof AuthenticatedVeiculosRoute
+  '/zonas': typeof AuthenticatedZonasRoute
   '/app/carga': typeof AuthenticatedAppCargaRoute
   '/app/custos': typeof AuthenticatedAppCustosRoute
   '/app/ponto': typeof AuthenticatedAppPontoRoute
@@ -245,6 +253,7 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRouteWithChildren
   '/_authenticated/veiculos': typeof AuthenticatedVeiculosRoute
+  '/_authenticated/zonas': typeof AuthenticatedZonasRoute
   '/_authenticated/app/carga': typeof AuthenticatedAppCargaRoute
   '/_authenticated/app/custos': typeof AuthenticatedAppCustosRoute
   '/_authenticated/app/ponto': typeof AuthenticatedAppPontoRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/studio'
     | '/veiculos'
+    | '/zonas'
     | '/app/carga'
     | '/app/custos'
     | '/app/ponto'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/ocorrencias'
     | '/relatorios'
     | '/veiculos'
+    | '/zonas'
     | '/app/carga'
     | '/app/custos'
     | '/app/ponto'
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/_authenticated/studio'
     | '/_authenticated/veiculos'
+    | '/_authenticated/zonas'
     | '/_authenticated/app/carga'
     | '/_authenticated/app/custos'
     | '/_authenticated/app/ponto'
@@ -440,6 +452,13 @@ declare module '@tanstack/react-router' {
       path: '/veiculos'
       fullPath: '/veiculos'
       preLoaderRoute: typeof AuthenticatedVeiculosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/zonas': {
+      id: '/_authenticated/zonas'
+      path: '/zonas'
+      fullPath: '/zonas'
+      preLoaderRoute: typeof AuthenticatedZonasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/app/': {
@@ -579,6 +598,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRouteWithChildren
   AuthenticatedVeiculosRoute: typeof AuthenticatedVeiculosRoute
+  AuthenticatedZonasRoute: typeof AuthenticatedZonasRoute
   AuthenticatedAppCargaRoute: typeof AuthenticatedAppCargaRoute
   AuthenticatedAppCustosRoute: typeof AuthenticatedAppCustosRoute
   AuthenticatedAppPontoRoute: typeof AuthenticatedAppPontoRoute
@@ -599,6 +619,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRouteWithChildren,
   AuthenticatedVeiculosRoute: AuthenticatedVeiculosRoute,
+  AuthenticatedZonasRoute: AuthenticatedZonasRoute,
   AuthenticatedAppCargaRoute: AuthenticatedAppCargaRoute,
   AuthenticatedAppCustosRoute: AuthenticatedAppCustosRoute,
   AuthenticatedAppPontoRoute: AuthenticatedAppPontoRoute,
