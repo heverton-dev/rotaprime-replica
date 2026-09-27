@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { StatCard, StatusBadge } from "@/shared";
+import { KpiStrip, StatusBadge } from "@/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bar,
@@ -97,12 +97,28 @@ function Relatorios() {
       titulo="Relatórios e SLA"
       descricao="Consolidação das últimas rotas, tempos de permanência e proventos por parada."
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Paradas no período" valor={String(totalParadas)} />
-        <StatCard label="Concluídas" valor={String(concluidas)} />
-        <StatCard label="Taxa de insucesso" valor={`${taxaInsucesso}%`} />
-        <StatCard label="Proventos por parada" valor={euro(proventos)} />
-      </div>
+      <KpiStrip
+        ariaLabel="Indicadores das últimas rotas"
+        itens={[
+          {
+            label: "Paradas no período",
+            valor: String(totalParadas),
+            contexto: `Em ${(rotas.data ?? []).length} rotas`,
+          },
+          {
+            label: "Concluídas",
+            valor: String(concluidas),
+            contexto: `${totalParadas ? Math.round((concluidas / totalParadas) * 100) : 0}% das paradas`,
+          },
+          {
+            label: "Taxa de insucesso",
+            valor: `${taxaInsucesso}%`,
+            contexto: `${insucessos} insucessos / reversa`,
+            tone: insucessos ? "destructive" : "muted",
+          },
+          { label: "Proventos por parada", valor: euro(proventos) },
+        ]}
+      />
 
       <Card className="mt-4">
         <CardHeader>

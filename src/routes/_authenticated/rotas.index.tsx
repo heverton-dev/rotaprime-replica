@@ -4,20 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { StatusBadge } from "@/shared";
+import { CampoData, Modal, StatusBadge } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -145,17 +137,26 @@ function Rotas() {
       titulo="Rotas"
       descricao="Criação da rota do dia, atribuição de estafeta e carrinha, e acompanhamento."
       acoes={
-        <Dialog open={aberto} onOpenChange={setAberto}>
-          <DialogTrigger asChild>
-            <Button>Nova rota</Button>
-          </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Criar rota</DialogTitle>
-              <DialogDescription>
-                As moradas são localizadas automaticamente no mapa a partir do código postal.
-              </DialogDescription>
-            </DialogHeader>
+        <>
+          <Button onClick={() => setAberto(true)}>Nova rota</Button>
+          <Modal
+            aberto={aberto}
+            onAbertoChange={setAberto}
+            variante="painel"
+            largura="lg"
+            titulo="Criar rota"
+            descricao="As moradas são localizadas automaticamente no mapa a partir do código postal."
+            rodape={
+              <>
+                <Button variant="outline" onClick={() => setAberto(false)} disabled={criar.isPending}>
+                  Cancelar
+                </Button>
+                <Button disabled={!nome || criar.isPending} onClick={() => criar.mutate()}>
+                  {criar.isPending ? "A criar e localizar moradas…" : "Criar rota"}
+                </Button>
+              </>
+            }
+          >
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label htmlFor="nome">Nome da rota</Label>
@@ -169,12 +170,7 @@ function Rotas() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="data">Data</Label>
-                  <Input
-                    id="data"
-                    type="date"
-                    value={data}
-                    onChange={(e) => setData(e.target.value)}
-                  />
+                  <CampoData id="data" valor={data} onChange={setData} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="valor">Valor por parada (€)</Label>
@@ -234,16 +230,9 @@ function Rotas() {
                   Formato: nome do cliente | morada | código postal
                 </p>
               </div>
-              <Button
-                className="w-full"
-                disabled={!nome || criar.isPending}
-                onClick={() => criar.mutate()}
-              >
-                {criar.isPending ? "A criar e localizar moradas…" : "Criar rota"}
-              </Button>
             </div>
-          </DialogContent>
-        </Dialog>
+          </Modal>
+        </>
       }
     >
       <Card>

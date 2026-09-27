@@ -111,7 +111,15 @@ Raio base 8px; botões e itens de menu 6px; distintivos em pílula.
 
 ## Components
 
-Cartões shadcn para agrupar; `StatusBadge` com fundo translúcido do tom do estado; mapas Leaflet com borda e raio do cartão; assinatura em tela com borda do campo de entrada.
+Tudo o que se repete vive em `src/shared` e importa-se de `@/shared` (padrão "Faixa executiva"):
+
+- **KpiStrip**: indicadores numa faixa única dividida por linhas finas; rótulo, valor em algarismos tabulares e linha de contexto real opcional (ex.: "59% das paradas"). `compacto` para a app do estafeta. Substitui cartões de KPI soltos.
+- **Modal**: `variante="centro"` para confirmações e avisos; `variante="painel"` para criar, editar e ver detalhe (painel lateral direito no computador, gaveta inferior com pega no telemóvel). Rodapé fixo com as ações. `ConfirmDialog` substitui `window.confirm`.
+- **CampoData**: calendário próprio (igual em todos os navegadores), valor aaaa-mm-dd, mínimo/máximo, atalhos Hoje/Ontem. Nunca `<input type="date">`.
+- **PeriodoFiltro**: botão de período ("21 – 27 set 2026") com calendário de intervalo e atalhos (Hoje, 7 dias, 30 dias, Este mês, Mês anterior).
+- **FilterBar** + **FiltroSelect**: filtros em barra sem cartão, cada seleção mostra "Rótulo: valor"; filtros ativos como chips removíveis e "Limpar filtros".
+- **Section**, **DataTable**, **StatusBadge** (fundo translúcido do tom do estado), **EmptyState**, **FormField**.
+- Mapas Leaflet com borda e raio do cartão; assinatura em tela com a borda do campo de entrada.
 
 ## Do's and Don'ts
 

@@ -1,15 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DataField, StatusBadge } from "@/shared";
+import { DataField, KpiStrip, Modal, StatusBadge } from "@/shared";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock3, MapPin, Route as RouteIcon, Siren } from "lucide-react";
+import { Route as RouteIcon, Siren } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { STOP_ESTADOS } from "@/lib/domain";
 
@@ -168,35 +167,43 @@ function MapaAoVivo() {
           ))}
         </div>
       ) : null}
-      <Dialog open={Boolean(alertaAberto)} onOpenChange={(o) => !o && setAlertaAviso(null)}>
-        <DialogContent className="border-destructive">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
-              <Siren className="size-5" /> Alerta de estafeta
-            </DialogTitle>
-            <DialogDescription>
-              {alertaAberto ? `${nomeDe(alertaAberto.user_id)} acionou um alerta às ${new Date(alertaAberto.created_at).toLocaleTimeString("pt-PT")}.` : ""}
-            </DialogDescription>
-          </DialogHeader>
-          {alertaAberto ? (
-            <div className="space-y-3 text-sm">
-              <p>
-                {alertaAberto.lat != null && alertaAberto.lng != null
-                  ? `Localização: ${alertaAberto.lat.toFixed(5)}, ${alertaAberto.lng.toFixed(5)}`
-                  : "Sem localização disponível no momento do alerta."}
-              </p>
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="outline" onClick={() => { setEstafetaSelecionado(alertaAberto.user_id); setAlertaAviso(null); }}>
-                  Ver estafeta
-                </Button>
-                <Button variant="destructive" disabled={aResolver} onClick={() => void resolverAlerta(alertaAberto.id)}>
-                  Marcar como resolvido
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      <Modal
+        aberto={Boolean(alertaAberto)}
+        onAbertoChange={(o) => !o && setAlertaAviso(null)}
+        variante="centro"
+        className="border-destructive"
+        icone={
+          <span className="flex size-9 items-center justify-center rounded-full bg-destructive/12 text-destructive">
+            <Siren className="size-5" />
+          </span>
+        }
+        titulo={<span className="text-destructive">Alerta de estafeta</span>}
+        descricao={
+          alertaAberto
+            ? `${nomeDe(alertaAberto.user_id)} acionou um alerta às ${new Date(alertaAberto.created_at).toLocaleTimeString("pt-PT")}.`
+            : undefined
+        }
+        rodape={
+          alertaAberto ? (
+            <>
+              <Button variant="outline" onClick={() => { setEstafetaSelecionado(alertaAberto.user_id); setAlertaAviso(null); }}>
+                Ver estafeta
+              </Button>
+              <Button variant="destructive" disabled={aResolver} onClick={() => void resolverAlerta(alertaAberto.id)}>
+                Marcar como resolvido
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        {alertaAberto ? (
+          <p className="text-sm">
+            {alertaAberto.lat != null && alertaAberto.lng != null
+              ? `Localização: ${alertaAberto.lat.toFixed(5)}, ${alertaAberto.lng.toFixed(5)}`
+              : "Sem localização disponível no momento do alerta."}
+          </p>
+        ) : null}
+      </Modal>
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <FleetMap pontos={pontos} altura={560} />
         <Card>
@@ -249,27 +256,28 @@ function MapaAoVivo() {
         </Card>
       </div>
 
-      <Dialog open={Boolean(estafetaSelecionado)} onOpenChange={(aberto) => !aberto && setEstafetaSelecionado(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <div className="flex items-center gap-3 pr-8">
-              <Avatar className="h-12 w-12 border border-border">
-                <AvatarImage src={perfilSelecionado?.avatar_url ?? undefined} alt={perfilSelecionado?.nome ?? "Estafeta"} />
-                <AvatarFallback>{iniciaisDe(perfilSelecionado?.nome || "Estafeta")}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <DialogTitle className="truncate">{perfilSelecionado?.nome || "Estafeta"}</DialogTitle>
-                <DialogDescription className="flex items-center gap-1">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-                  </span>
-                  Atualização em tempo real
-                </DialogDescription>
-              </div>
-            </div>
-          </DialogHeader>
-
+      <Modal
+        aberto={Boolean(estafetaSelecionado)}
+        onAbertoChange={(aberto) => !aberto && setEstafetaSelecionado(null)}
+        variante="painel"
+        largura="lg"
+        icone={
+          <Avatar className="h-12 w-12 border border-border">
+            <AvatarImage src={perfilSelecionado?.avatar_url ?? undefined} alt={perfilSelecionado?.nome ?? "Estafeta"} />
+            <AvatarFallback>{iniciaisDe(perfilSelecionado?.nome || "Estafeta")}</AvatarFallback>
+          </Avatar>
+        }
+        titulo={<span className="block truncate">{perfilSelecionado?.nome || "Estafeta"}</span>}
+        descricao={
+          <span className="flex items-center gap-1">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+            </span>
+            Atualização em tempo real
+          </span>
+        }
+      >
           {rotaSelecionada ? (
             <div className="space-y-5">
               <div className="grid gap-x-6 gap-y-3 rounded-md border border-border p-4 text-sm sm:grid-cols-2">
@@ -278,27 +286,27 @@ function MapaAoVivo() {
                 <DataField label="Base operacional" valor={perfilSelecionado?.base || "Não indicada"} />
                 <DataField label="Estado do cadastro" valor={perfilSelecionado?.ativo ? "Ativo" : "Inativo"} />
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-md border border-border p-3">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground"><RouteIcon /> Rota</div>
-                  <p className="mt-1 truncate text-sm font-semibold">{rotaSelecionada.nome}</p>
-                </div>
-                <div className="rounded-md border border-border p-3">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground"><MapPin /> Progresso</div>
-                  <p className="mt-1 text-sm font-semibold numeric-data">{concluidas}/{paradasSelecionadas.length} paradas</p>
-                </div>
-                <div className="rounded-md border border-border p-3">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground"><Clock3 /> Último sinal</div>
-                  <p className="mt-1 text-sm font-semibold numeric-data">
-                    {localizacaoSelecionada ? new Date(localizacaoSelecionada.updated_at).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "Sem sinal"}
-                  </p>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span>Progresso da rota</span><span className="font-semibold numeric-data">{progresso}%</span>
-                </div>
-                <Progress value={progresso} />
+              <div className="space-y-3">
+                <p className="flex min-w-0 items-center gap-2 text-sm">
+                  <RouteIcon className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="text-muted-foreground">Rota</span>
+                  <span className="truncate font-semibold">{rotaSelecionada.nome}</span>
+                </p>
+                <KpiStrip
+                  compacto
+                  ariaLabel="Progresso do estafeta"
+                  itens={[
+                    { label: "Paradas concluídas", valor: `${concluidas}/${paradasSelecionadas.length}` },
+                    { label: "Progresso", valor: `${progresso}%` },
+                    {
+                      label: "Último sinal",
+                      valor: localizacaoSelecionada
+                        ? new Date(localizacaoSelecionada.updated_at).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+                        : "Sem sinal",
+                    },
+                  ]}
+                />
+                <Progress value={progresso} aria-label="Progresso da rota" />
               </div>
               <div className="space-y-2">
                 <h3 className="text-sm font-semibold">Paradas de hoje</h3>
@@ -317,8 +325,7 @@ function MapaAoVivo() {
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">Este estafeta não tem rota atribuída para hoje.</p>
           )}
-        </DialogContent>
-      </Dialog>
+      </Modal>
     </AdminShell>
   );
 }

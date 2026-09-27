@@ -166,6 +166,7 @@ function Zonas() {
         <Modal
           aberto
           onAbertoChange={(a) => !a && setRascunho(null)}
+          variante="painel"
           largura="xl"
           icone={<MapPinned className="size-5 text-primary" />}
           titulo={rascunho.id ? "Editar zona" : "Nova zona"}

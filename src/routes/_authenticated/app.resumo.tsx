@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { dataCurta, euro } from "@/lib/domain";
+import { KpiStrip } from "@/shared";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/app/resumo")({
@@ -72,29 +73,29 @@ function Resumo() {
   const totalGanho = porRota.reduce((t, r) => t + r.valor, 0);
   const totalConcluidas = porRota.reduce((t, r) => t + r.concluidas, 0);
   const totalInsucessos = porRota.reduce((t, r) => t + r.insucessos, 0);
+  const totalParadas = porRota.reduce((t, r) => t + r.total, 0);
+  const pct = (n: number) => `${Math.round((n / totalParadas) * 100)}% das paradas`;
 
   return (
     <MobileShell titulo="Resumo">
-      <div className="grid grid-cols-3 gap-3">
-        <Card>
-          <CardContent className="py-4">
-            <p className="text-xs text-muted-foreground">Atendidas</p>
-            <p className="text-xl numeric-data">{totalConcluidas}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-4">
-            <p className="text-xs text-muted-foreground">Insucessos</p>
-            <p className="text-xl numeric-data">{totalInsucessos}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-4">
-            <p className="text-xs text-muted-foreground">Proventos</p>
-            <p className="text-xl numeric-data">{euro(totalGanho)}</p>
-          </CardContent>
-        </Card>
-      </div>
+      <KpiStrip
+        compacto
+        ariaLabel="Totais das últimas rotas"
+        itens={[
+          { label: "Atendidas", valor: totalConcluidas, contexto: totalParadas ? pct(totalConcluidas) : undefined },
+          {
+            label: "Insucessos",
+            valor: totalInsucessos,
+            contexto: totalParadas ? pct(totalInsucessos) : undefined,
+            tone: totalInsucessos ? "warning" : "muted",
+          },
+          {
+            label: "Proventos",
+            valor: euro(totalGanho),
+            contexto: porRota.length ? (porRota.length === 1 ? "1 rota" : `${porRota.length} rotas`) : undefined,
+          },
+        ]}
+      />
 
       <Card className="mt-4">
         <CardHeader>

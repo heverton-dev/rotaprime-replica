@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { EXPENSE_TIPOS, dataCurta, euro } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
+import { CampoData, KpiStrip } from "@/shared";
 
 export const Route = createFileRoute("/_authenticated/custos")({
   head: () => ({
@@ -139,12 +140,7 @@ function Custos() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="data">Data</Label>
-              <Input
-                id="data"
-                type="date"
-                value={data}
-                onChange={(e) => setData(e.target.value)}
-              />
+              <CampoData id="data" valor={data} onChange={setData} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="desc">Descrição</Label>
@@ -161,16 +157,14 @@ function Custos() {
         </Card>
 
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {porTipo.map((t) => (
-              <Card key={t.tipo}>
-                <CardContent className="py-5">
-                  <p className="text-xs text-muted-foreground">{EXPENSE_TIPOS[t.tipo]}</p>
-                  <p className="mt-1 text-xl numeric-data">{euro(t.total)}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <KpiStrip
+            ariaLabel="Totais por tipo de custo"
+            itens={porTipo.map((t) => ({
+              label: EXPENSE_TIPOS[t.tipo],
+              valor: euro(t.total),
+              contexto: total > 0 ? `${Math.round((t.total / total) * 100)}% do total` : undefined,
+            }))}
+          />
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">

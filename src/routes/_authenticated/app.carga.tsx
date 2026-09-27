@@ -9,7 +9,7 @@ import { LeitorCodigo, suportaLeitor } from "@/components/estafeta/LeitorCodigo"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ConfirmDialog, EmptyState, FormField, Modal, PagedList, SegmentedTabs, StatCard, StatusBadge, SuccessCheck } from "@/shared";
+import { ConfirmDialog, EmptyState, FormField, KpiStrip, Modal, PagedList, SegmentedTabs, StatusBadge, SuccessCheck } from "@/shared";
 import { ROUTE_ESTADOS, STOP_ESTADOS } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
 import { useMeuPerfil } from "@/lib/useMeuPerfil";
@@ -189,11 +189,15 @@ function CargaDoDia() {
             {estadoBadge ? <StatusBadge label={estadoBadge.label} tone={estadoBadge.tone} /> : null}
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <StatCard label="Objetos" valor={String(totalObjetos)} icon={Package} tone="primary" />
-            <StatCard label="Entregas" valor={String(entregas.length)} />
-            <StatCard label="Recolhas" valor={String(recolhas.length)} />
-          </div>
+          <KpiStrip
+            compacto
+            ariaLabel="Resumo da carga"
+            itens={[
+              { label: "Objetos", valor: totalObjetos },
+              { label: "Entregas", valor: entregas.length },
+              { label: "Recolhas", valor: recolhas.length },
+            ]}
+          />
 
           {lista.length > 0 ? (
             <div className="mt-3">
@@ -428,6 +432,7 @@ function NovaParadaModal({
         titulo="Acrescentar parada"
         descricao={`Entra como parada #${proximaOrdem} da rota de hoje.`}
         largura="md"
+        variante="painel"
         rodape={
           <>
             <Button variant="ghost" onClick={() => onAbertoChange(false)} disabled={aGuardar}>

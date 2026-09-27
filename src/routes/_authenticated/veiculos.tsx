@@ -4,19 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { StatusBadge } from "@/shared";
+import { Modal, StatusBadge } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -136,14 +129,24 @@ function Veiculos() {
       titulo="Carrinhas"
       descricao="Frota, atribuição de veículos e acionamento de manutenção."
       acoes={
-        <Dialog open={aberto} onOpenChange={setAberto}>
-          <DialogTrigger asChild>
-            <Button>Nova carrinha</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Registar carrinha</DialogTitle>
-            </DialogHeader>
+        <>
+          <Button onClick={() => setAberto(true)}>Nova carrinha</Button>
+          <Modal
+            aberto={aberto}
+            onAbertoChange={setAberto}
+            variante="painel"
+            titulo="Registar carrinha"
+            rodape={
+              <>
+                <Button variant="outline" onClick={() => setAberto(false)} disabled={criar.isPending}>
+                  Cancelar
+                </Button>
+                <Button disabled={!matricula || criar.isPending} onClick={() => criar.mutate()}>
+                  Guardar
+                </Button>
+              </>
+            }
+          >
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label htmlFor="mat">Matrícula</Label>
@@ -162,16 +165,9 @@ function Veiculos() {
                 <Label htmlFor="km">Quilómetros</Label>
                 <Input id="km" type="number" value={km} onChange={(e) => setKm(e.target.value)} />
               </div>
-              <Button
-                className="w-full"
-                disabled={!matricula || criar.isPending}
-                onClick={() => criar.mutate()}
-              >
-                Guardar
-              </Button>
             </div>
-          </DialogContent>
-        </Dialog>
+          </Modal>
+        </>
       }
     >
       <div className="grid gap-4 md:grid-cols-2">

@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { corDoEstado } from "@/shared/tones";
-import { StatusBadge } from "@/shared";
+import { KpiStrip, StatusBadge } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { STOP_ESTADOS, euro } from "@/lib/domain";
@@ -130,22 +130,23 @@ function RotaDoDia() {
         </Card>
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-3">
-            <Card>
-              <CardContent className="py-4">
-                <p className="text-xs text-muted-foreground">Progresso</p>
-                <p className="text-2xl numeric-data">
-                  {concluidas}/{lista.length}
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-4">
-                <p className="text-xs text-muted-foreground">Proventos do dia</p>
-                <p className="text-2xl numeric-data">{euro(ganho)}</p>
-              </CardContent>
-            </Card>
-          </div>
+          <KpiStrip
+            compacto
+            ariaLabel="Resumo do dia"
+            className="mb-4"
+            itens={[
+              {
+                label: "Progresso",
+                valor: `${concluidas}/${lista.length}`,
+                contexto: lista.length ? `${Math.round((concluidas / lista.length) * 100)}% concluído` : undefined,
+              },
+              {
+                label: "Proventos do dia",
+                valor: euro(ganho),
+                contexto: rota.data.valor_por_parada != null ? `${euro(Number(rota.data.valor_por_parada))} por parada` : undefined,
+              },
+            ]}
+          />
 
           {pontos.length ? (
             <div className="mb-4">

@@ -9,16 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  CampoData,
   ConfirmDialog,
   DataRow,
   EmptyState,
+  FilterBar,
   FormField,
   FotoInput,
+  KpiStrip,
   Modal,
   PagedList,
   PeriodoFiltro,
   SegmentedTabs,
-  StatCard,
   StatusBadge,
   periodoRapido,
   type Periodo,
@@ -110,9 +112,15 @@ function CustosEstafeta() {
     [lista, filtroEstado],
   );
   const total = lista.reduce((t, c) => t + c.valor, 0);
-  const porReembolsar = lista.filter((c) => c.reembolsavel && (c.estado === "pendente" || c.estado === "aprovado")).reduce((t, c) => t + c.valor, 0);
-  const reembolsado = lista.filter((c) => c.reembolsavel && c.estado === "pago").reduce((t, c) => t + c.valor, 0);
-  const porConta = lista.filter((c) => !c.reembolsavel).reduce((t, c) => t + c.valor, 0);
+  const listaPorReembolsar = lista.filter((c) => c.reembolsavel && (c.estado === "pendente" || c.estado === "aprovado"));
+  const listaReembolsado = lista.filter((c) => c.reembolsavel && c.estado === "pago");
+  const listaPorConta = lista.filter((c) => !c.reembolsavel);
+  const porReembolsar = listaPorReembolsar.reduce((t, c) => t + c.valor, 0);
+  const reembolsado = listaReembolsado.reduce((t, c) => t + c.valor, 0);
+  const porConta = listaPorConta.reduce((t, c) => t + c.valor, 0);
+  const nPorReembolsar = listaPorReembolsar.length;
+  const nReembolsado = listaReembolsado.length;
+  const nPorConta = listaPorConta.length;
 
   const politica = perfil.data?.politica ?? {};
   const reembolsaveis = (Object.keys(EXPENSE_TIPOS) as Tipo[]).filter((t) => politica[t] !== false);
@@ -135,30 +143,38 @@ function CustosEstafeta() {
 
   return (
     <MobileShell titulo="Custos em rota">
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard label="Total do período" valor={euro(total)} />
-        <StatCard label="Por reembolsar" valor={euro(porReembolsar)} tone="warning" />
-        <StatCard label="Reembolsado" valor={euro(reembolsado)} tone="success" />
-        <StatCard label="Por sua conta" valor={euro(porConta)} />
-      </div>
+      <KpiStrip
+        ariaLabel="Resumo dos custos"
+        itens={[
+          { label: "Total do período", valor: euro(total), contexto: contagem(lista.length) },
+          {
+            label: "Por reembolsar",
+            valor: euro(porReembolsar),
+            contexto: contagem(nPorReembolsar),
+            tone: nPorReembolsar ? "warning" : "muted",
+          },
+          {
+            label: "Reembolsado",
+            valor: euro(reembolsado),
+            contexto: contagem(nReembolsado),
+            tone: nReembolsado ? "success" : "muted",
+          },
+          { label: "Por sua conta", valor: euro(porConta), contexto: contagem(nPorConta) },
+        ]}
+      />
 
-      <div className="mt-4 rounded-lg border border-border bg-card p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <PeriodoFiltro valor={periodo} onChange={setPeriodo} idPrefixo="custos" />
-        </div>
-        <div className="mt-3">
-          <SegmentedTabs
-            ariaLabel="Estado"
-            tamanho="sm"
-            valor={filtroEstado}
-            onChange={setFiltroEstado}
-            opcoes={[
-              { valor: "todos", label: "Todos" },
-              ...Object.entries(EXPENSE_ESTADOS).map(([k, v]) => ({ valor: k, label: v.label })),
-            ]}
-          />
-        </div>
-      </div>
+      <FilterBar className="mt-4 mb-0">
+        <PeriodoFiltro valor={periodo} onChange={setPeriodo} idPrefixo="custos" className="h-11 w-full sm:w-auto" />
+        <SegmentedTabs
+          ariaLabel="Estado"
+          valor={filtroEstado}
+          onChange={setFiltroEstado}
+          opcoes={[
+            { valor: "todos", label: "Todos" },
+            ...Object.entries(EXPENSE_ESTADOS).map(([k, v]) => ({ valor: k, label: v.label })),
+          ]}
+        />
+      </FilterBar>
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <div className="text-xs text-muted-foreground">
@@ -241,6 +257,7 @@ function CustosEstafeta() {
         titulo={detalhe ? (EXPENSE_TIPOS[detalhe.tipo as Tipo] ?? detalhe.tipo) : ""}
         descricao={detalhe ? dataCurta(detalhe.data) : undefined}
         largura="sm"
+        variante="painel"
         rodape={
           detalhe?.estado === "pendente" ? (
             <Button variant="outline" className="text-destructive" onClick={() => setApagar(detalhe)}>
@@ -367,6 +384,7 @@ function NovoCustoModal({
       titulo="Registar custo"
       descricao={routeId ? "Fica associado à rota de hoje." : "Sem rota hoje: fica associado apenas a si."}
       largura="sm"
+      variante="painel"
       rodape={
         <>
           <Button variant="ghost" onClick={() => onAbertoChange(false)} disabled={aGuardar}>
@@ -423,7 +441,7 @@ function NovoCustoModal({
             />
           </FormField>
           <FormField id="custo-data" label="Data">
-            <Input id="custo-data" type="date" value={data} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setData(e.target.value)} />
+            <CampoData id="custo-data" valor={data} max={new Date().toISOString().slice(0, 10)} onChange={setData} />
           </FormField>
         </div>
         {tipo === "combustivel" ? (
@@ -439,4 +457,8 @@ function NovoCustoModal({
       </div>
     </Modal>
   );
+}
+
+function contagem(n: number) {
+  return n === 1 ? "1 custo" : `${n} custos`;
 }

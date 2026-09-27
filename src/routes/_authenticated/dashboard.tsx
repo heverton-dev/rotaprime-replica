@@ -1,16 +1,23 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { StatCard, DataRow, StatusBadge } from "@/shared";
+import {
+  DataRow,
+  FilterBar,
+  FiltroSelect,
+  KpiStrip,
+  PeriodoFiltro,
+  StatusBadge,
+  hojeISO,
+  type FiltroAtivo,
+  type Periodo,
+} from "@/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Clock, Download, Gauge, MapPin, Printer, Route as RouteIcon, Truck } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AdminShell } from "@/components/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   euro,
   minutosEntre,
@@ -42,9 +49,12 @@ function Dashboard() {
     if (roles.length > 0 && !isGestor) void navigate({ to: "/app", replace: true });
   }, [roles, isGestor, navigate]);
 
-  const hoje = new Date().toISOString().slice(0, 10);
-  const [inicio, setInicio] = useState(hoje);
-  const [fim, setFim] = useState(hoje);
+  const periodoInicial = (): Periodo => {
+    const hoje = hojeISO();
+    return { inicio: hoje, fim: hoje };
+  };
+  const [periodo, setPeriodo] = useState<Periodo>(periodoInicial);
+  const { inicio, fim } = periodo;
   const [estado, setEstado] = useState("todos");
   const [rotaId, setRotaId] = useState("todas");
   const [aExportar, setAExportar] = useState(false);
@@ -126,14 +136,38 @@ function Dashboard() {
   const permanenciaMedia = permanencias.length ? Math.round(permanencias.reduce((total, minutos) => total + minutos, 0) / permanencias.length) : 0;
   const slaCumprido = permanencias.length ? Math.round((permanencias.filter((m) => m <= SLA_PARADA_MIN).length / permanencias.length) * 100) : 100;
 
-  const selecionarPeriodo = (periodo: string) => {
-    const final = new Date();
-    const inicial = new Date();
-    if (periodo === "7dias") inicial.setDate(final.getDate() - 6);
-    if (periodo === "30dias") inicial.setDate(final.getDate() - 29);
-    if (periodo === "mes") inicial.setDate(1);
-    setInicio(inicial.toISOString().slice(0, 10));
-    setFim(final.toISOString().slice(0, 10));
+  const percentagem = (parte: number, total: number) => (total ? Math.round((parte / total) * 100) : 0);
+  const carrinhasAtivas = (veiculos.data ?? []).filter((v) => v.estado === "ativa").length;
+
+  const opcoesEstado = [
+    { valor: "todos", label: "Todos" },
+    ...Object.entries(ROUTE_ESTADOS).map(([valor, item]) => ({ valor, label: item.label })),
+  ];
+  const opcoesRota = [
+    { valor: "todas", label: "Todas" },
+    ...(rotas.data ?? []).map((r) => ({ valor: r.id, label: r.nome })),
+  ];
+
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (estado !== "todos") {
+    filtrosAtivos.push({
+      id: "estado",
+      label: `Estado: ${ROUTE_ESTADOS[estado as keyof typeof ROUTE_ESTADOS]?.label ?? estado}`,
+      onRemover: () => setEstado("todos"),
+    });
+  }
+  if (rotaId !== "todas") {
+    filtrosAtivos.push({
+      id: "rota",
+      label: `Rota: ${(rotas.data ?? []).find((r) => r.id === rotaId)?.nome ?? "selecionada"}`,
+      onRemover: () => setRotaId("todas"),
+    });
+  }
+
+  const limparFiltros = () => {
+    setEstado("todos");
+    setRotaId("todas");
+    setPeriodo(periodoInicial());
   };
 
   const imprimir = () => window.print();
@@ -182,22 +216,20 @@ function Dashboard() {
       titulo="Painel de controlo"
       descricao="Indicadores operacionais, financeiros e de serviço por período."
     >
-      <div className="mb-4 grid gap-3 rounded-md border border-border bg-card p-4 print:hidden lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
-        <div className="space-y-1.5"><Label htmlFor="inicio">Data inicial</Label><Input id="inicio" type="date" value={inicio} max={fim} onChange={(e) => setInicio(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label htmlFor="fim">Data final</Label><Input id="fim" type="date" value={fim} min={inicio} onChange={(e) => setFim(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Estado da rota</Label><Select value={estado} onValueChange={setEstado}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os estados</SelectItem>{Object.entries(ROUTE_ESTADOS).map(([valor, item]) => <SelectItem key={valor} value={valor}>{item.label}</SelectItem>)}</SelectContent></Select></div>
-        <div className="space-y-1.5"><Label>Rota</Label><Select value={rotaId} onValueChange={setRotaId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Todas as rotas</SelectItem>{(rotas.data ?? []).map((r) => <SelectItem key={r.id} value={r.id}>{r.nome}</SelectItem>)}</SelectContent></Select></div>
-        <div className="flex items-end gap-2">
-          <Button type="button" variant="outline" size="icon" onClick={imprimir} title="Imprimir relatório" aria-label="Imprimir relatório"><Printer /></Button>
-          <Button type="button" size="icon" disabled={aExportar} onClick={() => void descarregarPdf()} title="Descarregar PDF" aria-label="Descarregar relatório em PDF"><Download /></Button>
-        </div>
-        <div className="flex flex-wrap gap-2 lg:col-span-5">
-          <Button type="button" size="sm" variant="outline" onClick={() => selecionarPeriodo("hoje")}>Hoje</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => selecionarPeriodo("7dias")}>7 dias</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => selecionarPeriodo("30dias")}>30 dias</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => selecionarPeriodo("mes")}>Este mês</Button>
-        </div>
-      </div>
+      <FilterBar
+        ativos={filtrosAtivos}
+        onLimpar={limparFiltros}
+        acoes={
+          <>
+            <Button type="button" variant="outline" size="icon" onClick={imprimir} title="Imprimir relatório" aria-label="Imprimir relatório"><Printer /></Button>
+            <Button type="button" size="icon" disabled={aExportar} onClick={() => void descarregarPdf()} title="Descarregar PDF" aria-label="Descarregar relatório em PDF"><Download /></Button>
+          </>
+        }
+      >
+        <PeriodoFiltro valor={periodo} onChange={setPeriodo} idPrefixo="painel" />
+        <FiltroSelect rotulo="Estado" valor={estado} onChange={setEstado} opcoes={opcoesEstado} />
+        <FiltroSelect rotulo="Rota" valor={rotaId} onChange={setRotaId} opcoes={opcoesRota} />
+      </FilterBar>
 
       <div id="relatorio-painel">
       <div className="mb-4 hidden print:block">
@@ -205,30 +237,52 @@ function Dashboard() {
         <p className="text-sm text-muted-foreground">Período de {inicio} a {fim}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-        <StatCard icon={RouteIcon} label="Rotas" valor={String(rotasFiltradas.length)} />
-        <StatCard icon={MapPin} label="Paradas" valor={String(lista.length)} />
-        <StatCard icon={CheckCircle2} label="Concluídas" valor={String(concluidas)} tone="success" />
-        <StatCard icon={Gauge} label="Taxa de conclusão" valor={`${taxaConclusao}%`} tone="success" />
-        <StatCard
-          icon={AlertTriangle}
-          label="Insucessos / reversa"
-          valor={String(insucessos)}
-          tone="destructive"
-        />
-        <StatCard
-          icon={Truck}
-          label="Carrinhas ativas"
-          valor={String((veiculos.data ?? []).filter((v) => v.estado === "ativa").length)}
-        />
-      </div>
+      <KpiStrip
+        ariaLabel="Indicadores de produção"
+        itens={[
+          { label: "Rotas", valor: String(rotasFiltradas.length) },
+          { label: "Paradas", valor: String(lista.length) },
+          { label: "Concluídas", valor: String(concluidas) },
+          {
+            label: "Taxa de conclusão",
+            valor: `${taxaConclusao}%`,
+            contexto: `${concluidas} de ${lista.length} paradas`,
+            tone: lista.length ? "success" : "muted",
+          },
+          {
+            label: "Insucessos / reversa",
+            valor: String(insucessos),
+            contexto: `${percentagem(insucessos, lista.length)}% das paradas`,
+            tone: insucessos ? "destructive" : "muted",
+          },
+          { label: "Carrinhas ativas", valor: String(carrinhasAtivas), contexto: `de ${(veiculos.data ?? []).length} na frota` },
+        ]}
+      />
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={MapPin} label="Pendentes" valor={String(pendentes)} />
-        <StatCard icon={Gauge} label="SLA cumprido" valor={`${slaCumprido}%`} tone={slaCumprido >= 90 ? "success" : "destructive"} />
-        <StatCard icon={Clock} label="Permanência média" valor={`${permanenciaMedia} min`} />
-        <StatCard icon={AlertTriangle} label="Alertas SLA" valor={String(emAtraso.length)} tone={emAtraso.length ? "destructive" : "success"} />
-      </div>
+      <KpiStrip
+        className="mt-4"
+        ariaLabel="Indicadores de serviço"
+        itens={[
+          { label: "Pendentes", valor: String(pendentes), contexto: `${percentagem(pendentes, lista.length)}% das paradas` },
+          {
+            label: "SLA cumprido",
+            valor: `${slaCumprido}%`,
+            contexto: `Meta de ${SLA_PARADA_MIN} min por parada`,
+            tone: slaCumprido >= 90 ? "success" : "destructive",
+          },
+          {
+            label: "Permanência média",
+            valor: `${permanenciaMedia} min`,
+            contexto: `${permanencias.length} paradas com tempo registado`,
+          },
+          {
+            label: "Alertas SLA",
+            valor: String(emAtraso.length),
+            contexto: emAtraso.length ? `Acima de ${SLA_PARADA_MIN} min` : "Sem alertas",
+            tone: emAtraso.length ? "destructive" : "success",
+          },
+        ]}
+      />
 
       <div className="mt-4">
         <div className="space-y-4">

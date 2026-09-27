@@ -9,6 +9,7 @@ import { TIME_TIPOS, hora, minutosEntre } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
 import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
 import { guardarPonto } from "@/lib/offline";
+import { KpiStrip } from "@/shared";
 
 export const Route = createFileRoute("/_authenticated/app/ponto")({
   head: () => ({
@@ -74,6 +75,27 @@ function Ponto() {
 
   return (
     <MobileShell titulo="Registo de ponto">
+      {checkin && decorrido != null ? (
+        <KpiStrip
+          compacto
+          ariaLabel="Expediente de hoje"
+          className="mb-4"
+          itens={[
+            {
+              label: "Tempo de expediente",
+              valor: `${Math.floor(decorrido / 60)}h${String(decorrido % 60).padStart(2, "0")}`,
+              contexto: checkout ? "Terminado" : emPausa ? "Em pausa" : "Em curso",
+              tone: checkout ? "muted" : emPausa ? "warning" : "success",
+            },
+            {
+              label: "Início",
+              valor: hora(checkin.created_at),
+              ...(checkout ? { contexto: `Fim ${hora(checkout.created_at)}` } : {}),
+            },
+          ]}
+        />
+      ) : null}
+
       <Card>
         <CardContent className="space-y-3 py-5">
           <p className="text-xs text-muted-foreground">
@@ -81,14 +103,6 @@ function Ponto() {
               ? `Localização confirmada (±${posicao.precisao} m)`
               : (erro ?? "A obter localização…")}
           </p>
-          {decorrido != null ? (
-            <p className="text-sm">
-              Tempo de expediente:{" "}
-              <span className="numeric-data font-semibold">
-                {Math.floor(decorrido / 60)}h{String(decorrido % 60).padStart(2, "0")}
-              </span>
-            </p>
-          ) : null}
           <div className="grid gap-2">
             <Button
               className="touch-target"

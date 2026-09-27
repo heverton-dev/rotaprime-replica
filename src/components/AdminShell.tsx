@@ -333,7 +333,7 @@ export function AdminShell({
         <div className={cn("border-t border-sidebar-border p-3", recolhido && "md:p-2")}>
           <div className={cn("flex items-center gap-2.5", recolhido && "md:flex-col md:gap-2")}>
             <span
-              className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sidebar-accent text-xs font-bold ring-2 ring-sidebar-border"
+              className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sidebar-accent text-[11px] font-bold ring-1.5 ring-sidebar-border"
               aria-hidden="true"
             >
               {avatar.data ? (
