@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { KpiStrip, StatusBadge } from "@/shared";
+import { KpiStrip, StatusBadge, abrirPdf, criarPdf } from "@/shared";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bar,
@@ -12,6 +13,8 @@ import {
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
+import { Button } from "@/components/ui/button";
+import { FileDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SLA_PARADA_MIN, dataCurta, euro, minutosEntre } from "@/lib/domain";
 
@@ -92,10 +95,58 @@ function Relatorios() {
     return t + n * Number(r.valor_por_parada);
   }, 0);
 
+  const [aExportar, setAExportar] = useState(false);
+  const exportarPdf = async () => {
+    setAExportar(true);
+    try {
+      const { doc, autoTable } = await criarPdf();
+      doc.setFontSize(18);
+      doc.text("Prime Router — Relatórios e SLA", 14, 18);
+      doc.setFontSize(10);
+      doc.text(`Últimas ${(rotas.data ?? []).length} rotas`, 14, 26);
+      doc.text(`Gerado em: ${new Date().toLocaleString("pt-PT")}`, 14, 32);
+      autoTable(doc, {
+        startY: 39,
+        head: [["Indicador", "Valor"]],
+        body: [
+          ["Paradas no período", String(totalParadas)],
+          ["Concluídas", String(concluidas)],
+          ["Taxa de insucesso", `${taxaInsucesso}%`],
+          ["Média de permanência", `${media} min`],
+          [`Paradas acima do SLA (${SLA_PARADA_MIN} min)`, String(foraSla)],
+          ["Proventos por parada", euro(proventos)],
+        ],
+        styles: { fontSize: 9 },
+        headStyles: { fillColor: [218, 30, 40] },
+      });
+      autoTable(doc, {
+        head: [["Dia de rota", "Concluídas", "Insucessos"]],
+        body: grafico.map((g) => [g.nome, String(g.Concluídas), String(g.Insucessos)]),
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [21, 53, 87] },
+      });
+      abrirPdf(doc, `prime-router-relatorios-sla-${new Date().toISOString().slice(0, 10)}`);
+    } finally {
+      setAExportar(false);
+    }
+  };
+
   return (
     <AdminShell
       titulo="Relatórios e SLA"
       descricao="Consolidação das últimas rotas, tempos de permanência e proventos por parada."
+      acoes={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={aExportar}
+          onClick={() => void exportarPdf()}
+          title="Pré-visualizar, imprimir ou guardar o relatório em PDF"
+        >
+          <FileDown className="mr-1.5 size-4" /> Exportar PDF
+        </Button>
+      }
     >
       <KpiStrip
         ariaLabel="Indicadores das últimas rotas"

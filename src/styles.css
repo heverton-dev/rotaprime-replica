@@ -53,6 +53,8 @@
   --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary-text: var(--sidebar-primary-text);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -109,6 +111,8 @@
 
   --sidebar: oklch(0.23 0.004 285);
   --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary-text: oklch(0.74 0.15 27.5);
+  --sidebar-muted-foreground: oklch(0.74 0.006 285);
   --sidebar-primary: oklch(0.555 0.215 27.5);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.29 0.005 285);
@@ -159,6 +163,8 @@
 
   --sidebar: oklch(0.12 0.003 285);
   --sidebar-foreground: oklch(0.94 0.002 285);
+  --sidebar-primary-text: oklch(0.74 0.15 27.5);
+  --sidebar-muted-foreground: oklch(0.7 0.006 285);
   --sidebar-primary: oklch(0.575 0.2 27.5);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.2 0.004 285);
@@ -257,13 +263,11 @@
   min-width: 48px;
 }
 
-/* Cabeçalhos flutuantes com fundo translúcido */
+/* Cabeçalhos fixos no topo (100% opacos) */
 @utility header-floating {
   position: sticky;
   top: 0;
   z-index: 30;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 /* Área segura em telemóveis com barra inferior */

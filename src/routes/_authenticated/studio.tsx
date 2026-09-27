@@ -1,6 +1,8 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AdminShell } from "@/components/AdminShell";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +35,17 @@ function StudioLayout() {
   }, [loading, roles, isGestor, navigate]);
 
   return (
-    <AdminShell titulo="Studio" descricao="Ferramentas de desenvolvimento e documentação da plataforma.">
+    <AdminShell
+      titulo="Studio"
+      descricao="Ferramentas de desenvolvimento e documentação da plataforma."
+      acoes={
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/dashboard">
+            <ArrowLeft className="mr-1.5 size-4" /> Painel
+          </Link>
+        </Button>
+      }
+    >
       <div className="mb-6 flex flex-wrap gap-2 border-b border-border pb-3">
         {tabs.map((t) => (
           <Link

@@ -1,0 +1,42 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - generic [ref=e11]:
+        - generic [ref=e12]: PRIMEROUTER
+        - generic [ref=e13]: Gestão de Entregas
+    - main [ref=e14]:
+      - generic [ref=e15]:
+        - paragraph [ref=e16]: Gestão operacional de entregas · Portugal
+        - 'heading "Frota, rotas e estafetas sob controlo: do check-in ao comprovativo de entrega." [level=1] [ref=e17]'
+        - paragraph [ref=e18]: Painel corporativo para a gestão e aplicação móvel para o estafeta, com validação de proximidade por satélite, registo de custos e pagamento por parada atendida.
+        - generic [ref=e19]:
+          - link "Entrar na plataforma" [ref=e20] [cursor=pointer]:
+            - /url: /auth
+          - link "Ambiente do estafeta" [ref=e21] [cursor=pointer]:
+            - /url: /app
+      - generic [ref=e23]:
+        - generic [ref=e24]:
+          - heading "Frota e carrinhas" [level=3] [ref=e30]
+          - paragraph [ref=e31]: Atribuição de veículos e pedidos de manutenção.
+        - generic [ref=e32]:
+          - heading "Roteirização" [level=3] [ref=e36]
+          - paragraph [ref=e37]: Rota do dia ordenada e acompanhamento no mapa.
+        - generic [ref=e38]:
+          - heading "Prova de entrega" [level=3] [ref=e43]
+          - paragraph [ref=e44]: Checklist, assinatura, fotografia e insucessos.
+        - generic [ref=e45]:
+          - heading "Ponto e SLA" [level=3] [ref=e49]
+          - paragraph [ref=e50]: Entrada, pausa, saída e alertas de permanência.
+        - generic [ref=e51]:
+          - heading "Custos e proventos" [level=3] [ref=e54]
+          - paragraph [ref=e55]: Pagamento por parada, combustível e portagens.
+        - generic [ref=e56]:
+          - heading "Permissões" [level=3] [ref=e60]
+          - paragraph [ref=e61]: Níveis de acesso por empresa, colaborador e estafeta.
+    - contentinfo [ref=e62]:
+      - generic [ref=e63]:
+        - generic [ref=e70]:
+          - generic [ref=e71]: PRIMEROUTER
+          - generic [ref=e72]: Gestão de Entregas
+        - generic [ref=e73]: Prime Router · Sistema de gestão e roteirização de entregas
+  - region "Notifications alt+T"

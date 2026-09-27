@@ -6,13 +6,15 @@ import {
   KpiStrip,
   PeriodoFiltro,
   StatusBadge,
+  abrirPdf,
+  criarPdf,
   hojeISO,
   type FiltroAtivo,
   type Periodo,
 } from "@/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, Printer } from "lucide-react";
+import { FileDown, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AdminShell } from "@/components/AdminShell";
@@ -170,13 +172,10 @@ function Dashboard() {
     setPeriodo(periodoInicial());
   };
 
-  const imprimir = () => window.print();
-
-  const descarregarPdf = async () => {
+  const exportarPdf = async () => {
     setAExportar(true);
     try {
-      const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
-      const doc = new jsPDF();
+      const { doc, autoTable } = await criarPdf();
       doc.setFontSize(18);
       doc.text("Prime Router — Relatório operacional", 14, 18);
       doc.setFontSize(10);
@@ -205,7 +204,7 @@ function Dashboard() {
         styles: { fontSize: 8 },
         headStyles: { fillColor: [21, 53, 87] },
       });
-      doc.save(`prime-router-relatorio-${inicio}-${fim}.pdf`);
+      abrirPdf(doc, `prime-router-relatorio-${inicio}-${fim}`);
     } finally {
       setAExportar(false);
     }
@@ -215,16 +214,31 @@ function Dashboard() {
     <AdminShell
       titulo="Painel de controlo"
       descricao="Indicadores operacionais, financeiros e de serviço por período."
+      acoes={
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={aExportar}
+            onClick={() => void exportarPdf()}
+            title="Pré-visualizar, imprimir ou guardar o relatório em PDF"
+          >
+            <FileDown className="mr-1.5 size-4" />
+            Exportar PDF
+          </Button>
+          <Button asChild size="sm">
+            <Link to="/rotas">
+              <Plus className="mr-1.5 size-4" />
+              Nova rota
+            </Link>
+          </Button>
+        </div>
+      }
     >
       <FilterBar
         ativos={filtrosAtivos}
         onLimpar={limparFiltros}
-        acoes={
-          <>
-            <Button type="button" variant="outline" size="icon" onClick={imprimir} title="Imprimir relatório" aria-label="Imprimir relatório"><Printer /></Button>
-            <Button type="button" size="icon" disabled={aExportar} onClick={() => void descarregarPdf()} title="Descarregar PDF" aria-label="Descarregar relatório em PDF"><Download /></Button>
-          </>
-        }
       >
         <PeriodoFiltro valor={periodo} onChange={setPeriodo} idPrefixo="painel" />
         <FiltroSelect rotulo="Estado" valor={estado} onChange={setEstado} opcoes={opcoesEstado} />

@@ -215,7 +215,7 @@ export function AdminShell({
         {/* Marca + recolher */}
         <div className={cn("flex items-center gap-2.5 px-3 pt-4 pb-3", recolhido ? "md:justify-center md:px-2" : "")}>
           <Link to="/dashboard" className="flex min-w-0 items-center gap-2.5" aria-label="Prime Router — Painel">
-            <Logo size="sm" iconOnly={recolhido} />
+            <Logo size="sm" iconOnly={recolhido} variant="inverso" />
           </Link>
           <button
             type="button"

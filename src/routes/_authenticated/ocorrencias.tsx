@@ -81,7 +81,19 @@ function Ocorrencias() {
   }
 
   return (
-    <AdminShell titulo="Ocorrências" descricao="Descreva o que aconteceu. A IA classifica e sugere os próximos passos.">
+    <AdminShell
+      titulo="Ocorrências"
+      descricao="Descreva o que aconteceu. A IA classifica e sugere os próximos passos."
+      acoes={
+        <Button
+          size="sm"
+          disabled={aEnviar || texto.trim().length < 10}
+          onClick={() => void enviar()}
+        >
+          <Sparkles className="mr-1.5 size-4" /> Classificar ocorrência
+        </Button>
+      }
+    >
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Nova ocorrência</CardTitle>

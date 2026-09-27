@@ -20,7 +20,7 @@ export function PageHeader({
   className?: string | undefined;
 }) {
   return (
-    <header className={cn("header-floating border-b border-border bg-card/85 print:hidden", className)}>
+    <header className={cn("header-floating border-b border-border bg-card print:hidden", className)}>
       <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-4">
         <div className="flex min-w-0 items-center gap-2">
           {antes}

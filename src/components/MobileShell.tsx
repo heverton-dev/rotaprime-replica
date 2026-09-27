@@ -142,10 +142,10 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="header-floating bg-sidebar/95 text-sidebar-foreground border-b border-sidebar-border">
+      <header className="header-floating bg-sidebar text-sidebar-foreground border-b border-sidebar-border">
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1 px-2 py-1.5">
           <Link to="/app" aria-label="Prime Router — Rota do dia" className="flex size-11 shrink-0 items-center justify-center">
-            <Logo size="sm" iconOnly />
+            <Logo size="sm" iconOnly variant="inverso" />
           </Link>
           <nav className="flex items-center gap-0.5" aria-label="Ações rápidas">
             <BotaoCabecalho label="Enviar alerta à empresa" onClick={() => setAlertaAberto(true)} tom="perigo">

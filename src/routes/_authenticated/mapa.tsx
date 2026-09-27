@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { DataField, KpiStrip, Modal, StatusBadge } from "@/shared";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Route as RouteIcon, Siren } from "lucide-react";
+import { Plus, RefreshCw, Route as RouteIcon, Siren } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
@@ -152,7 +152,26 @@ function MapaAoVivo() {
   const progresso = paradasSelecionadas.length ? Math.round((concluidas / paradasSelecionadas.length) * 100) : 0;
 
   return (
-    <AdminShell titulo="Mapa ao vivo" descricao="Posição dos estafetas e estado das entregas de hoje, atualizado em tempo real.">
+    <AdminShell
+      titulo="Mapa ao vivo"
+      descricao="Posição dos estafetas e estado das entregas de hoje, atualizado em tempo real."
+      acoes={
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void qc.invalidateQueries({ queryKey: ["mapa-tempo-real"] })}
+          >
+            <RefreshCw className="mr-1.5 size-4" /> Atualizar
+          </Button>
+          <Button asChild size="sm">
+            <Link to="/rotas">
+              <Plus className="mr-1.5 size-4" /> Nova rota
+            </Link>
+          </Button>
+        </div>
+      }
+    >
       {(d?.alertas?.length ?? 0) > 0 ? (
         <div role="alert" className="mb-4 space-y-2">
           {(d?.alertas ?? []).map((a) => (

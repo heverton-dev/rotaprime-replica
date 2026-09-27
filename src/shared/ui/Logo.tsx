@@ -5,9 +5,11 @@ interface LogoProps {
   className?: string;
   iconOnly?: boolean;
   size?: "sm" | "md" | "lg";
+  /** "inverso" para superfícies sempre escuras (ex.: barra lateral grafite). */
+  variant?: "padrao" | "inverso";
 }
 
-export function Logo({ className, iconOnly = false, size = "md" }: LogoProps) {
+export function Logo({ className, iconOnly = false, size = "md", variant = "padrao" }: LogoProps) {
   const iconSizeClasses = {
     sm: "w-7 h-7 rounded-lg",
     md: "w-9 h-9 rounded-xl",
@@ -20,12 +22,15 @@ export function Logo({ className, iconOnly = false, size = "md" }: LogoProps) {
     lg: "text-lg",
   }[size];
 
+  const inverso = variant === "inverso";
+
   return (
     <div className={cn("inline-flex items-center gap-2.5 select-none", className)}>
       {/* Símbolo Oficial Prime Router */}
       <div
         className={cn(
           "relative flex items-center justify-center shrink-0 overflow-hidden shadow-sm shadow-primary/20",
+          inverso && "ring-1 ring-white/10",
           iconSizeClasses,
         )}
       >
@@ -74,10 +79,22 @@ export function Logo({ className, iconOnly = false, size = "md" }: LogoProps) {
       {/* Tipografia Oficial */}
       {!iconOnly && (
         <div className="flex flex-col leading-none">
-          <span className={cn("font-black tracking-tight text-foreground", textSizeClasses)}>
-            PRIME<span className="text-primary-text">ROUTER</span>
+          <span
+            className={cn(
+              "font-black tracking-tight",
+              inverso ? "text-sidebar-foreground" : "text-foreground",
+              textSizeClasses,
+            )}
+          >
+            PRIME
+            <span className={inverso ? "text-sidebar-primary-text" : "text-primary-text"}>ROUTER</span>
           </span>
-          <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase mt-0.5">
+          <span
+            className={cn(
+              "text-[10px] font-semibold tracking-wider uppercase mt-0.5",
+              inverso ? "text-sidebar-muted-foreground" : "text-muted-foreground",
+            )}
+          >
             Gestão de Entregas
           </span>
         </div>
