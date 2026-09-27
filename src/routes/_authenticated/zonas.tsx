@@ -258,7 +258,7 @@ function Zonas() {
         descricao="As rotas desta zona ficam sem zona associada."
         textoConfirmar="Eliminar"
         aProcessar={remover.isPending}
-        onConfirmar={() => apagar && remover.mutate(apagar.id)}
+        onConfirmar={() => { if (apagar) remover.mutate(apagar.id); }}
       />
     </AdminShell>
   );
