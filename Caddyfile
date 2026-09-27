@@ -1,0 +1,15 @@
+localhost {
+    # PostgREST real espera o caminho sem o prefixo /rest/v1 (ex: GET /tarefas),
+    # "reverse_proxy" sozinho mantinha o prefixo e todo pedido voltava 404.
+    handle_path /rest/v1/* {
+        reverse_proxy postgrest:3000
+    }
+
+    handle_path /storage/v1/* {
+        reverse_proxy storage:5000
+    }
+
+    handle {
+        reverse_proxy web:80
+    }
+}

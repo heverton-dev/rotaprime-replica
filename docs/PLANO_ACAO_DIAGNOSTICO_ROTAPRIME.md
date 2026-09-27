@@ -1,67 +1,88 @@
-# Diagnóstico e Plano de Ação — Prime Router
+# Diagnóstico Completo, Plano de Ação e Visão de Produto — Prime Router
 
-Documento de auditoria técnica do estado atual da aplicação face aos requisitos de negócio solicitados, contendo o diagnóstico de conformidade e o cronograma estruturado de implementação.
+Este documento detalha o estado técnico atual da aplicação face aos requisitos de negócio iniciais, estabelece o plano de ação de engenharia e propõe **um roadmap de evolução técnica e de produto** para transformar o Prime Router numa plataforma de logística de topo.
 
 ---
 
-## 1. Diagnóstico: O que Já Foi Feito vs. O que Falta / Está Incompleto
+## 1. Diagnóstico dos Requisitos Originais: Feito vs. Pendente
 
-| Funcionalidade solicitada | Situação atual | Detalhe técnico |
+| Funcionalidade | Situação Atual | Detalhe Técnico |
 | :--- | :---: | :--- |
-| **Taxas de entrega/recolha (global vs estafeta)** | 🟡 **Parcial** | Globais configuráveis em `/definicoes` (`valor_entrega`, `valor_recolha`). Colunas existem na tabela `profiles`, mas **não há campos de edição individual em `/estafetas`**, e a rota ainda usa `valor_por_parada` plano. |
-| **Zonas vs Rotas (vínculo geográfico, carrinhas e estafetas)** | 🟡 **Parcial** | `/zonas` permite desenhar polígonos, definir CPs, vincular estafeta/veículo fixo/dinâmico. Porém, na criação de rotas (`/rotas`) **não há seleção de ZONA** para instanciar a rota do dia a partir dela. |
-| **Otimização delegada ao estafeta (granular)** | 🔴 **Pendente** | Otimização existe em `/rotas/$id` apenas para o gestor. Não há toggle `pode_otimizar` editável na ficha do estafeta, nem botão de otimizar rota na app do estafeta (`/app`). |
-| **Geração de rotas multifonte (Modal 1 a 1, OCR, CTT Scan, CSV, Lote CEPs)** | 🔴 **Pendente** | Atualmente `/rotas` só tem um textarea rústico (`cliente \| morada \| cp`). Falta importador CSV, formulário estruturado modal, OCR por foto e entrada em lote por CEP. |
-| **Checklists dinâmicos (recolha/entrega, globais/específicos)** | 🔴 **Pendente** | Tabela `checklist_templates` foi criada no banco, mas **não há tela de gestão** e a execução em `/app/parada/$id` ainda usa um array fixo de 3 itens estáticos. |
-| **Modal completo de entrega + Download comprovativo e PDF do dia** | 🔴 **Pendente** | Não existe modal com todos os dados da parada para auditoria em tempo real, nem geração de comprovativo individual ou relatório diário consolidado da rota (jsPDF). |
-| **Transferência de entregas entre carrinhas/estafetas** | 🔴 **Pendente** | Colunas `transferida_de` e `transferida_em` existem em `stops`, mas não há ação/UI para transferir paradas entre rotas ativas (ex.: incidentes de socorro/quebra). |
-| **Controle de pagamentos de estafetas (diário/semanal/mensal)** | 🔴 **Pendente** | Tabela `courier_payments` existe no banco, mas não há tela de gestão financeira com anexo de comprovantes nem extrato no ambiente do estafeta. |
-| **Regras de custos (estafeta vs empresa reembolsável)** | 🟡 **Parcial** | Existe tela de custos e registro de despesas, mas falta integração direta no fechamento financeiro do pagamento do estafeta. |
-| **Permissão de inserção em rota iniciada** | 🟡 **Parcial** | Lógica presente em `/app/carga`, mas o toggle `pode_inserir_em_rota_iniciada` **não está exposto para edição em `/estafetas`**. |
-| **Cabeçalho do Estafeta (apenas ícones: Alerta, Custos, PWA, Dash, Sair)** | 🟢 **Concluído** | Implementado no `MobileShell.tsx` com botões sem texto, modal de alerta com motivo/nota e PWA. |
-| **Scrollbars de 4px padronizadas no design system** | 🔴 **Pendente** | Nenhuma regra global em `styles.css` aplicando scrollbar de 4px. |
-| **Elementos reutilizáveis na pasta `@/shared` (sem dialogs nativos)** | 🟢 **Concluído** | `PagedList`, `DataTable`, `Modal`, `ConfirmDialog`, paginação (10/25/50) criados e padronizados. |
+| **Taxas de entrega/recolha** | 🟡 **Parcial** | Globais ativas (`/definicoes`). Colunas no banco existem, mas faltam os campos na edição do perfil individual do estafeta (`/estafetas`). |
+| **Zonas vs Rotas** | 🟡 **Parcial** | Zonas criadas com polígonos no mapa (`/zonas`). Falta o seletor de Zona na criação da Rota do dia para carregar os parâmetros padrão associados. |
+| **Otimização delegada (Granular)** | 🔴 **Pendente** | Otimizador só existe para o gestor. Falta o botão "Otimizar" na app do estafeta e o toggle limitador `pode_otimizar` na ficha de estafetas. |
+| **Geração de rotas multifonte** | 🔴 **Pendente** | Atualmente restrito a textarea. Faltam: formulário modal 1x1, importador CSV com mapeamento, input em lote de CEPs e OCR via foto/código CTT. |
+| **Checklists dinâmicos** | 🔴 **Pendente** | Banco (`checklist_templates`) configurado. Falta a interface de criação (CRUD global/individual) e a renderização dinâmica no `app.parada.$id.tsx`. |
+| **Modal 360º & Comprovativos PDF** | 🔴 **Pendente** | Falta modal de telemetria completa da parada (tempo, lat/lng da assinatura, fotos) e a infraestrutura de download de PDF individual e consolidado da Rota (jsPDF). |
+| **Transferência de Paradas** | 🔴 **Pendente** | Banco (`transferida_de`) preparado. Falta a UI para o gestor mover paradas vivas entre rotas de estafetas diferentes em caso de anomalia. |
+| **Fecho Financeiro (Pagamentos)** | 🔴 **Pendente** | Banco preparado (`courier_payments`). Falta o módulo de consolidação de extrato (paradas + reembolsos) e área do estafeta para consulta de recibos. |
+| **Regras de Custos (Empresa vs Estafeta)**| 🟡 **Parcial** | Tela de custos existe, mas carece de distinção estrutural para fechamento de caixa e regras de reembolsabilidade vinculadas aos tipos de despesa. |
+| **Inserção dinâmica em rota** | 🟡 **Parcial** | Suportado no backend. Falta vincular ao toggle `pode_inserir_em_rota_iniciada` do gestor no perfil do estafeta. |
+| **Scrollbar global (4px)** | 🔴 **Pendente** | Nenhuma instrução de scrollbar global no `styles.css`. |
+| **Design System & Componentes** | 🟢 **Concluído** | Reutilizáveis (Skeletons, Paginação, Modais proprietários sem dependência nativa) consolidados em `src/shared`. |
+| **Cabeçalho Limpo Estafeta (Ícones)**| 🟢 **Concluído** | Implementado no `MobileShell.tsx` (PWA, Custos, Alerta com motivos, Dashboard de God/Gestor). |
 
 ---
 
-## 2. Plano de Ação Recomendado (Fases de Execução)
+## 2. Plano de Ação (Implementação Base)
 
-### **Fase 1: Design System & Configurações Cadastrais**
-1. **Scrollbar Global (4px)**: Adicionar em `src/styles.css` estilização webkit e firefox (`scrollbar-width: thin`, 4px) com variáveis de cor do tema.
-2. **Ficha do Estafeta (`src/routes/_authenticated/estafetas.tsx`)**:
-   - Adicionar modal/seção de edição com: `valor_entrega`, `valor_recolha`, `periodicidade_pagamento`, `iban`, e os toggles `pode_otimizar` e `pode_inserir_em_rota_iniciada`.
-3. **Cálculo Financeiro de Paradas**: Ajustar cálculo para priorizar taxa do perfil do estafeta antes da taxa padrão da empresa.
+### Fase 1: Fundações, Cadastros e UI
+- **Scrollbar**: Adicionar regras de 4px globais (webkit e firefox) respeitando a paleta do TanStack.
+- **Ficha 360º do Estafeta**: Adicionar toggles granulares (`pode_otimizar`, `pode_inserir_em_rota_iniciada`), inserção de IBAN, periodicidade e taxas customizadas por volume. Ajustar a `route_engine` para prevalecer o valor individual sobre o global da empresa.
 
-### **Fase 2: Geração e Gestão Operacional de Rotas**
-1. **Multifonte de Criação em `/rotas`**:
-   - Subdividir criação em abas/modal avançado:
-     - **Formulário 1 a 1** estruturado (Cliente, Tipo [Entrega/Recolha], Morada, Código Postal, Volumes).
-     - **Importação CSV** com preview e mapeamento de colunas.
-     - **Lote por CEPs** com autocompletação de morada via geocodificador.
-     - **Upload/Foto de Etiqueta com OCR** (via Tesseract/Canvas).
-     - **Seleção de Zona**: popular dados e restrições a partir da zona geográfica selecionada.
-2. **Transferência de Paradas (`src/routes/_authenticated/rotas.$id.tsx`)**:
-   - Adicionar botão "Transferir Parada" permitindo realocar parada pendente/em curso para outra carrinha/estafeta ativo com carimbo `transferida_de` e histórico.
-3. **Otimização no App do Estafeta**:
-   - Na rota do estafeta (`src/routes/_authenticated/app.index.tsx`), exibir botão "Otimizar Rota" condicionado a `perfil.pode_otimizar`.
+### Fase 2: Motor de Gestão Operacional de Rotas
+- **Criação de Rotas Multifonte**: Refatorar `/rotas` para abas: [Formulário Único] [Upload CSV] [Texto/Lote CEPs] [OCR/Scan Etiqueta].
+- **Módulo de Transferência (Dispatch)**: Permitir arrastar/selecionar paradas e alocar a outra carrinha em tempo real.
+- **Vinculação de Zonas**: Aplicar as lógicas de geofencing baseadas nos polígonos das Zonas salvas.
 
-### **Fase 3: Motor de Checklists Dinâmicos**
-1. **Gestão de Templates (`/definicoes` ou tela dedicada de checklists)**:
-   - CRUD de formulários (`checklist_templates`): tipo (entrega/recolha), âmbito (global, estafeta específico, entrega específica), campos customizados, foto obrigatória, assinatura.
-2. **Execução na Parada (`src/routes/_authenticated/app.parada.$id.tsx`)**:
-   - Substituir checklist estático por renderizador dinâmico de campos baseados no template ativo aplicável àquela parada/estafeta.
+### Fase 3: Checklists & Comprovação de Entrega
+- **CRUD Checklists**: Criação do módulo gestor de templates dinâmicos de recolha/entrega.
+- **Client Render (App Estafeta)**: Renderização sob demanda do formulário da parada.
+- **Relatórios PDF Client-side**: Geração do "POD" (Proof of Delivery) digital via jsPDF com embutimento de imagem de assinatura e foto de volume.
 
-### **Fase 4: Auditoria em Tempo Real, Comprovantes & PDF**
-1. **Modal de Detalhes da Entrega/Recolha**:
-   - Modal em `@/shared` exibindo telemetria completa: mapa, geofencing, hora de início/fim, assinatura digital, fotos, SLA e insucesso.
-2. **Download de Comprovativos & Relatório Diário**:
-   - Exportação individual do comprovativo da entrega (imagem/PDF assinado).
-   - Exportação do relatório consolidado da rota do dia em PDF usando `jsPDF` (disponível para empresa e estafeta).
+### Fase 4: Tesouraria & Módulo Financeiro
+- **Gestão de Pagamentos**: Nova rota de Fechamento Financeiro para aprovação/pagamento. Integração dos Custos (Reembolsos) + Produtividade.
+- **Área de Recibos (Estafeta)**: Novo tab no PWA para o estafeta visualizar extratos.
 
-### **Fase 5: Módulo Financeiro & Controle de Pagamentos de Estafetas**
-1. **Painel de Pagamentos (`src/routes/_authenticated/pagamentos.tsx`)**:
-   - Listagem e fechamento por estafeta (diário, semanal, quinzenal, mensal).
-   - Totalizador automático: `(paradas entregues × valor) + reembolsos aprovados - adiantamentos`.
-   - Upload do comprovante de transferência bancária.
-2. **Ambiente do Estafeta (`src/routes/_authenticated/app.resumo.tsx` e `/app/pagamentos`)**:
-   - Estafeta consulta seus fechamentos, valores recebidos/pendentes, comprovantes e baixa extrato.
+---
+
+## 3. Sugestões de Melhorias Técnicas e Novos Módulos (Visão Escalonável)
+
+Para colocar o Prime Router a par (ou superior) a soluções de mercado de logística last-mile, sugiro a implementação estrutural dos seguintes módulos avançados:
+
+### Módulos de Operação e Logística Avançada
+1. **Roteirização VRP Avançada (Vehicle Routing Problem)**
+   - *Porquê:* Atualmente a otimização usa "Nearest Neighbor" sob coordenadas diretas (Haversine).
+   - *Proposta:* Integração com OSRM (Open Source Routing Machine) ou GraphHopper API para otimização de matriz de distâncias baseada em ruas reais, sentidos, limites de velocidade e capacidades (cubagem/peso) das carrinhas.
+2. **Sistema de Tracking e Notificação ao Cliente Final**
+   - *Porquê:* Evitar retornos por "Destinatário Ausente", que afetam rentabilidade e SLA.
+   - *Proposta:* Integração (ex: via webhooks n8n / Twilio / Evolution API WhatsApp) enviando SMS/WhatsApp automático: "A sua entrega CTT está a caminho e chega em 15 minutos. Pode acompanhar aqui: `[LinkTracking]`".
+3. **Logística Reversa Automatizada (Triagem)**
+   - *Porquê:* Insucessos geram retrabalho de cadastro.
+   - *Proposta:* Módulo onde as entregas com estado "Insucesso" são encaminhadas a uma pool de triagem no centro logístico, permitindo reatribuição imediata à rota do dia seguinte com 1 clique (geração de Rota de Pendências).
+
+### Módulos de PWA, Mobile & Offline-First (App Estafeta)
+4. **Service Worker Avançado + IndexedDB**
+   - *Porquê:* O `localStorage` é sincrono, bloqueia a UI e possui um limite de ~5MB, o que é letal para armazenamento offline de fotos e assinaturas em formato base64.
+   - *Proposta:* Migrar a `fila-sincronizacao` para IndexedDB via Dexie.js e utilizar *Background Sync API* do Service Worker, garantindo que envios pesados ocorram perfeitamente sem bloquear a navegação, mesmo se a rede cair intermitentemente.
+5. **Modo Direção e Acessibilidade Extrema**
+   - *Porquê:* Estafetas utilizam o telemóvel ao sol, em movimento, frequentemente com luvas de condução.
+   - *Proposta:* Adicionar "Modo Alto Contraste" e "Modo Condução" na App: ocultação de detalhes menores e maximização de botões de *Swipe-to-Complete*, leitura por voz inteligente TTS (Text-to-Speech) de notas e endereços.
+6. **Background Geolocation**
+   - *Proposta:* Empregar telemetria em tempo real (mesmo com o ecrã desligado) caso seja suportado pelo PWA via WakeLock / Geolocation Background, para permitir à empresa ver a carrinha movimentar-se suavemente no mapa do `/dashboard`.
+
+### Módulos de Business Intelligence (BI) e Gestão (Dashboard Empresa)
+7. **Heatmaps & Zonas de Risco/SLA**
+   - *Proposta:* Criação de módulo de Analytics usando os dados de paradas. Renderizar sobreposições no Leaflet (`heatlayer`) que mostrem zonas de maior atraso de SLA, áreas de alta incidência de sinistros ou roubos, ajudando a traçar novos polígonos de zonas de forma inteligente.
+8. **Gamificação e Ranking de Estafetas**
+   - *Proposta:* Um quadro de liderança (Leaderboard) de qualidade. Medir % de Sucesso, % de SLA Cumprido, Velocidade, Menos Avarias de Veículo. Estafetas com melhores pontuações desbloqueiam bônus no fechamento financeiro, retendo talentos para a empresa.
+9. **Gestão de Manutenções Preventivas e Documentação (Frota)**
+   - *Proposta:* Expandir o módulo de carrinhas para anexar documentos (Certificados, Inspeção, Seguros, IUC) com alertas visuais automáticos 30 dias antes do vencimento e métricas preditivas de quebras baseadas no tracking de KMs da frota.
+
+### Infraestrutura, Segurança e DevEx
+10. **Webhooks Outbound Aprimorados (Webhooks do Studio)**
+    - *Proposta:* Criar configuração visual em `/studio/webhooks` para subscrição direta a canais de Slack/Discord e instâncias n8n.
+11. **Módulo Audit Log (Trilhas de Auditoria)**
+    - *Proposta:* Registrar e expor no painel todo ciclo de vida de uma parada (Quem criou, Quem alterou, Quem otimizou, Quem transferiu) garantindo segurança contra disputas financeiras.
+12. **Virtualização de Listas Longas no Front-End**
+    - *Proposta:* Implementar `@tanstack/react-virtual` nas `DataTables` e `PagedList` para renderizar perfeitamente milhares de registos de auditorias ou faturas antigas sem causar perda de frames e memory leaks no browser.

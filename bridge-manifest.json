@@ -1,0 +1,530 @@
+{
+  "project_dir": "C:\\Users\\trcnologia\\Desktop\\proj_app-ctt\\rotaprime-replica",
+  "package_info": {
+    "name": "tanstack_start_ts",
+    "version": "0.0.0",
+    "dependencies": {
+      "@hookform/resolvers": "^5.2.2",
+      "@lovable.dev/cloud-auth-js": "^1.1.2",
+      "@radix-ui/react-accordion": "^1.2.12",
+      "@radix-ui/react-alert-dialog": "^1.1.15",
+      "@radix-ui/react-aspect-ratio": "^1.1.8",
+      "@radix-ui/react-avatar": "^1.1.11",
+      "@radix-ui/react-checkbox": "^1.3.3",
+      "@radix-ui/react-collapsible": "^1.1.12",
+      "@radix-ui/react-context-menu": "^2.2.16",
+      "@radix-ui/react-dialog": "^1.1.15",
+      "@radix-ui/react-dropdown-menu": "^2.1.16",
+      "@radix-ui/react-hover-card": "^1.1.15",
+      "@radix-ui/react-label": "^2.1.8",
+      "@radix-ui/react-menubar": "^1.1.16",
+      "@radix-ui/react-navigation-menu": "^1.2.14",
+      "@radix-ui/react-popover": "^1.1.15",
+      "@radix-ui/react-progress": "^1.1.8",
+      "@radix-ui/react-radio-group": "^1.3.8",
+      "@radix-ui/react-scroll-area": "^1.2.10",
+      "@radix-ui/react-select": "^2.2.6",
+      "@radix-ui/react-separator": "^1.1.8",
+      "@radix-ui/react-slider": "^1.3.6",
+      "@radix-ui/react-slot": "^1.2.4",
+      "@radix-ui/react-switch": "^1.2.6",
+      "@radix-ui/react-tabs": "^1.1.13",
+      "@radix-ui/react-toggle": "^1.1.10",
+      "@radix-ui/react-toggle-group": "^1.1.11",
+      "@radix-ui/react-tooltip": "^1.2.8",
+      "@supabase/supabase-js": "^2.117.2",
+      "@tailwindcss/vite": "^4.2.1",
+      "@tanstack/react-query": "^5.101.1",
+      "@tanstack/react-router": "1.170.18",
+      "@tanstack/react-start": "1.168.32",
+      "@tanstack/router-plugin": "1.168.23",
+      "@types/leaflet": "^1.9.22",
+      "class-variance-authority": "^0.7.1",
+      "clsx": "^2.1.1",
+      "cmdk": "^1.1.1",
+      "date-fns": "^4.1.0",
+      "embla-carousel-react": "^8.6.0",
+      "input-otp": "^1.4.2",
+      "jspdf": "^4.2.1",
+      "jspdf-autotable": "^5.0.8",
+      "leaflet": "^1.9.4",
+      "lucide-react": "^0.575.0",
+      "react": "^19.2.0",
+      "react-day-picker": "^9.14.0",
+      "react-dom": "^19.2.0",
+      "react-hook-form": "^7.71.2",
+      "react-leaflet": "^5.0.0",
+      "react-resizable-panels": "^4.6.5",
+      "recharts": "^2.15.4",
+      "sonner": "^2.0.7",
+      "tailwind-merge": "^3.5.0",
+      "tailwindcss": "^4.2.1",
+      "tw-animate-css": "^1.3.4",
+      "vaul": "^1.1.2",
+      "vite-tsconfig-paths": "^6.0.2",
+      "zod": "^3.25.76"
+    },
+    "devDependencies": {
+      "@eslint/js": "^9.32.0",
+      "@lovable.dev/vite-tanstack-config": "^2.24.0",
+      "@types/node": "^22.16.5",
+      "@types/react": "^19.2.0",
+      "@types/react-dom": "^19.2.0",
+      "@vitejs/plugin-react": "^5.2.0",
+      "drizzle-kit": "^0.31.11",
+      "drizzle-orm": "^0.45.3",
+      "eslint": "^9.32.0",
+      "eslint-config-prettier": "^10.1.1",
+      "eslint-plugin-prettier": "^5.2.6",
+      "eslint-plugin-react-hooks": "^5.2.0",
+      "eslint-plugin-react-refresh": "^0.4.20",
+      "globals": "^15.15.0",
+      "nitro": "3.0.260603-beta",
+      "postgres": "^3.4.9",
+      "prettier": "^3.7.3",
+      "typescript": "^5.8.3",
+      "typescript-eslint": "^8.56.1",
+      "vite": "8.1.5"
+    },
+    "scripts": {
+      "dev": "vite dev",
+      "build": "vite build",
+      "build:dev": "vite build --mode development",
+      "preview": "vite preview",
+      "lint": "eslint .",
+      "format": "prettier --write ."
+    }
+  },
+  "pages": [
+    "src/routes/_authenticated/app.carga.tsx",
+    "src/routes/_authenticated/app.custos.tsx",
+    "src/routes/_authenticated/app.index.tsx",
+    "src/routes/_authenticated/app.parada.$id.tsx",
+    "src/routes/_authenticated/app.ponto.tsx",
+    "src/routes/_authenticated/app.resumo.tsx",
+    "src/routes/_authenticated/custos.tsx",
+    "src/routes/_authenticated/dashboard.tsx",
+    "src/routes/_authenticated/definicoes.tsx",
+    "src/routes/_authenticated/estafetas.tsx",
+    "src/routes/_authenticated/mapa.tsx",
+    "src/routes/_authenticated/ocorrencias.tsx",
+    "src/routes/_authenticated/relatorios.tsx",
+    "src/routes/_authenticated/rotas.$id.tsx",
+    "src/routes/_authenticated/rotas.index.tsx",
+    "src/routes/_authenticated/route.tsx",
+    "src/routes/_authenticated/studio.api.tsx",
+    "src/routes/_authenticated/studio.docs.tsx",
+    "src/routes/_authenticated/studio.index.tsx",
+    "src/routes/_authenticated/studio.mcp.tsx",
+    "src/routes/_authenticated/studio.tsx",
+    "src/routes/_authenticated/studio.webhooks.tsx",
+    "src/routes/_authenticated/veiculos.tsx",
+    "src/routes/_authenticated/zonas.tsx",
+    "src/routes/api/public/mcp.ts",
+    "src/routes/api/public/openapi[.]json.ts",
+    "src/routes/auth.tsx",
+    "src/routes/index.tsx"
+  ],
+  "routes": [
+    {
+      "path": "/auth",
+      "component": "auth.tsx",
+      "source_file": "auth.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/",
+      "component": "index.tsx",
+      "source_file": "index.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/app.carga",
+      "component": "app.carga.tsx",
+      "source_file": "_authenticated/app.carga.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/app.custos",
+      "component": "app.custos.tsx",
+      "source_file": "_authenticated/app.custos.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/app.index",
+      "component": "app.index.tsx",
+      "source_file": "_authenticated/app.index.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/app.parada.$id",
+      "component": "app.parada.$id.tsx",
+      "source_file": "_authenticated/app.parada.$id.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/app.ponto",
+      "component": "app.ponto.tsx",
+      "source_file": "_authenticated/app.ponto.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/app.resumo",
+      "component": "app.resumo.tsx",
+      "source_file": "_authenticated/app.resumo.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/custos",
+      "component": "custos.tsx",
+      "source_file": "_authenticated/custos.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/dashboard",
+      "component": "dashboard.tsx",
+      "source_file": "_authenticated/dashboard.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/definicoes",
+      "component": "definicoes.tsx",
+      "source_file": "_authenticated/definicoes.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/estafetas",
+      "component": "estafetas.tsx",
+      "source_file": "_authenticated/estafetas.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/mapa",
+      "component": "mapa.tsx",
+      "source_file": "_authenticated/mapa.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/ocorrencias",
+      "component": "ocorrencias.tsx",
+      "source_file": "_authenticated/ocorrencias.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/relatorios",
+      "component": "relatorios.tsx",
+      "source_file": "_authenticated/relatorios.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/rotas.$id",
+      "component": "rotas.$id.tsx",
+      "source_file": "_authenticated/rotas.$id.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/rotas.index",
+      "component": "rotas.index.tsx",
+      "source_file": "_authenticated/rotas.index.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/route",
+      "component": "route.tsx",
+      "source_file": "_authenticated/route.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/studio.api",
+      "component": "studio.api.tsx",
+      "source_file": "_authenticated/studio.api.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/studio.docs",
+      "component": "studio.docs.tsx",
+      "source_file": "_authenticated/studio.docs.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/studio.index",
+      "component": "studio.index.tsx",
+      "source_file": "_authenticated/studio.index.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/studio.mcp",
+      "component": "studio.mcp.tsx",
+      "source_file": "_authenticated/studio.mcp.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/studio",
+      "component": "studio.tsx",
+      "source_file": "_authenticated/studio.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/studio.webhooks",
+      "component": "studio.webhooks.tsx",
+      "source_file": "_authenticated/studio.webhooks.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/veiculos",
+      "component": "veiculos.tsx",
+      "source_file": "_authenticated/veiculos.tsx",
+      "type": "tanstack-file-route"
+    },
+    {
+      "path": "/_authenticated/zonas",
+      "component": "zonas.tsx",
+      "source_file": "_authenticated/zonas.tsx",
+      "type": "tanstack-file-route"
+    }
+  ],
+  "components": {
+    "ui": [
+      "ui/accordion.tsx",
+      "ui/alert-dialog.tsx",
+      "ui/alert.tsx",
+      "ui/aspect-ratio.tsx",
+      "ui/avatar.tsx",
+      "ui/badge.tsx",
+      "ui/breadcrumb.tsx",
+      "ui/button.tsx",
+      "ui/calendar.tsx",
+      "ui/card.tsx",
+      "ui/carousel.tsx",
+      "ui/chart.tsx",
+      "ui/checkbox.tsx",
+      "ui/collapsible.tsx",
+      "ui/command.tsx",
+      "ui/context-menu.tsx",
+      "ui/dialog.tsx",
+      "ui/drawer.tsx",
+      "ui/dropdown-menu.tsx",
+      "ui/form.tsx",
+      "ui/hover-card.tsx",
+      "ui/input-otp.tsx",
+      "ui/input.tsx",
+      "ui/label.tsx",
+      "ui/menubar.tsx",
+      "ui/navigation-menu.tsx",
+      "ui/pagination.tsx",
+      "ui/popover.tsx",
+      "ui/progress.tsx",
+      "ui/radio-group.tsx",
+      "ui/resizable.tsx",
+      "ui/scroll-area.tsx",
+      "ui/select.tsx",
+      "ui/separator.tsx",
+      "ui/sheet.tsx",
+      "ui/sidebar.tsx",
+      "ui/skeleton.tsx",
+      "ui/slider.tsx",
+      "ui/sonner.tsx",
+      "ui/switch.tsx",
+      "ui/table.tsx",
+      "ui/tabs.tsx",
+      "ui/textarea.tsx",
+      "ui/toggle-group.tsx",
+      "ui/toggle.tsx",
+      "ui/tooltip.tsx"
+    ],
+    "custom": [
+      "AdminShell.tsx",
+      "FleetMap.tsx",
+      "MobileShell.tsx",
+      "SignaturePad.tsx",
+      "StatusBadge.tsx",
+      "ZonaMapa.tsx",
+      "estafeta/AlertaModal.tsx",
+      "estafeta/LeitorCodigo.tsx"
+    ]
+  },
+  "styles": {
+    "has_tailwind": false,
+    "tailwind_config": null,
+    "global_css": "src/styles.css",
+    "color_tokens": [
+      {
+        "token": "--font-sans",
+        "value": "\"Public Sans\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "token": "--radius-sm",
+        "value": "calc(var(--radius) - 4px)"
+      },
+      {
+        "token": "--radius-md",
+        "value": "calc(var(--radius) - 2px)"
+      },
+      {
+        "token": "--radius-lg",
+        "value": "var(--radius)"
+      },
+      {
+        "token": "--radius-xl",
+        "value": "calc(var(--radius) + 4px)"
+      },
+      {
+        "token": "--radius-2xl",
+        "value": "calc(var(--radius) + 8px)"
+      },
+      {
+        "token": "--color-background",
+        "value": "var(--background)"
+      },
+      {
+        "token": "--color-foreground",
+        "value": "var(--foreground)"
+      },
+      {
+        "token": "--color-card",
+        "value": "var(--card)"
+      },
+      {
+        "token": "--color-card-foreground",
+        "value": "var(--card-foreground)"
+      },
+      {
+        "token": "--color-popover",
+        "value": "var(--popover)"
+      },
+      {
+        "token": "--color-popover-foreground",
+        "value": "var(--popover-foreground)"
+      },
+      {
+        "token": "--color-primary",
+        "value": "var(--primary)"
+      },
+      {
+        "token": "--color-primary-foreground",
+        "value": "var(--primary-foreground)"
+      },
+      {
+        "token": "--color-primary-text",
+        "value": "var(--primary-text)"
+      },
+      {
+        "token": "--color-secondary",
+        "value": "var(--secondary)"
+      },
+      {
+        "token": "--color-secondary-foreground",
+        "value": "var(--secondary-foreground)"
+      },
+      {
+        "token": "--color-muted",
+        "value": "var(--muted)"
+      },
+      {
+        "token": "--color-muted-foreground",
+        "value": "var(--muted-foreground)"
+      },
+      {
+        "token": "--color-accent",
+        "value": "var(--accent)"
+      },
+      {
+        "token": "--color-accent-foreground",
+        "value": "var(--accent-foreground)"
+      },
+      {
+        "token": "--color-destructive",
+        "value": "var(--destructive)"
+      },
+      {
+        "token": "--color-destructive-foreground",
+        "value": "var(--destructive-foreground)"
+      },
+      {
+        "token": "--color-success",
+        "value": "var(--success)"
+      },
+      {
+        "token": "--color-success-foreground",
+        "value": "var(--success-foreground)"
+      },
+      {
+        "token": "--color-warning",
+        "value": "var(--warning)"
+      },
+      {
+        "token": "--color-warning-foreground",
+        "value": "var(--warning-foreground)"
+      },
+      {
+        "token": "--color-info",
+        "value": "var(--info)"
+      },
+      {
+        "token": "--color-info-foreground",
+        "value": "var(--info-foreground)"
+      },
+      {
+        "token": "--color-border",
+        "value": "var(--border)"
+      }
+    ]
+  },
+  "database": {
+    "has_supabase": true,
+    "migrations": [
+      {
+        "filename": "20260925172456_7d2cddb4-dcf7-4c84-bda2-9f2416ae8c24.sql",
+        "size_bytes": 11312,
+        "path": "C:/Users/trcnologia/Desktop/proj_app-ctt/rotaprime-replica/supabase/migrations/20260925172456_7d2cddb4-dcf7-4c84-bda2-9f2416ae8c24.sql"
+      },
+      {
+        "filename": "20260925172519_9edb6c07-aead-42a1-9f31-e6e5d2c2710e.sql",
+        "size_bytes": 458,
+        "path": "C:/Users/trcnologia/Desktop/proj_app-ctt/rotaprime-replica/supabase/migrations/20260925172519_9edb6c07-aead-42a1-9f31-e6e5d2c2710e.sql"
+      },
+      {
+        "filename": "20260925174826_daee476e-f545-478c-b2a0-8e131b1451ec.sql",
+        "size_bytes": 2332,
+        "path": "C:/Users/trcnologia/Desktop/proj_app-ctt/rotaprime-replica/supabase/migrations/20260925174826_daee476e-f545-478c-b2a0-8e131b1451ec.sql"
+      },
+      {
+        "filename": "20260925175713_ed40e880-4061-45b1-80af-13fb7ad4f18b.sql",
+        "size_bytes": 1157,
+        "path": "C:/Users/trcnologia/Desktop/proj_app-ctt/rotaprime-replica/supabase/migrations/20260925175713_ed40e880-4061-45b1-80af-13fb7ad4f18b.sql"
+      },
+      {
+        "filename": "20260925175948_a588e0fb-de57-4b3b-b7ff-cfd27b52c8b8.sql",
+        "size_bytes": 298,
+        "path": "C:/Users/trcnologia/Desktop/proj_app-ctt/rotaprime-replica/supabase/migrations/20260925175948_a588e0fb-de57-4b3b-b7ff-cfd27b52c8b8.sql"
+      }
+    ]
+  },
+  "env_vars": [
+    "EMAIL_ADMIN",
+    "EMAIL_EMPRESA",
+    "EMAIL_ENTREGADOR",
+    "EMAIL_ESTAFETA",
+    "EMAIL_GESTOR",
+    "EMAIL_SUPERADMIN",
+    "EMAIL_USER_GOD",
+    "PASSWORD_ADMIN",
+    "PASSWORD_EMPRESA",
+    "PASSWORD_ENTREGADOR",
+    "PASSWORD_ESTAFETA",
+    "PASSWORD_GESTOR",
+    "PASSWORD_SUPERADMIN",
+    "PASSWORD_USER_GOD",
+    "SUPABASE_PROJECT_ID",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "SUPABASE_URL",
+    "VITE_SUPABASE_PROJECT_ID",
+    "VITE_SUPABASE_PUBLISHABLE_KEY",
+    "VITE_SUPABASE_URL"
+  ],
+  "edge_functions": [],
+  "runtime": {
+    "ssr_framework": "tanstack-start",
+    "package_manager": "bun"
+  }
+}

@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: "."
+      dockerfile: "Dockerfile"
+    container_name: "aidd_web_app"
+    restart: "unless-stopped"
+    expose:
+      - "80"
+
+  db:
+    image: "postgres:16-alpine"
+    container_name: "aidd_postgres_db"
+    restart: "unless-stopped"
+    environment:
+      POSTGRES_DB: "app_db"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "aidd_secure_vps_pwd_2026"
+    volumes:
+      - "postgres_data:/var/lib/postgresql/data"
+      - "./init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro"
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  postgrest:
+    image: "postgrest/postgrest:latest"
+    container_name: "aidd_postgrest_api"
+    restart: "unless-stopped"
+    environment:
+      PGRST_DB_URI: "postgres://postgres:aidd_secure_vps_pwd_2026@db:5432/app_db"
+      PGRST_DB_SCHEMAS: "public"
+      PGRST_DB_ANON_ROLE: "anon"
+      PGRST_JWT_SECRET: "k35GnsVGfWQ9XbC0HhNkHcPewXWc9H-o9CIwbNOY"
+      PGRST_DB_USE_LEGACY_GUCS: "true"
+    depends_on:
+      - "db"
+    expose:
+      - "3000"
+
+  storage:
+    image: "supabase/storage-api:v1.75.0"
+    container_name: "aidd_storage_api"
+    restart: "unless-stopped"
+    environment:
+      ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkwNTQ4MTY2LCJleHAiOjIxMDU5MDgxNjZ9.O-m-UcQLLIdUKJNf0yMunnBSfPNqhAcw7i2qAzz3SHU"
+      SERVICE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UiLCJpYXQiOjE3OTA1NDgxNjYsImV4cCI6MjEwNTkwODE2Nn0.WRBr5-p3aWMxPNzMQzbMqAkIAHdfWnDYizNVLsYcdaw"
+      POSTGREST_URL: "http://postgrest:3000"
+      PGRST_JWT_SECRET: "k35GnsVGfWQ9XbC0HhNkHcPewXWc9H-o9CIwbNOY"
+      DATABASE_URL: "postgres://postgres:aidd_secure_vps_pwd_2026@db:5432/app_db"
+      FILE_SIZE_LIMIT: "52428800"
+      STORAGE_BACKEND: "file"
+      FILE_STORAGE_BACKEND_PATH: "/var/lib/storage"
+      TENANT_ID: "stub"
+      REGION: "stub"
+      GLOBAL_S3_BUCKET: "stub"
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - "storage_data:/var/lib/storage"
+    depends_on:
+      - "db"
+    expose:
+      - "5000"
+
+  caddy:
+    image: "caddy:2-alpine"
+    container_name: "aidd_caddy_proxy"
+    restart: "unless-stopped"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - "./Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "caddy_data:/data"
+      - "caddy_config:/config"
+    depends_on:
+      - "web"
+      - "postgrest"
+      - "storage"
+
+
+volumes:
+  postgres_data:
+  storage_data:
+  caddy_data:
+  caddy_config:

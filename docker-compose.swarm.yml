@@ -1,0 +1,162 @@
+version: '3.8'
+
+services:
+  web:
+    image: "localhost-web:latest"
+    networks:
+      - "network_conexao"
+      - "default"
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - "node.role == manager"
+      labels:
+        - "traefik.enable=1"
+        - "traefik.docker.network=network_conexao"
+        - "traefik.http.routers.localhost-web.rule=Host(`localhost`)"
+        - "traefik.http.routers.localhost-web.entrypoints=websecure"
+        - "traefik.http.routers.localhost-web.priority=1"
+        - "traefik.http.routers.localhost-web.tls.certresolver=letsencryptresolver"
+        - "traefik.http.routers.localhost-web.service=localhost-web"
+        - "traefik.http.services.localhost-web.loadbalancer.server.port=80"
+        - "traefik.http.services.localhost-web.loadbalancer.passHostHeader=true"
+
+  auth:
+    image: "supabase/auth:v2.151.0"
+    environment:
+      GOTRUE_API_HOST: "0.0.0.0"
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: "http://localhost"
+      GOTRUE_SITE_URL: "http://localhost"
+      GOTRUE_DB_DRIVER: "postgres"
+      GOTRUE_DB_DATABASE_URL: "postgres://postgres:aidd_secure_vps_pwd_2026@db:5432/app_db?search_path=auth,public"
+      GOTRUE_JWT_SECRET: "k35GnsVGfWQ9XbC0HhNkHcPewXWc9H-o9CIwbNOY"
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: "authenticated"
+      # Sem isso, GOTRUE_JWT_AUD fica "" (vazio) e o GoTrue busca o usuario
+      # com "WHERE aud = ''" -- nenhuma linha real bate (aud sempre
+      # "authenticated" por convencao), login sempre "invalid_credentials"
+      # mesmo com senha certa. Achado real testando login de verdade
+      # (projeto Lovable de producao "conexao-linktree").
+      GOTRUE_JWT_AUD: "authenticated"
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_SMS_AUTOCONFIRM: "true"
+      GOTRUE_OPERATOR_TOKEN: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UiLCJpYXQiOjE3OTA1NDgxNjYsImV4cCI6MjEwNTkwODE2Nn0.WRBr5-p3aWMxPNzMQzbMqAkIAHdfWnDYizNVLsYcdaw"
+    networks:
+      - "network_conexao"
+      - "default"
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - "node.role == manager"
+      labels:
+        - "traefik.enable=1"
+        - "traefik.docker.network=network_conexao"
+        - "traefik.http.routers.localhost-auth.rule=Host(`localhost`) && PathPrefix(`/auth/v1`)"
+        - "traefik.http.routers.localhost-auth.entrypoints=websecure"
+        - "traefik.http.routers.localhost-auth.priority=3"
+        - "traefik.http.routers.localhost-auth.tls.certresolver=letsencryptresolver"
+        - "traefik.http.routers.localhost-auth.service=localhost-auth"
+        - "traefik.http.services.localhost-auth.loadbalancer.server.port=9999"
+        - "traefik.http.middlewares.localhost-auth-strip.stripprefix.prefixes=/auth/v1"
+        - "traefik.http.routers.localhost-auth.middlewares=localhost-auth-strip"
+
+  postgrest:
+    image: "postgrest/postgrest:latest"
+    environment:
+      PGRST_DB_URI: "postgres://postgres:aidd_secure_vps_pwd_2026@db:5432/app_db"
+      PGRST_DB_SCHEMAS: "public"
+      PGRST_DB_ANON_ROLE: "anon"
+      PGRST_JWT_SECRET: "k35GnsVGfWQ9XbC0HhNkHcPewXWc9H-o9CIwbNOY"
+      PGRST_DB_USE_LEGACY_GUCS: "true"
+    networks:
+      - "network_conexao"
+      - "default"
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - "node.role == manager"
+      labels:
+        - "traefik.enable=1"
+        - "traefik.docker.network=network_conexao"
+        - "traefik.http.routers.localhost-api.rule=Host(`localhost`) && PathPrefix(`/rest/v1`)"
+        - "traefik.http.routers.localhost-api.entrypoints=websecure"
+        - "traefik.http.routers.localhost-api.priority=2"
+        - "traefik.http.routers.localhost-api.tls.certresolver=letsencryptresolver"
+        - "traefik.http.routers.localhost-api.service=localhost-api"
+        - "traefik.http.services.localhost-api.loadbalancer.server.port=3000"
+        - "traefik.http.services.localhost-api.loadbalancer.passHostHeader=true"
+        - "traefik.http.middlewares.localhost-api-strip.stripprefix.prefixes=/rest/v1"
+        - "traefik.http.routers.localhost-api.middlewares=localhost-api-strip"
+
+  storage:
+    image: "supabase/storage-api:v1.75.0"
+    environment:
+      ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkwNTQ4MTY2LCJleHAiOjIxMDU5MDgxNjZ9.O-m-UcQLLIdUKJNf0yMunnBSfPNqhAcw7i2qAzz3SHU"
+      SERVICE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UiLCJpYXQiOjE3OTA1NDgxNjYsImV4cCI6MjEwNTkwODE2Nn0.WRBr5-p3aWMxPNzMQzbMqAkIAHdfWnDYizNVLsYcdaw"
+      POSTGREST_URL: "http://postgrest:3000"
+      PGRST_JWT_SECRET: "k35GnsVGfWQ9XbC0HhNkHcPewXWc9H-o9CIwbNOY"
+      DATABASE_URL: "postgres://postgres:aidd_secure_vps_pwd_2026@db:5432/app_db"
+      FILE_SIZE_LIMIT: "52428800"
+      STORAGE_BACKEND: "file"
+      FILE_STORAGE_BACKEND_PATH: "/var/lib/storage"
+      TENANT_ID: "localhost"
+      REGION: "stub"
+      GLOBAL_S3_BUCKET: "stub"
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - "localhost_storage_data:/var/lib/storage"
+    networks:
+      - "network_conexao"
+      - "default"
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - "node.role == manager"
+      labels:
+        - "traefik.enable=1"
+        - "traefik.docker.network=network_conexao"
+        - "traefik.http.routers.localhost-storage.rule=Host(`localhost`) && PathPrefix(`/storage/v1`)"
+        - "traefik.http.routers.localhost-storage.entrypoints=websecure"
+        - "traefik.http.routers.localhost-storage.priority=4"
+        - "traefik.http.routers.localhost-storage.tls.certresolver=letsencryptresolver"
+        - "traefik.http.routers.localhost-storage.service=localhost-storage"
+        - "traefik.http.services.localhost-storage.loadbalancer.server.port=5000"
+        - "traefik.http.middlewares.localhost-storage-strip.stripprefix.prefixes=/storage/v1"
+        - "traefik.http.routers.localhost-storage.middlewares=localhost-storage-strip"
+
+  db:
+    image: "postgres:16-alpine"
+    environment:
+      POSTGRES_DB: "app_db"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "aidd_secure_vps_pwd_2026"
+    volumes:
+      - "localhost_postgres_data:/var/lib/postgresql/data"
+    networks:
+      - "default"
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - "node.role == manager"
+
+networks:
+  network_conexao:
+    external: true
+  default:
+    driver: overlay
+
+volumes:
+  localhost_postgres_data:
+  localhost_storage_data:

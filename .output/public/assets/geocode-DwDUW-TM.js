@@ -1,0 +1,1 @@
+async function e(e){try{let t=`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pt&q=`+encodeURIComponent(e),n=await fetch(t,{headers:{Accept:`application/json`}});if(!n.ok)return null;let r=(await n.json())[0];return r?{lat:Number(r.lat),lng:Number(r.lon)}:null}catch{return null}}export{e as t};

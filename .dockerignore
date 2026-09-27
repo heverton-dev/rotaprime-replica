@@ -1,0 +1,20 @@
+# Gerado por aidd-bridge — NÃO editar manualmente
+node_modules
+dist
+.git
+.github
+.lovable
+docs
+mem
+*.md
+!README.md
+# Ignorar .env locais — mas NÃO .env.production (Vite precisa em build-time)
+.env
+.env.local
+.env.development
+.env.test
+*.log
+coverage
+.vscode
+.idea
+/mnt
