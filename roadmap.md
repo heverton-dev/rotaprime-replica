@@ -10,7 +10,7 @@
 - [x] Camada partilhada: listas paginadas (10/25/50), cabeçalhos flutuantes, modais próprios (sem nativos), botões de ícone, filtros de período, esqueletos, KPIs
 - [x] Transições gratuitas do transitions.dev integradas no design system; scrollbars 4 px
 - [x] Menu lateral da empresa reorganizado por grupos (Operação, Equipa e frota, Financeiro, Sistema), recolhível, com contadores ao vivo, pesquisa rápida (Ctrl+K) e tema claro/escuro
-- [ ] Definições da empresa (valores globais, política de custos, periodicidade de pagamento)
+- [x] Definições da empresa (valores globais, política de custos, periodicidade de pagamento)
 - [ ] Zonas (mapa com polígono, códigos postais, carrinha e estafeta fixos/dinâmicos)
 - [ ] Rotas: criação por modal, CSV, códigos postais, etiqueta CTT e fotografia (OCR); zona; transferência de paradas; permissão de otimização
 - [ ] Checklists dinâmicos (construtor na empresa + preenchimento na parada)

@@ -5,6 +5,7 @@ import {
   Euro,
   LayoutDashboard,
   Radar,
+  Settings,
   Route as RouteIcon,
   Smartphone,
   Truck,
@@ -68,6 +69,7 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
     id: "sistema",
     titulo: "Sistema",
     itens: [
+      { to: "/definicoes", label: "Definições", descricao: "Valores, política de custos e pagamentos", icon: Settings, papeis: ["god", "super_admin", "admin"], tecla: "x" },
       { to: "/studio/api", label: "Studio", descricao: "API, eventos, MCP e documentação", icon: Code2, papeis: ["god", "super_admin", "admin"], tecla: "s" },
       { to: "/app", label: "Ambiente do estafeta", descricao: "Abrir a app como estafeta", icon: Smartphone, tecla: "a" },
     ],
