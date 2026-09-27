@@ -36,11 +36,22 @@ typography:
     fontSize: "0.6875rem"
     fontWeight: 600
     letterSpacing: "0.05em"
+  caption:
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.625rem"
+    fontWeight: 500
+    lineHeight: 1.4
+  compact:
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.4
 rounded:
   sm: "4px"
   md: "6px"
   lg: "8px"
   xl: "12px"
+  full: "999px"
 spacing:
   sm: "8px"
   md: "16px"

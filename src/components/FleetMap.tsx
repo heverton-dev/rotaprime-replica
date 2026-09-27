@@ -1,6 +1,7 @@
 import "leaflet/dist/leaflet.css";
 import { divIcon } from "leaflet";
 import { MapContainer, TileLayer, CircleMarker, Marker, Popup, Polyline, Tooltip } from "react-leaflet";
+import { MAP_COLORS } from "@/shared/tones";
 
 export type MapPonto = {
   id: string;
@@ -71,7 +72,7 @@ export function FleetMap({
         {ligar && pontos.length > 1 ? (
           <Polyline
             positions={pontos.map((p) => [p.lat, p.lng] as [number, number])}
-            pathOptions={{ color: "#1f3f66", weight: 3, opacity: 0.6 }}
+            pathOptions={{ color: MAP_COLORS.polyline, weight: 3, opacity: 0.7 }}
           />
         ) : null}
         {pontos.map((p) =>

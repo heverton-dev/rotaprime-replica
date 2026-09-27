@@ -28,6 +28,8 @@ import { ConfirmDialog, Modal } from "@/shared";
 import { AlertaModal } from "@/components/estafeta/AlertaModal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Logo } from "@/shared";
 
 const tabs = [
   { to: "/app/ponto", label: "Ponto", icon: Clock, exact: false },
@@ -144,9 +146,7 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
       <header className="header-floating bg-sidebar/95 text-sidebar-foreground border-b border-sidebar-border">
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1 px-2 py-1.5">
           <Link to="/app" aria-label="Prime Router — Rota do dia" className="flex size-11 shrink-0 items-center justify-center">
-            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-[11px] font-extrabold text-primary-foreground">
-              PR
-            </span>
+            <Logo size="sm" iconOnly />
           </Link>
           <nav className="flex items-center gap-0.5" aria-label="Ações rápidas">
             <BotaoCabecalho label="Enviar alerta à empresa" onClick={() => setAlertaAberto(true)} tom="perigo">

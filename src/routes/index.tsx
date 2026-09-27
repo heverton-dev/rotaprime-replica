@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, MapPin, Truck, ClipboardCheck, Timer, Euro, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/shared";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -39,12 +40,7 @@ function Landing() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-secondary text-secondary-foreground">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-sm font-extrabold text-primary-foreground">
-              PR
-            </span>
-            <span className="text-sm font-bold tracking-wide uppercase">Prime Router</span>
-          </div>
+          <Logo size="md" className="[&_span]:text-secondary-foreground" />
           {loading ? null : session ? (
             <Button asChild variant="default" size="sm">
               <Link to={isGestor ? "/dashboard" : "/app"}>Abrir plataforma</Link>
@@ -96,8 +92,9 @@ function Landing() {
       </main>
 
       <footer className="border-t border-border py-8">
-        <div className="mx-auto max-w-6xl px-4 text-xs text-muted-foreground">
-          Prime Router · Sistema de gestão e roteirização de entregas
+        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 text-xs text-muted-foreground">
+          <Logo size="sm" />
+          <span>Prime Router · Sistema de gestão e roteirização de entregas</span>
         </div>
       </footer>
     </div>

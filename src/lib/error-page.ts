@@ -1,28 +1,28 @@
 export function renderErrorPage(): string {
   return `<!doctype html>
-<html lang="en">
+<html lang="pt-PT">
   <head>
     <meta charset="utf-8" />
-    <title>This page didn't load</title>
+    <title>Esta página não carregou — Prime Router</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #fafafa; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
-      .card { max-width: 28rem; width: 100%; text-align: center; padding: 2rem; }
-      h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
-      p { color: #4b5563; margin: 0 0 1.5rem; }
+      body { font: 14px/1.5 Inter, system-ui, -apple-system, sans-serif; background: oklch(0.985 0.002 250); color: oklch(0.22 0.02 255); display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
+      .card { max-width: 28rem; width: 100%; text-align: center; padding: 2rem; background: oklch(1 0 0); border: 1px solid oklch(0.905 0.008 255); border-radius: 8px; box-shadow: 0 1px 2px oklch(0.2 0.02 250 / 0.08); }
+      h1 { font-size: 1.5rem; margin: 0 0 0.5rem; font-weight: 700; color: oklch(0.22 0.02 255); }
+      p { color: oklch(0.5 0.02 255); margin: 0 0 1.5rem; font-size: 0.875rem; }
       .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
-      a, button { padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
-      .primary { background: #111; color: #fff; }
-      .secondary { background: #fff; color: #111; border-color: #d1d5db; }
+      a, button { padding: 0.5rem 1rem; border-radius: 6px; font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
+      .primary { background: oklch(0.575 0.232 28.5); color: oklch(0.99 0 0); }
+      .secondary { background: oklch(1 0 0); color: oklch(0.22 0.02 255); border-color: oklch(0.905 0.008 255); }
     </style>
   </head>
   <body>
     <div class="card">
-      <h1>This page didn't load</h1>
-      <p>Something went wrong on our end. You can try refreshing or head back home.</p>
+      <h1>Esta página não carregou</h1>
+      <p>Ocorreu uma falha no carregamento. Pode tentar recarregar ou voltar à página inicial.</p>
       <div class="actions">
-        <button class="primary" onclick="location.reload()">Try again</button>
-        <a class="secondary" href="/">Go home</a>
+        <button class="primary" onclick="location.reload()">Tentar novamente</button>
+        <a class="secondary" href="/">Voltar ao início</a>
       </div>
     </div>
   </body>

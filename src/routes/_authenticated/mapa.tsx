@@ -27,14 +27,16 @@ export const Route = createFileRoute("/_authenticated/mapa")({
   component: MapaAoVivo,
 });
 
+import { MAP_COLORS } from "@/shared/tones";
+
 const CORES: Record<string, string> = {
-  pendente: "#94a3b8",
-  em_curso: "#1f6feb",
-  concluida: "#15803d",
-  insucesso: "#e30613",
-  reversa: "#ea8c0c",
+  pendente: MAP_COLORS.pendente,
+  em_curso: MAP_COLORS.em_curso,
+  concluida: MAP_COLORS.concluida,
+  insucesso: MAP_COLORS.insucesso,
+  reversa: MAP_COLORS.reversa,
 };
-const COR_ESTAFETA = "#111827";
+const COR_ESTAFETA = MAP_COLORS.estafeta;
 
 function MapaAoVivo() {
   const qc = useQueryClient();

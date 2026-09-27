@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Logo } from "@/shared";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -26,10 +28,10 @@ function AuthPage() {
   const { session, isGestor, roles } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pronto, setPronto] = useState(false);
   useEffect(() => setPronto(true), []);
-
 
   useEffect(() => {
     if (session && roles.length > 0) {
@@ -46,17 +48,14 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-secondary px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
       <div className="w-full max-w-md">
-        <div className="mb-6 flex items-center gap-2.5 text-secondary-foreground">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-sm font-extrabold text-primary-foreground">
-            PR
-          </span>
-          <span className="text-sm font-bold tracking-wide uppercase">Prime Router</span>
+        <div className="mb-6 flex items-center justify-center">
+          <Logo size="lg" />
         </div>
 
-        <Card>
-          <CardHeader>
+        <Card className="border-border shadow-md">
+          <CardHeader className="space-y-1 text-center sm:text-left">
             <CardTitle>Acesso à plataforma</CardTitle>
             <CardDescription>
               Área reservada. Os acessos são criados e geridos pela administração da empresa.
@@ -71,25 +70,42 @@ function AuthPage() {
                   type="email"
                   required
                   autoComplete="email"
+                  placeholder="utilizador@exemplo.pt"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="pass">Palavra-passe</Label>
-                <Input
-                  id="pass"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+                <div className="relative">
+                  <Input
+                    id="pass"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    className="pr-10"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors p-1 rounded-sm"
+                    aria-label={showPassword ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
               <Button type="submit" className="w-full touch-target" disabled={busy || !pronto}>
                 Entrar
               </Button>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground text-center">
                 Não há registo público. Para obter ou recuperar credenciais, fale com o
                 administrador da empresa.
               </p>
@@ -100,4 +116,5 @@ function AuthPage() {
     </div>
   );
 }
+
 

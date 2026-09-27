@@ -28,7 +28,10 @@ export function SignaturePad({ onChange }: { onChange: (png: string | null) => v
     <div className="space-y-2">
       <canvas
         ref={ref}
-        className="h-36 w-full touch-none rounded-md border border-input bg-card text-foreground"
+        role="img"
+        aria-label="Área para captura de assinatura manuscrita do destinatário"
+        tabIndex={0}
+        className="h-36 w-full touch-none rounded-md border border-input bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           desenhando.current = true;

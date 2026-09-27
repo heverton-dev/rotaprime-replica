@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Section, StatusBadge } from "@/shared";
+import { Section, StatusBadge, Logo } from "@/shared";
 import { ROTAS_APP, TABELAS, TOKENS, EVENTOS } from "@/lib/studio";
 import { ROLE_LABELS, GEOFENCE_RAIO_M, SLA_PARADA_MIN } from "@/lib/domain";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,6 +53,12 @@ function StudioDocs() {
         <Section id="Eventos" titulo="Eventos"><p>{EVENTOS.length} eventos catalogados — ver Studio Webhook.</p></Section>
         <Section id="Design system" titulo="Design system">
           <p className="text-muted-foreground">Corporativo, minimalista, sem elementos lúdicos. Tipografia Inter. Alvos de toque ≥ 48 px. Modo escuro automático.</p>
+          <div className="flex flex-wrap items-center gap-6 rounded-md border border-border p-4 bg-card">
+            <Logo size="lg" />
+            <Logo size="md" />
+            <Logo size="sm" />
+            <Logo size="md" iconOnly />
+          </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {TOKENS.map((t) => (
               <div key={t.nome} className="flex items-center gap-3 rounded-md border border-border p-2">

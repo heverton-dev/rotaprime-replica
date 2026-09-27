@@ -32,6 +32,8 @@ import {
 } from "@/components/ui/command";
 import { PageHeader } from "@/shared";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/shared";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const CHAVE_RECOLHIDO = "pr.menu-recolhido";
 
@@ -188,6 +190,16 @@ export function AdminShell({
     };
   }, [grupos, navigate]);
 
+  useEffect(() => {
+    function tratarKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && aberto) {
+        setAberto(false);
+      }
+    }
+    window.addEventListener("keydown", tratarKeyDown);
+    return () => window.removeEventListener("keydown", tratarKeyDown);
+  }, [aberto]);
+
   async function sair() {
     await queryClient.cancelQueries();
     queryClient.clear();
@@ -204,12 +216,7 @@ export function AdminShell({
         {/* Marca + recolher */}
         <div className={cn("flex items-center gap-2.5 px-3 pt-4 pb-3", recolhido ? "md:justify-center md:px-2" : "")}>
           <Link to="/dashboard" className="flex min-w-0 items-center gap-2.5" aria-label="Prime Router — Painel">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-extrabold text-primary-foreground">
-              PR
-            </span>
-            <span className={cn("truncate text-sm font-bold tracking-wide uppercase", recolhido && "md:hidden")}>
-              Prime Router
-            </span>
+            <Logo size="sm" iconOnly={recolhido} />
           </Link>
           <button
             type="button"
@@ -436,16 +443,21 @@ export function AdminShell({
           descricao={descricao}
           acoes={acoes}
           antes={
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setAbertoMobile(true)}
-              aria-label="Abrir menu"
-              aria-expanded={abertoMobile}
-            >
-              <Menu className="size-5" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="md:hidden"
+                onClick={() => setAbertoMobile(true)}
+                aria-label="Abrir menu"
+                aria-expanded={abertoMobile}
+              >
+                <Menu className="size-5" />
+              </Button>
+              <Link to="/dashboard" className="md:hidden shrink-0" aria-label="Painel principal">
+                <Logo size="sm" iconOnly />
+              </Link>
+            </div>
           }
         />
         <main className="min-w-0 flex-1 px-4 py-6 print:p-0 md:px-8">{children}</main>

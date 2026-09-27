@@ -24,3 +24,4 @@ export { SuccessCheck } from "./ui/SuccessCheck";
 export { FotoInput } from "./ui/FotoInput";
 export { SearchInput } from "./ui/SearchInput";
 export { PageHeader } from "./ui/PageHeader";
+export { Logo } from "./ui/Logo";
