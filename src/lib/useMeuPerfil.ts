@@ -22,7 +22,9 @@ export function useMeuPerfil() {
           .maybeSingle(),
         supabase
           .from("company_settings")
-          .select("nome_empresa, telefone, email, valor_entrega, valor_recolha, custos_reembolsaveis, periodicidade_pagamento")
+          .select(
+            "nome_empresa, telefone, email, valor_entrega, valor_recolha, custos_reembolsaveis, periodicidade_pagamento",
+          )
           .eq("id", 1)
           .maybeSingle(),
       ]);

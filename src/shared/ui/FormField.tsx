@@ -30,7 +30,15 @@ export function FormField({
 }
 
 /** Campo que guarda ao sair (edição em linha). */
-export function InlineEditField({ label, valor, onGuardar }: { label: string; valor: string; onGuardar: (v: string) => void }) {
+export function InlineEditField({
+  label,
+  valor,
+  onGuardar,
+}: {
+  label: string;
+  valor: string;
+  onGuardar: (v: string) => void;
+}) {
   return (
     <FormField label={label}>
       <Input

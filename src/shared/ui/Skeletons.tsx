@@ -3,7 +3,11 @@ import { cn } from "@/lib/utils";
 /** Esqueleto de lista (pulsação do transitions.dev) usado enquanto os dados carregam. */
 export function ListSkeleton({ linhas = 4, className }: { linhas?: number; className?: string }) {
   return (
-    <div className={cn("t-skel-pulse divide-y divide-border", className)} aria-busy="true" aria-live="polite">
+    <div
+      className={cn("t-skel-pulse divide-y divide-border", className)}
+      aria-busy="true"
+      aria-live="polite"
+    >
       {Array.from({ length: linhas }).map((_, i) => (
         <div key={i} className="flex items-center gap-3 px-4 py-3.5">
           <div className="size-9 shrink-0 rounded-full bg-muted" />
@@ -20,9 +24,18 @@ export function ListSkeleton({ linhas = 4, className }: { linhas?: number; class
 }
 
 /** Esqueleto de cartões de indicadores. */
-export function StatSkeleton({ quantidade = 4, className }: { quantidade?: number; className?: string }) {
+export function StatSkeleton({
+  quantidade = 4,
+  className,
+}: {
+  quantidade?: number;
+  className?: string;
+}) {
   return (
-    <div className={cn("t-skel-pulse grid gap-4 sm:grid-cols-2 lg:grid-cols-4", className)} aria-busy="true">
+    <div
+      className={cn("t-skel-pulse grid gap-4 sm:grid-cols-2 lg:grid-cols-4", className)}
+      aria-busy="true"
+    >
       {Array.from({ length: quantidade }).map((_, i) => (
         <div key={i} className="rounded-lg border border-border bg-card p-5">
           <div className="h-2.5 w-1/2 rounded bg-muted" />

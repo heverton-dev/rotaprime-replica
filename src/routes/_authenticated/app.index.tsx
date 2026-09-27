@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, RefreshCw } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, RefreshCw, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
@@ -10,7 +10,7 @@ import { corDoEstado } from "@/shared/tones";
 import { KpiStrip, StatusBadge } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { STOP_ESTADOS, euro } from "@/lib/domain";
+import { STOP_ESTADOS, euro, distanciaM } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
 import { sincronizarFila, tamanhoFila } from "@/lib/offline";
 
@@ -31,7 +31,6 @@ export const Route = createFileRoute("/_authenticated/app/")({
   }),
   component: RotaDoDia,
 });
-
 
 function RotaDoDia() {
   const { user } = useAuth();
@@ -60,6 +59,20 @@ function RotaDoDia() {
         .eq("estafeta_id", user!.id)
         .eq("data", hoje)
         .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const perfil = useQuery({
+    queryKey: ["meu-perfil", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("pode_otimizar, valor_entrega")
+        .eq("id", user!.id)
+        .single();
       if (error) throw error;
       return data;
     },
@@ -104,6 +117,46 @@ function RotaDoDia() {
     }
   }
 
+  const otimizar = useMutation({
+    mutationFn: async () => {
+      const listas = (paradas.data ?? []).filter((s) => s.lat != null && s.lng != null);
+      if (listas.length < 3)
+        throw new Error("A rota precisa de pelo menos três paradas localizadas.");
+      const restantes = [...listas];
+      const ordenadas = [restantes.shift()!];
+      while (restantes.length) {
+        const atual = ordenadas[ordenadas.length - 1]!;
+        let melhor = 0;
+        let melhorDist = Infinity;
+        restantes.forEach((cand, i) => {
+          const d = distanciaM(
+            { lat: atual.lat as number, lng: atual.lng as number },
+            { lat: cand.lat as number, lng: cand.lng as number },
+          );
+          if (d < melhorDist) {
+            melhorDist = d;
+            melhor = i;
+          }
+        });
+        ordenadas.push(restantes.splice(melhor, 1)[0]!);
+      }
+      const semCoords = (paradas.data ?? []).filter((s) => s.lat == null || s.lng == null);
+      const finais = [...ordenadas, ...semCoords];
+      for (let i = 0; i < finais.length; i++) {
+        const { error } = await supabase
+          .from("stops")
+          .update({ ordem: i + 1 })
+          .eq("id", finais[i]!.id);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success("Rota otimizada para o percurso mais curto.");
+      void qc.invalidateQueries({ queryKey: ["minhas-paradas", rota.data?.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   return (
     <MobileShell titulo={rota.data?.nome ?? "Sem rota atribuída"}>
       {pendentes > 0 ? (
@@ -138,19 +191,41 @@ function RotaDoDia() {
               {
                 label: "Progresso",
                 valor: `${concluidas}/${lista.length}`,
-                contexto: lista.length ? `${Math.round((concluidas / lista.length) * 100)}% concluído` : undefined,
+                contexto: lista.length
+                  ? `${Math.round((concluidas / lista.length) * 100)}% concluído`
+                  : undefined,
               },
               {
                 label: "Proventos do dia",
                 valor: euro(ganho),
-                contexto: rota.data.valor_por_parada != null ? `${euro(Number(rota.data.valor_por_parada))} por parada` : undefined,
+                contexto:
+                  rota.data.valor_por_parada != null
+                    ? `${euro(Number(rota.data.valor_por_parada))} por parada`
+                    : undefined,
               },
             ]}
           />
 
           {pontos.length ? (
-            <div className="mb-4">
+            <div className="mb-4 space-y-3">
               <FleetMap pontos={pontos} ligar altura={220} />
+
+              {perfil.data?.pode_otimizar ? (
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => otimizar.mutate()}
+                  disabled={otimizar.isPending || lista.length < 3}
+                >
+                  <MapPin className="mr-2 size-4" />
+                  {otimizar.isPending ? "A otimizar..." : "Otimizar ordem (Mais Próximo)"}
+                </Button>
+              ) : null}
+              <Link to="/app/fecho" className="block w-full">
+                 <Button variant="secondary" className="w-full">
+                    Fecho Cego (Validar Caixa)
+                 </Button>
+              </Link>
             </div>
           ) : null}
 

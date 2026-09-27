@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { CampoData, Modal, StatusBadge } from "@/shared";
+import { CampoData, Modal, StatusBadge, SegmentedTabs } from "@/shared";
+import { ScanBarcode } from "lucide-react";
+import { LeitorCodigo } from "@/components/estafeta/LeitorCodigo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,9 +43,12 @@ function Rotas() {
   const [nome, setNome] = useState("");
   const [data, setData] = useState(new Date().toISOString().slice(0, 10));
   const [valor, setValor] = useState("0.85");
+  const [zonaId, setZonaId] = useState("nenhum");
   const [estafeta, setEstafeta] = useState("nenhum");
   const [veiculo, setVeiculo] = useState("nenhum");
   const [moradas, setMoradas] = useState("");
+  const [modoInput, setModoInput] = useState("texto");
+  const [leitorAberto, setLeitorAberto] = useState(false);
 
   const rotas = useQuery({
     queryKey: ["rotas-todas"],
@@ -69,7 +74,10 @@ function Rotas() {
   const perfis = useQuery({
     queryKey: ["perfis"],
     queryFn: async () => {
-      const { data: d, error } = await supabase.from("profiles").select("id, nome").order("nome");
+      const { data: d, error } = await supabase
+        .from("profiles")
+        .select("id, nome, valor_entrega")
+        .order("nome");
       if (error) throw error;
       return d;
     },
@@ -84,14 +92,31 @@ function Rotas() {
     },
   });
 
+  const zonas = useQuery({
+    queryKey: ["zonas-todas"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("zones").select("id, nome, estafeta_id, vehicle_id").order("nome");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const criar = useMutation({
     mutationFn: async () => {
+      let finalValor = Number(valor) || 0;
+      if (estafeta !== "nenhum") {
+        const p = perfis.data?.find((x) => x.id === estafeta);
+        if (p && p.valor_entrega != null) {
+          finalValor = Number(p.valor_entrega);
+        }
+      }
+
       const { data: rota, error } = await supabase
         .from("delivery_routes")
         .insert({
           nome,
           data,
-          valor_por_parada: Number(valor) || 0,
+          valor_por_parada: finalValor,
           estafeta_id: estafeta === "nenhum" ? null : estafeta,
           vehicle_id: veiculo === "nenhum" ? null : veiculo,
         })
@@ -106,7 +131,9 @@ function Rotas() {
 
       let ordem = 1;
       for (const linha of linhas) {
-        const [cliente = "", morada = "", codigo_postal = ""] = linha.split("|").map((p) => p.trim());
+        const [cliente = "", morada = "", codigo_postal = ""] = linha
+          .split("|")
+          .map((p) => p.trim());
         const coords = morada ? await geocodificar(`${morada} ${codigo_postal} Portugal`) : null;
         const { error: err2 } = await supabase.from("stops").insert({
           route_id: rota.id,
@@ -148,7 +175,11 @@ function Rotas() {
             descricao="As moradas são localizadas automaticamente no mapa a partir do código postal."
             rodape={
               <>
-                <Button variant="outline" onClick={() => setAberto(false)} disabled={criar.isPending}>
+                <Button
+                  variant="outline"
+                  onClick={() => setAberto(false)}
+                  disabled={criar.isPending}
+                >
                   Cancelar
                 </Button>
                 <Button disabled={!nome || criar.isPending} onClick={() => criar.mutate()}>
@@ -158,14 +189,38 @@ function Rotas() {
             }
           >
             <div className="space-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="nome">Nome da rota</Label>
-                <Input
-                  id="nome"
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                  placeholder="Lisboa Centro - Manhã"
-                />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="nome">Nome da rota</Label>
+                  <Input
+                    id="nome"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    placeholder="Lisboa Centro - Manhã"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Zona Geográfica</Label>
+                  <Select 
+                    value={zonaId} 
+                    onValueChange={(z) => {
+                       setZonaId(z);
+                       if (z !== "nenhum") {
+                          const zona = zonas.data?.find((x: any) => x.id === z);
+                          if (zona) {
+                            if (zona.estafeta_id) setEstafeta(zona.estafeta_id);
+                            if (zona.vehicle_id) setVeiculo(zona.vehicle_id);
+                          }
+                       }
+                    }}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="nenhum">Nenhuma (Manual)</SelectItem>
+                      {(zonas.data ?? []).map((z: any) => <SelectItem key={z.id} value={z.id}>{z.nome}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -217,21 +272,88 @@ function Rotas() {
                   </Select>
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="moradas">Paradas (uma por linha)</Label>
-                <Textarea
-                  id="moradas"
-                  rows={6}
-                  value={moradas}
-                  onChange={(e) => setMoradas(e.target.value)}
-                  placeholder={"Ana Marques | Rua Augusta 24, Lisboa | 1100-048"}
+              <div className="space-y-4 pt-2">
+                <SegmentedTabs 
+                  valor={modoInput} 
+                  onChange={setModoInput} 
+                  opcoes={[
+                    { valor: "texto", label: "Texto / Lote" },
+                    { valor: "csv", label: "Importar CSV" },
+                    { valor: "form", label: "Scan Etiqueta" },
+                  ]} 
                 />
-                <p className="text-xs text-muted-foreground">
-                  Formato: nome do cliente | morada | código postal
-                </p>
+
+                {modoInput === "texto" && (
+                  <div className="space-y-1.5 animate-in fade-in zoom-in-95 duration-200">
+                    <Label htmlFor="moradas">Paradas (uma por linha)</Label>
+                    <Textarea
+                      id="moradas"
+                      rows={6}
+                      value={moradas}
+                      onChange={(e) => setMoradas(e.target.value)}
+                      placeholder={"Ana Marques | Rua Augusta 24, Lisboa | 1100-048"}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Formato: nome do cliente | morada | código postal
+                    </p>
+                  </div>
+                )}
+
+                {modoInput === "csv" && (
+                  <div className="space-y-1.5 animate-in fade-in zoom-in-95 duration-200">
+                    <Label htmlFor="arquivoCsv">Ficheiro CSV</Label>
+                    <Input
+                      id="arquivoCsv"
+                      type="file"
+                      accept=".csv"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (ev) => {
+                            const text = ev.target?.result as string;
+                            if (text) {
+                              const linhas = text.split('\n').slice(1).map(l => {
+                                const parts = l.split(',');
+                                if(parts.length >= 3) return `${parts[0]} | ${parts[1]} | ${parts[2]}`;
+                                return "";
+                              }).filter(Boolean);
+                              setMoradas(m => m ? m + '\n' + linhas.join('\n') : linhas.join('\n'));
+                              setModoInput("texto");
+                              toast.success(`${linhas.length} registos extraídos do CSV.`);
+                            }
+                          };
+                          reader.readAsText(file);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+
+                {modoInput === "form" && (
+                  <div className="space-y-2 rounded-lg border border-border p-4 bg-muted/30 animate-in fade-in zoom-in-95 duration-200">
+                    <p className="text-sm font-medium">Adição rápida com Leitor CTT</p>
+                    <p className="text-xs text-muted-foreground pb-2">
+                      Use a câmara para digitalizar uma etiqueta e o destinatário é acrescentado à lista.
+                    </p>
+                    <Button variant="outline" className="w-full bg-background" onClick={() => setLeitorAberto(true)}>
+                      <ScanBarcode className="mr-2 size-4" /> Ler Código de Barras
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </Modal>
+          
+          <LeitorCodigo 
+            aberto={leitorAberto} 
+            onAbertoChange={setLeitorAberto} 
+            onLido={(c) => {
+              setMoradas(m => m ? m + `\nDestinatário Desconhecido | Etiqueta CTT: ${c} | Sem CEP` : `Destinatário Desconhecido | Etiqueta CTT: ${c} | Sem CEP`);
+              setLeitorAberto(false);
+              toast.success("Etiqueta lida e inserida.");
+            }} 
+          />
         </>
       }
     >

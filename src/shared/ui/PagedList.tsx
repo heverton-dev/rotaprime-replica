@@ -37,7 +37,11 @@ export function PagedList<T>({
   if (itens.length === 0)
     return (
       <div className="p-4">
-        <EmptyState titulo={vazio?.titulo ?? "Sem registos"} descricao={vazio?.descricao} acao={vazio?.acao} />
+        <EmptyState
+          titulo={vazio?.titulo ?? "Sem registos"}
+          descricao={vazio?.descricao}
+          acao={vazio?.acao}
+        />
       </div>
     );
 

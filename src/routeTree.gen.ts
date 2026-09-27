@@ -20,12 +20,15 @@ import { Route as AuthenticatedMapaRouteImport } from './routes/_authenticated/m
 import { Route as AuthenticatedOcorrenciasRouteImport } from './routes/_authenticated/ocorrencias'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
+import { Route as AuthenticatedTesourariaRouteImport } from './routes/_authenticated/tesouraria'
 import { Route as AuthenticatedVeiculosRouteImport } from './routes/_authenticated/veiculos'
 import { Route as AuthenticatedZonasRouteImport } from './routes/_authenticated/zonas'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppCargaRouteImport } from './routes/_authenticated/app.carga'
 import { Route as AuthenticatedAppCustosRouteImport } from './routes/_authenticated/app.custos'
+import { Route as AuthenticatedAppFechoRouteImport } from './routes/_authenticated/app.fecho'
 import { Route as AuthenticatedAppPontoRouteImport } from './routes/_authenticated/app.ponto'
+import { Route as AuthenticatedAppRecibosRouteImport } from './routes/_authenticated/app.recibos'
 import { Route as AuthenticatedAppResumoRouteImport } from './routes/_authenticated/app.resumo'
 import { Route as AuthenticatedRotasIndexRouteImport } from './routes/_authenticated/rotas.index'
 import { Route as AuthenticatedRotasIdRouteImport } from './routes/_authenticated/rotas.$id'
@@ -93,6 +96,11 @@ const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
   path: '/studio',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTesourariaRoute = AuthenticatedTesourariaRouteImport.update({
+  id: '/tesouraria',
+  path: '/tesouraria',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedVeiculosRoute = AuthenticatedVeiculosRouteImport.update({
   id: '/veiculos',
   path: '/veiculos',
@@ -118,9 +126,19 @@ const AuthenticatedAppCustosRoute = AuthenticatedAppCustosRouteImport.update({
   path: '/app/custos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAppFechoRoute = AuthenticatedAppFechoRouteImport.update({
+  id: '/app/fecho',
+  path: '/app/fecho',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAppPontoRoute = AuthenticatedAppPontoRouteImport.update({
   id: '/app/ponto',
   path: '/app/ponto',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAppRecibosRoute = AuthenticatedAppRecibosRouteImport.update({
+  id: '/app/recibos',
+  path: '/app/recibos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAppResumoRoute = AuthenticatedAppResumoRouteImport.update({
@@ -193,11 +211,14 @@ export interface FileRoutesByFullPath {
   '/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/studio': typeof AuthenticatedStudioRouteWithChildren
+  '/tesouraria': typeof AuthenticatedTesourariaRoute
   '/veiculos': typeof AuthenticatedVeiculosRoute
   '/zonas': typeof AuthenticatedZonasRoute
   '/app/carga': typeof AuthenticatedAppCargaRoute
   '/app/custos': typeof AuthenticatedAppCustosRoute
+  '/app/fecho': typeof AuthenticatedAppFechoRoute
   '/app/ponto': typeof AuthenticatedAppPontoRoute
+  '/app/recibos': typeof AuthenticatedAppRecibosRoute
   '/app/resumo': typeof AuthenticatedAppResumoRoute
   '/rotas/$id': typeof AuthenticatedRotasIdRoute
   '/studio/api': typeof AuthenticatedStudioApiRoute
@@ -221,11 +242,14 @@ export interface FileRoutesByTo {
   '/mapa': typeof AuthenticatedMapaRoute
   '/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/tesouraria': typeof AuthenticatedTesourariaRoute
   '/veiculos': typeof AuthenticatedVeiculosRoute
   '/zonas': typeof AuthenticatedZonasRoute
   '/app/carga': typeof AuthenticatedAppCargaRoute
   '/app/custos': typeof AuthenticatedAppCustosRoute
+  '/app/fecho': typeof AuthenticatedAppFechoRoute
   '/app/ponto': typeof AuthenticatedAppPontoRoute
+  '/app/recibos': typeof AuthenticatedAppRecibosRoute
   '/app/resumo': typeof AuthenticatedAppResumoRoute
   '/rotas/$id': typeof AuthenticatedRotasIdRoute
   '/studio/api': typeof AuthenticatedStudioApiRoute
@@ -252,11 +276,14 @@ export interface FileRoutesById {
   '/_authenticated/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRouteWithChildren
+  '/_authenticated/tesouraria': typeof AuthenticatedTesourariaRoute
   '/_authenticated/veiculos': typeof AuthenticatedVeiculosRoute
   '/_authenticated/zonas': typeof AuthenticatedZonasRoute
   '/_authenticated/app/carga': typeof AuthenticatedAppCargaRoute
   '/_authenticated/app/custos': typeof AuthenticatedAppCustosRoute
+  '/_authenticated/app/fecho': typeof AuthenticatedAppFechoRoute
   '/_authenticated/app/ponto': typeof AuthenticatedAppPontoRoute
+  '/_authenticated/app/recibos': typeof AuthenticatedAppRecibosRoute
   '/_authenticated/app/resumo': typeof AuthenticatedAppResumoRoute
   '/_authenticated/rotas/$id': typeof AuthenticatedRotasIdRoute
   '/_authenticated/studio/api': typeof AuthenticatedStudioApiRoute
@@ -283,11 +310,14 @@ export interface FileRouteTypes {
     | '/ocorrencias'
     | '/relatorios'
     | '/studio'
+    | '/tesouraria'
     | '/veiculos'
     | '/zonas'
     | '/app/carga'
     | '/app/custos'
+    | '/app/fecho'
     | '/app/ponto'
+    | '/app/recibos'
     | '/app/resumo'
     | '/rotas/$id'
     | '/studio/api'
@@ -311,11 +341,14 @@ export interface FileRouteTypes {
     | '/mapa'
     | '/ocorrencias'
     | '/relatorios'
+    | '/tesouraria'
     | '/veiculos'
     | '/zonas'
     | '/app/carga'
     | '/app/custos'
+    | '/app/fecho'
     | '/app/ponto'
+    | '/app/recibos'
     | '/app/resumo'
     | '/rotas/$id'
     | '/studio/api'
@@ -341,11 +374,14 @@ export interface FileRouteTypes {
     | '/_authenticated/ocorrencias'
     | '/_authenticated/relatorios'
     | '/_authenticated/studio'
+    | '/_authenticated/tesouraria'
     | '/_authenticated/veiculos'
     | '/_authenticated/zonas'
     | '/_authenticated/app/carga'
     | '/_authenticated/app/custos'
+    | '/_authenticated/app/fecho'
     | '/_authenticated/app/ponto'
+    | '/_authenticated/app/recibos'
     | '/_authenticated/app/resumo'
     | '/_authenticated/rotas/$id'
     | '/_authenticated/studio/api'
@@ -447,6 +483,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tesouraria': {
+      id: '/_authenticated/tesouraria'
+      path: '/tesouraria'
+      fullPath: '/tesouraria'
+      preLoaderRoute: typeof AuthenticatedTesourariaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/veiculos': {
       id: '/_authenticated/veiculos'
       path: '/veiculos'
@@ -482,11 +525,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppCustosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/app/fecho': {
+      id: '/_authenticated/app/fecho'
+      path: '/app/fecho'
+      fullPath: '/app/fecho'
+      preLoaderRoute: typeof AuthenticatedAppFechoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/app/ponto': {
       id: '/_authenticated/app/ponto'
       path: '/app/ponto'
       fullPath: '/app/ponto'
       preLoaderRoute: typeof AuthenticatedAppPontoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/app/recibos': {
+      id: '/_authenticated/app/recibos'
+      path: '/app/recibos'
+      fullPath: '/app/recibos'
+      preLoaderRoute: typeof AuthenticatedAppRecibosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/app/resumo': {
@@ -597,11 +654,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOcorrenciasRoute: typeof AuthenticatedOcorrenciasRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRouteWithChildren
+  AuthenticatedTesourariaRoute: typeof AuthenticatedTesourariaRoute
   AuthenticatedVeiculosRoute: typeof AuthenticatedVeiculosRoute
   AuthenticatedZonasRoute: typeof AuthenticatedZonasRoute
   AuthenticatedAppCargaRoute: typeof AuthenticatedAppCargaRoute
   AuthenticatedAppCustosRoute: typeof AuthenticatedAppCustosRoute
+  AuthenticatedAppFechoRoute: typeof AuthenticatedAppFechoRoute
   AuthenticatedAppPontoRoute: typeof AuthenticatedAppPontoRoute
+  AuthenticatedAppRecibosRoute: typeof AuthenticatedAppRecibosRoute
   AuthenticatedAppResumoRoute: typeof AuthenticatedAppResumoRoute
   AuthenticatedRotasIdRoute: typeof AuthenticatedRotasIdRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
@@ -618,11 +678,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOcorrenciasRoute: AuthenticatedOcorrenciasRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRouteWithChildren,
+  AuthenticatedTesourariaRoute: AuthenticatedTesourariaRoute,
   AuthenticatedVeiculosRoute: AuthenticatedVeiculosRoute,
   AuthenticatedZonasRoute: AuthenticatedZonasRoute,
   AuthenticatedAppCargaRoute: AuthenticatedAppCargaRoute,
   AuthenticatedAppCustosRoute: AuthenticatedAppCustosRoute,
+  AuthenticatedAppFechoRoute: AuthenticatedAppFechoRoute,
   AuthenticatedAppPontoRoute: AuthenticatedAppPontoRoute,
+  AuthenticatedAppRecibosRoute: AuthenticatedAppRecibosRoute,
   AuthenticatedAppResumoRoute: AuthenticatedAppResumoRoute,
   AuthenticatedRotasIdRoute: AuthenticatedRotasIdRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,

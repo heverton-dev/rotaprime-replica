@@ -22,7 +22,17 @@ export function comprimirImagem(
           const tamanho = Math.min(maxLado, lado);
           canvas.width = tamanho;
           canvas.height = tamanho;
-          ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, tamanho, tamanho);
+          ctx.drawImage(
+            img,
+            (img.width - lado) / 2,
+            (img.height - lado) / 2,
+            lado,
+            lado,
+            0,
+            0,
+            tamanho,
+            tamanho,
+          );
         } else {
           const escala = Math.min(1, maxLado / Math.max(img.width, img.height));
           canvas.width = Math.round(img.width * escala);
@@ -42,7 +52,11 @@ export function tamanhoKb(dataUrl: string) {
   return Math.round((dataUrl.length * 3) / 4 / 1024);
 }
 
-export function descarregarFicheiro(nome: string, conteudo: Blob | string, tipo = "text/plain;charset=utf-8") {
+export function descarregarFicheiro(
+  nome: string,
+  conteudo: Blob | string,
+  tipo = "text/plain;charset=utf-8",
+) {
   const blob = typeof conteudo === "string" ? new Blob([conteudo], { type: tipo }) : conteudo;
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

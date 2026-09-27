@@ -16,9 +16,15 @@ export const Route = createFileRoute("/_authenticated/ocorrencias")({
   head: () => ({
     meta: [
       { title: "Ocorrências — Prime Router" },
-      { name: "description", content: "Registo de ocorrências de entrega com classificação e próximos passos por IA." },
+      {
+        name: "description",
+        content: "Registo de ocorrências de entrega com classificação e próximos passos por IA.",
+      },
       { property: "og:title", content: "Ocorrências — Prime Router" },
-      { property: "og:description", content: "Descreva a ocorrência e receba classificação e próximos passos." },
+      {
+        property: "og:description",
+        content: "Descreva a ocorrência e receba classificação e próximos passos.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -36,7 +42,10 @@ const CATEGORIAS: Record<string, string> = {
   seguranca: "Segurança",
   outro: "Outro",
 };
-const GRAVIDADE: Record<string, { label: string; tone: "muted" | "info" | "warning" | "destructive" }> = {
+const GRAVIDADE: Record<
+  string,
+  { label: string; tone: "muted" | "info" | "warning" | "destructive" }
+> = {
   baixa: { label: "Baixa", tone: "muted" },
   media: { label: "Média", tone: "info" },
   alta: { label: "Alta", tone: "warning" },
@@ -123,8 +132,12 @@ function Ocorrencias() {
             <Card key={o.id}>
               <CardContent className="space-y-2 pt-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold">{CATEGORIAS[o.categoria ?? ""] ?? "Sem categoria"}</span>
-                  {g ? <StatusBadge label={`Gravidade ${g.label.toLowerCase()}`} tone={g.tone} /> : null}
+                  <span className="text-sm font-semibold">
+                    {CATEGORIAS[o.categoria ?? ""] ?? "Sem categoria"}
+                  </span>
+                  {g ? (
+                    <StatusBadge label={`Gravidade ${g.label.toLowerCase()}`} tone={g.tone} />
+                  ) : null}
                   <span className="ml-auto text-xs text-muted-foreground">
                     {new Date(o.created_at).toLocaleString("pt-PT")}
                   </span>

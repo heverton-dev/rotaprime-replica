@@ -21,7 +21,10 @@ export const Route = createFileRoute("/_authenticated/definicoes")({
   head: () => ({
     meta: [
       { title: "Definições da empresa — Prime Router" },
-      { name: "description", content: "Valores por entrega e recolha, política de custos e periodicidade de pagamento." },
+      {
+        name: "description",
+        content: "Valores por entrega e recolha, política de custos e periodicidade de pagamento.",
+      },
       { property: "og:title", content: "Definições da empresa — Prime Router" },
       { property: "og:description", content: "Valores globais, política de custos e pagamentos." },
     ],
@@ -49,7 +52,11 @@ function Definicoes() {
   const q = useQuery({
     queryKey: ["company-settings"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("company_settings").select("*").eq("id", 1).maybeSingle();
+      const { data, error } = await supabase
+        .from("company_settings")
+        .select("*")
+        .eq("id", 1)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -116,18 +123,35 @@ function Definicoes() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Section titulo="Dados da empresa">
             <FormField id="nome" label="Nome">
-              <Input id="nome" value={f.nome_empresa} onChange={(e) => set("nome_empresa", e.target.value)} />
+              <Input
+                id="nome"
+                value={f.nome_empresa}
+                onChange={(e) => set("nome_empresa", e.target.value)}
+              />
             </FormField>
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField id="nif" label="NIF">
                 <Input id="nif" value={f.nif} onChange={(e) => set("nif", e.target.value)} />
               </FormField>
-              <FormField id="tel" label="Telefone" ajuda="Usado no botão 'Ligar à empresa' do alerta.">
-                <Input id="tel" value={f.telefone} onChange={(e) => set("telefone", e.target.value)} />
+              <FormField
+                id="tel"
+                label="Telefone"
+                ajuda="Usado no botão 'Ligar à empresa' do alerta."
+              >
+                <Input
+                  id="tel"
+                  value={f.telefone}
+                  onChange={(e) => set("telefone", e.target.value)}
+                />
               </FormField>
             </div>
             <FormField id="email" label="E-mail">
-              <Input id="email" type="email" value={f.email} onChange={(e) => set("email", e.target.value)} />
+              <Input
+                id="email"
+                type="email"
+                value={f.email}
+                onChange={(e) => set("email", e.target.value)}
+              />
             </FormField>
             <FormField id="morada" label="Morada">
               <Input id="morada" value={f.morada} onChange={(e) => set("morada", e.target.value)} />
@@ -137,18 +161,37 @@ function Definicoes() {
           <Section titulo="Valores e pagamentos">
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField id="ve" label="Valor por entrega (€)">
-                <Input id="ve" type="number" step="0.05" value={f.valor_entrega} onChange={(e) => set("valor_entrega", e.target.value)} />
+                <Input
+                  id="ve"
+                  type="number"
+                  step="0.05"
+                  value={f.valor_entrega}
+                  onChange={(e) => set("valor_entrega", e.target.value)}
+                />
               </FormField>
               <FormField id="vr" label="Valor por recolha (€)">
-                <Input id="vr" type="number" step="0.05" value={f.valor_recolha} onChange={(e) => set("valor_recolha", e.target.value)} />
+                <Input
+                  id="vr"
+                  type="number"
+                  step="0.05"
+                  value={f.valor_recolha}
+                  onChange={(e) => set("valor_recolha", e.target.value)}
+                />
               </FormField>
             </div>
             <FormField label="Periodicidade de pagamento">
-              <Select value={f.periodicidade_pagamento} onValueChange={(v) => set("periodicidade_pagamento", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Select
+                value={f.periodicidade_pagamento}
+                onValueChange={(v) => set("periodicidade_pagamento", v)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {Object.entries(PERIODICIDADES).map(([k, l]) => (
-                    <SelectItem key={k} value={k}>{l}</SelectItem>
+                    <SelectItem key={k} value={k}>
+                      {l}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -156,21 +199,33 @@ function Definicoes() {
             <label className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2.5">
               <span>
                 <span className="block font-medium">Otimização pelos estafetas</span>
-                <span className="block text-xs text-muted-foreground">Permite ativar, por estafeta, a otimização da própria rota.</span>
+                <span className="block text-xs text-muted-foreground">
+                  Permite ativar, por estafeta, a otimização da própria rota.
+                </span>
               </span>
-              <Switch checked={f.otimizacao_por_estafeta} onCheckedChange={(v) => set("otimizacao_por_estafeta", v)} />
+              <Switch
+                checked={f.otimizacao_por_estafeta}
+                onCheckedChange={(v) => set("otimizacao_por_estafeta", v)}
+              />
             </label>
           </Section>
 
           <Section titulo="Política de custos em rota" className="lg:col-span-2">
-            <p className="text-muted-foreground">Ative os tipos reembolsados pela empresa. Os restantes ficam a cargo do estafeta.</p>
+            <p className="text-muted-foreground">
+              Ative os tipos reembolsados pela empresa. Os restantes ficam a cargo do estafeta.
+            </p>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {Object.entries(EXPENSE_TIPOS).map(([k, l]) => (
-                <label key={k} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2.5">
+                <label
+                  key={k}
+                  className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2.5"
+                >
                   <span className="font-medium">{l}</span>
                   <Switch
                     checked={!!f.custos_reembolsaveis[k]}
-                    onCheckedChange={(v) => set("custos_reembolsaveis", { ...f.custos_reembolsaveis, [k]: v })}
+                    onCheckedChange={(v) =>
+                      set("custos_reembolsaveis", { ...f.custos_reembolsaveis, [k]: v })
+                    }
                   />
                 </label>
               ))}

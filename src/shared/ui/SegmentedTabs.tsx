@@ -1,7 +1,12 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export type OpcaoSegmento = { valor: string; label: ReactNode; icone?: ReactNode; desativado?: boolean | undefined };
+export type OpcaoSegmento = {
+  valor: string;
+  label: ReactNode;
+  icone?: ReactNode;
+  desativado?: boolean | undefined;
+};
 
 /**
  * Separadores em pílula com indicador deslizante (transitions.dev "tabs sliding").
@@ -51,7 +56,16 @@ export function SegmentedTabs({
     >
       <span
         className="t-tabs-pill rounded-[5px] bg-card shadow-elev-1"
-        style={pilula ? { transform: `translateX(${pilula.x}px)`, width: pilula.w, top: 4, height: "calc(100% - 8px)" } : { opacity: 0 }}
+        style={
+          pilula
+            ? {
+                transform: `translateX(${pilula.x}px)`,
+                width: pilula.w,
+                top: 4,
+                height: "calc(100% - 8px)",
+              }
+            : { opacity: 0 }
+        }
         aria-hidden="true"
       />
       {opcoes.map((o) => {

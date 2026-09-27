@@ -10,7 +10,11 @@ type DetetorCtor = new (opts?: { formats?: string[] }) => Detetor;
 
 /** Leitor de códigos de barras/QR com a câmara (API BarcodeDetector quando disponível). */
 export function suportaLeitor() {
-  return typeof window !== "undefined" && "BarcodeDetector" in window && !!navigator.mediaDevices?.getUserMedia;
+  return (
+    typeof window !== "undefined" &&
+    "BarcodeDetector" in window &&
+    !!navigator.mediaDevices?.getUserMedia
+  );
 }
 
 export function LeitorCodigo({
@@ -39,12 +43,16 @@ export function LeitorCodigo({
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+        });
         if (!ativo || !video.current) return;
         video.current.srcObject = stream;
         await video.current.play();
         const Ctor = (window as unknown as { BarcodeDetector: DetetorCtor }).BarcodeDetector;
-        const detetor = new Ctor({ formats: ["code_128", "code_39", "ean_13", "ean_8", "qr_code", "itf", "data_matrix"] });
+        const detetor = new Ctor({
+          formats: ["code_128", "code_39", "ean_13", "ean_8", "qr_code", "itf", "data_matrix"],
+        });
         const ler = async () => {
           if (!ativo || !video.current) return;
           try {
@@ -97,7 +105,11 @@ export function LeitorCodigo({
         <div className="pointer-events-none absolute inset-x-8 top-1/2 h-24 -translate-y-1/2 rounded-md border-2 border-primary/80 shadow-[0_0_0_9999px_oklch(0_0_0/0.35)]" />
       </div>
       {erro ? <p className="mt-3 text-sm text-destructive">{erro}</p> : null}
-      {ultimo ? <p className="mt-3 text-sm">Lido: <span className="numeric-data">{ultimo}</span></p> : null}
+      {ultimo ? (
+        <p className="mt-3 text-sm">
+          Lido: <span className="numeric-data">{ultimo}</span>
+        </p>
+      ) : null}
     </Modal>
   );
 }

@@ -99,7 +99,10 @@ function Veiculos() {
 
   const atualizar = useMutation({
     mutationFn: async (v: { id: string; campos: Record<string, unknown> }) => {
-      const { error } = await supabase.from("vehicles").update(v.campos as never).eq("id", v.id);
+      const { error } = await supabase
+        .from("vehicles")
+        .update(v.campos as never)
+        .eq("id", v.id);
       if (error) throw error;
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["veiculos-lista"] }),
@@ -138,7 +141,11 @@ function Veiculos() {
             titulo="Registar carrinha"
             rodape={
               <>
-                <Button variant="outline" onClick={() => setAberto(false)} disabled={criar.isPending}>
+                <Button
+                  variant="outline"
+                  onClick={() => setAberto(false)}
+                  disabled={criar.isPending}
+                >
                   Cancelar
                 </Button>
                 <Button disabled={!matricula || criar.isPending} onClick={() => criar.mutate()}>

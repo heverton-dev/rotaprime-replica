@@ -57,12 +57,30 @@ export function FotoInput({
       />
       {valor ? (
         <div className="relative overflow-hidden rounded-md border border-border bg-muted">
-          <img src={valor} alt={label} className={cn("w-full object-cover", compacto ? "h-28" : "h-44")} />
+          <img
+            src={valor}
+            alt={label}
+            className={cn("w-full object-cover", compacto ? "h-28" : "h-44")}
+          />
           <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-foreground/60 to-transparent p-2">
-            <Button type="button" size="sm" variant="secondary" className="h-8" onClick={() => input.current?.click()} disabled={aProcessar}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="h-8"
+              onClick={() => input.current?.click()}
+              disabled={aProcessar}
+            >
               <Camera /> Repetir
             </Button>
-            <Button type="button" size="sm" variant="destructive" className="h-8" onClick={() => onChange(null)} aria-label="Remover fotografia">
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              className="h-8"
+              onClick={() => onChange(null)}
+              aria-label="Remover fotografia"
+            >
               <Trash2 />
             </Button>
           </div>
@@ -77,8 +95,16 @@ export function FotoInput({
             compacto ? "h-20" : "h-32 touch-target",
           )}
         >
-          {aProcessar ? <Loader2 className="size-5 animate-spin" /> : capturar ? <Camera className="size-5" /> : <ImagePlus className="size-5" />}
-          <span className="font-medium">{aProcessar ? "A preparar…" : capturar ? "Tirar fotografia" : "Escolher imagem"}</span>
+          {aProcessar ? (
+            <Loader2 className="size-5 animate-spin" />
+          ) : capturar ? (
+            <Camera className="size-5" />
+          ) : (
+            <ImagePlus className="size-5" />
+          )}
+          <span className="font-medium">
+            {aProcessar ? "A preparar…" : capturar ? "Tirar fotografia" : "Escolher imagem"}
+          </span>
           <span className="text-xs">{label}</span>
         </button>
       )}

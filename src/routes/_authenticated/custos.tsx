@@ -108,11 +108,7 @@ function Custos() {
       titulo="Custos operacionais"
       descricao="Combustível, portagens e estacionamento registados em euros."
       acoes={
-        <Button
-          size="sm"
-          disabled={!valor || criar.isPending}
-          onClick={() => criar.mutate()}
-        >
+        <Button size="sm" disabled={!valor || criar.isPending} onClick={() => criar.mutate()}>
           <Plus className="mr-1.5 size-4" /> Registar custo
         </Button>
       }

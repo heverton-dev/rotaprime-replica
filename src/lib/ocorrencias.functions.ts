@@ -57,9 +57,12 @@ async function classificar(descricao: string, apiKey: string) {
   });
   if (!res.ok || !res.body) {
     const txt = await res.text().catch(() => "");
-    if (res.status === 402) throw new Error("Sem créditos de IA disponíveis no espaço de trabalho.");
-    if (res.status === 429) throw new Error("Demasiados pedidos. Tente novamente dentro de instantes.");
-    if (res.status === 403) throw new Error("Acesso ao modelo de IA negado para este espaço de trabalho.");
+    if (res.status === 402)
+      throw new Error("Sem créditos de IA disponíveis no espaço de trabalho.");
+    if (res.status === 429)
+      throw new Error("Demasiados pedidos. Tente novamente dentro de instantes.");
+    if (res.status === 403)
+      throw new Error("Acesso ao modelo de IA negado para este espaço de trabalho.");
     console.error("AI gateway", res.status, txt);
     throw new Error("Não foi possível classificar a ocorrência.");
   }

@@ -38,7 +38,10 @@ const CHAVE_RECOLHIDO = "pr.menu-recolhido";
 
 /** Pesquisa sem acentos e sem distinção de maiúsculas (substring, não difusa). */
 function normalizar(t: string) {
-  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 }
 function filtroPaleta(valor: string, pesquisa: string) {
   return normalizar(valor).includes(normalizar(pesquisa.trim())) ? 1 : 0;
@@ -55,11 +58,25 @@ function useContadores(ativo: boolean) {
     refetchInterval: 60_000,
     queryFn: async (): Promise<Contadores> => {
       const [a, c, o] = await Promise.all([
-        supabase.from("courier_alerts").select("id", { count: "exact", head: true }).eq("estado", "aberto"),
-        supabase.from("expenses").select("id", { count: "exact", head: true }).eq("estado", "pendente").eq("reembolsavel", true),
-        supabase.from("incidents").select("id", { count: "exact", head: true }).eq("estado", "aberta"),
+        supabase
+          .from("courier_alerts")
+          .select("id", { count: "exact", head: true })
+          .eq("estado", "aberto"),
+        supabase
+          .from("expenses")
+          .select("id", { count: "exact", head: true })
+          .eq("estado", "pendente")
+          .eq("reembolsavel", true),
+        supabase
+          .from("incidents")
+          .select("id", { count: "exact", head: true })
+          .eq("estado", "aberta"),
       ]);
-      return { alertas: a.count ?? 0, custosPendentes: c.count ?? 0, ocorrenciasAbertas: o.count ?? 0 };
+      return {
+        alertas: a.count ?? 0,
+        custosPendentes: c.count ?? 0,
+        ocorrenciasAbertas: o.count ?? 0,
+      };
     },
   });
 
@@ -120,7 +137,11 @@ export function AdminShell({
     enabled: !!user,
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const { data } = await supabase.from("profiles").select("avatar_url").eq("id", user!.id).maybeSingle();
+      const { data } = await supabase
+        .from("profiles")
+        .select("avatar_url")
+        .eq("id", user!.id)
+        .maybeSingle();
       return data?.avatar_url ?? null;
     },
   });
@@ -213,8 +234,17 @@ export function AdminShell({
     <TooltipProvider delayDuration={200}>
       <div className="flex h-full flex-col">
         {/* Marca + recolher */}
-        <div className={cn("flex items-center gap-2.5 px-3 pt-4 pb-3", recolhido ? "md:justify-center md:px-2" : "")}>
-          <Link to="/dashboard" className="flex min-w-0 items-center gap-2.5" aria-label="Prime Router — Painel">
+        <div
+          className={cn(
+            "flex items-center gap-2.5 px-3 pt-4 pb-3",
+            recolhido ? "md:justify-center md:px-2" : "",
+          )}
+        >
+          <Link
+            to="/dashboard"
+            className="flex min-w-0 items-center gap-2.5"
+            aria-label="Prime Router — Painel"
+          >
             <Logo size="sm" iconOnly={recolhido} variant="inverso" />
           </Link>
           <button
@@ -270,7 +300,9 @@ export function AdminShell({
               >
                 {g.titulo}
               </p>
-              {recolhido && gi > 0 ? <div className="mx-auto mb-2 hidden h-px w-6 bg-sidebar-border md:block" /> : null}
+              {recolhido && gi > 0 ? (
+                <div className="mx-auto mb-2 hidden h-px w-6 bg-sidebar-border md:block" />
+              ) : null}
               <ul className="space-y-0.5">
                 {g.itens.map((item) => {
                   const ativo = itemAtivo(item.to, pathname);
@@ -289,7 +321,9 @@ export function AdminShell({
                       )}
                     >
                       <item.icon className="size-[18px] shrink-0" strokeWidth={ativo ? 2.25 : 2} />
-                      <span className={cn("flex-1 truncate", recolhido && "md:hidden")}>{item.label}</span>
+                      <span className={cn("flex-1 truncate", recolhido && "md:hidden")}>
+                        {item.label}
+                      </span>
                       {n > 0 ? (
                         <span
                           className={cn(
@@ -299,7 +333,8 @@ export function AdminShell({
                               : ativo
                                 ? "bg-sidebar-primary-foreground/20 text-sidebar-primary-foreground"
                                 : "bg-sidebar-accent text-sidebar-foreground",
-                            recolhido && "md:absolute md:top-1 md:right-1 md:min-w-4 md:px-1 md:text-[10px] md:leading-4",
+                            recolhido &&
+                              "md:absolute md:top-1 md:right-1 md:min-w-4 md:px-1 md:text-[10px] md:leading-4",
                           )}
                           aria-label={`${n} pendente(s)`}
                         >
@@ -352,16 +387,23 @@ export function AdminShell({
                   <button
                     type="button"
                     onClick={tema.alternar}
-                    aria-label={tema.efetivo === "escuro" ? "Mudar para modo claro" : "Mudar para modo escuro"}
+                    aria-label={
+                      tema.efetivo === "escuro" ? "Mudar para modo claro" : "Mudar para modo escuro"
+                    }
                     className="flex size-9 items-center justify-center rounded-md text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
                   >
-                    <span className="t-icon-swap" data-state={tema.efetivo === "escuro" ? "b" : "a"}>
+                    <span
+                      className="t-icon-swap"
+                      data-state={tema.efetivo === "escuro" ? "b" : "a"}
+                    >
                       <Moon className="t-icon size-[18px]" data-icon="a" />
                       <Sun className="t-icon size-[18px]" data-icon="b" />
                     </span>
                   </button>
                 </TooltipTrigger>
-                <TooltipContent side="right">{tema.efetivo === "escuro" ? "Modo claro" : "Modo escuro"}</TooltipContent>
+                <TooltipContent side="right">
+                  {tema.efetivo === "escuro" ? "Modo claro" : "Modo escuro"}
+                </TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -412,7 +454,10 @@ export function AdminShell({
 
       {/* Gaveta (telemóvel) */}
       <div
-        className={cn("fixed inset-0 z-40 md:hidden", abertoMobile ? "pointer-events-auto" : "pointer-events-none")}
+        className={cn(
+          "fixed inset-0 z-40 md:hidden",
+          abertoMobile ? "pointer-events-auto" : "pointer-events-none",
+        )}
         aria-hidden={!abertoMobile}
       >
         <button
@@ -465,55 +510,62 @@ export function AdminShell({
       <Dialog open={paleta} onOpenChange={setPaleta}>
         <DialogContent className="top-[12%] translate-y-0 overflow-hidden p-0 sm:max-w-xl">
           <DialogTitle className="sr-only">Pesquisa rápida</DialogTitle>
-          <Command filter={filtroPaleta} className="[&_[cmdk-group-heading]]:eyebrow [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group]]:px-2 [&_[cmdk-item]]:h-10 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]_svg]:size-4">
-        <CommandInput placeholder="Ir para uma página ou executar uma ação…" />
-        <CommandList className="max-h-[60vh] pb-2">
-          <CommandEmpty>Sem resultados.</CommandEmpty>
-          {grupos.map((g) => (
-            <CommandGroup key={g.id} heading={g.titulo}>
-              {g.itens.map((item) => (
+          <Command
+            filter={filtroPaleta}
+            className="[&_[cmdk-group-heading]]:eyebrow [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group]]:px-2 [&_[cmdk-item]]:h-10 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]_svg]:size-4"
+          >
+            <CommandInput placeholder="Ir para uma página ou executar uma ação…" />
+            <CommandList className="max-h-[60vh] pb-2">
+              <CommandEmpty>Sem resultados.</CommandEmpty>
+              {grupos.map((g) => (
+                <CommandGroup key={g.id} heading={g.titulo}>
+                  {g.itens.map((item) => (
+                    <CommandItem
+                      key={item.to}
+                      value={`${item.label} ${item.descricao}`}
+                      onSelect={() => {
+                        setPaleta(false);
+                        void navigate({ to: item.to });
+                      }}
+                    >
+                      <item.icon className="text-muted-foreground" />
+                      <span className="flex-1">
+                        {item.label}
+                        <span className="ml-2 text-xs text-muted-foreground">{item.descricao}</span>
+                      </span>
+                      {item.tecla ? <CommandShortcut>g {item.tecla}</CommandShortcut> : null}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))}
+              <CommandSeparator />
+              <CommandGroup heading="Ações">
                 <CommandItem
-                  key={item.to}
-                  value={`${item.label} ${item.descricao}`}
+                  value="tema modo escuro claro"
                   onSelect={() => {
                     setPaleta(false);
-                    void navigate({ to: item.to });
+                    tema.alternar();
                   }}
                 >
-                  <item.icon className="text-muted-foreground" />
-                  <span className="flex-1">
-                    {item.label}
-                    <span className="ml-2 text-xs text-muted-foreground">{item.descricao}</span>
-                  </span>
-                  {item.tecla ? <CommandShortcut>g {item.tecla}</CommandShortcut> : null}
+                  {tema.efetivo === "escuro" ? (
+                    <Sun className="text-muted-foreground" />
+                  ) : (
+                    <Moon className="text-muted-foreground" />
+                  )}
+                  {tema.efetivo === "escuro" ? "Mudar para modo claro" : "Mudar para modo escuro"}
                 </CommandItem>
-              ))}
-            </CommandGroup>
-          ))}
-          <CommandSeparator />
-          <CommandGroup heading="Ações">
-            <CommandItem
-              value="tema modo escuro claro"
-              onSelect={() => {
-                setPaleta(false);
-                tema.alternar();
-              }}
-            >
-              {tema.efetivo === "escuro" ? <Sun className="text-muted-foreground" /> : <Moon className="text-muted-foreground" />}
-              {tema.efetivo === "escuro" ? "Mudar para modo claro" : "Mudar para modo escuro"}
-            </CommandItem>
-            <CommandItem
-              value="terminar sessão sair"
-              onSelect={() => {
-                setPaleta(false);
-                void sair();
-              }}
-            >
-              <LogOut className="text-muted-foreground" />
-              Terminar sessão
-            </CommandItem>
-          </CommandGroup>
-        </CommandList>
+                <CommandItem
+                  value="terminar sessão sair"
+                  onSelect={() => {
+                    setPaleta(false);
+                    void sair();
+                  }}
+                >
+                  <LogOut className="text-muted-foreground" />
+                  Terminar sessão
+                </CommandItem>
+              </CommandGroup>
+            </CommandList>
           </Command>
         </DialogContent>
       </Dialog>

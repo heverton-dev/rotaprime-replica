@@ -9,8 +9,14 @@ import type { jsPDF } from "jspdf";
 const ID_IFRAME = "exportacao-pdf";
 let urlAnterior: string | null = null;
 
-export async function criarPdf(): Promise<{ doc: jsPDF; autoTable: typeof import("jspdf-autotable").default }> {
-  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
+export async function criarPdf(): Promise<{
+  doc: jsPDF;
+  autoTable: typeof import("jspdf-autotable").default;
+}> {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
+  ]);
   return { doc: new jsPDF(), autoTable };
 }
 
@@ -25,7 +31,8 @@ export function abrirPdf(doc: jsPDF, titulo: string) {
   iframe.id = ID_IFRAME;
   iframe.title = titulo;
   iframe.setAttribute("aria-hidden", "true");
-  iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  iframe.style.cssText =
+    "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
   iframe.onload = () => {
     // O visualizador de PDF do navegador precisa de um instante após o load.
     setTimeout(() => {

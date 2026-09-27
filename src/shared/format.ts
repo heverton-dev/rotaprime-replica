@@ -8,7 +8,11 @@ export function dataHora(iso?: string | null) {
 
 export function horaSegundos(iso?: string | null) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return new Date(iso).toLocaleTimeString("pt-PT", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }
 
 export function quilometros(km: number) {

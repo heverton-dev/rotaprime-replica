@@ -40,7 +40,6 @@ export function Logo({ className, iconOnly = false, size = "md", variant = "padr
           xmlns="http://www.w3.org/2000/svg"
           className="w-full h-full"
         >
-
           {/* Fundo vermelho CTT */}
           <rect width="64" height="64" rx="16" fill="#D41A1D" />
 
@@ -87,7 +86,9 @@ export function Logo({ className, iconOnly = false, size = "md", variant = "padr
             )}
           >
             PRIME
-            <span className={inverso ? "text-sidebar-primary-text" : "text-primary-text"}>ROUTER</span>
+            <span className={inverso ? "text-sidebar-primary-text" : "text-primary-text"}>
+              ROUTER
+            </span>
           </span>
           <span
             className={cn(

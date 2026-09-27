@@ -12,3 +12,5 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+# Added by code-review-graph
+.code-review-graph/

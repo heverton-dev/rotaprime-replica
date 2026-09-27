@@ -2,15 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { KpiStrip, StatusBadge, abrirPdf, criarPdf } from "@/shared";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { Button } from "@/components/ui/button";

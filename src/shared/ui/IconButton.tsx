@@ -18,7 +18,16 @@ const tamanhos = { sm: "size-8", md: "size-10", lg: "size-12 touch-target" } as 
 
 /** Botão só com ícone, acessível e com dica; usado em cabeçalhos e barras de ação. */
 export const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButton(
-  { label, children, notificacao, dica = true, tamanho = "md", className, variant = "ghost", ...rest },
+  {
+    label,
+    children,
+    notificacao,
+    dica = true,
+    tamanho = "md",
+    className,
+    variant = "ghost",
+    ...rest
+  },
   ref,
 ) {
   const temNotificacao = typeof notificacao === "number" ? notificacao > 0 : Boolean(notificacao);
@@ -36,7 +45,11 @@ export const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButt
       {notificacao !== undefined ? (
         <span className="t-badge" data-open={temNotificacao ? "true" : "false"} aria-hidden="true">
           <span className="t-badge-dot min-w-4 rounded-full bg-primary px-1 text-[10px] leading-4 font-bold text-primary-foreground ring-2 ring-background">
-            {typeof notificacao === "number" && notificacao > 0 ? (notificacao > 99 ? "99+" : notificacao) : ""}
+            {typeof notificacao === "number" && notificacao > 0
+              ? notificacao > 99
+                ? "99+"
+                : notificacao
+              : ""}
           </span>
         </span>
       ) : null}

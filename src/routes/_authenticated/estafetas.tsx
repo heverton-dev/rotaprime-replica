@@ -42,7 +42,9 @@ function Estafetas() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, nome, telefone, carta_conducao, base, ativo, avatar_url")
+        .select(
+          "id, nome, telefone, carta_conducao, base, ativo, avatar_url, pode_otimizar, pode_inserir_em_rota_iniciada, iban, periodicidade_pagamento, valor_entrega, valor_recolha",
+        )
         .order("nome");
       if (error) throw error;
       return data;
@@ -75,7 +77,10 @@ function Estafetas() {
 
   const guardar = useMutation({
     mutationFn: async (v: { id: string; campos: Record<string, unknown> }) => {
-      const { error } = await supabase.from("profiles").update(v.campos as never).eq("id", v.id);
+      const { error } = await supabase
+        .from("profiles")
+        .update(v.campos as never)
+        .eq("id", v.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -90,11 +95,7 @@ function Estafetas() {
       titulo="Estafetas"
       descricao="Cadastro, base operacional, níveis de acesso e ponto do dia."
       acoes={
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void perfis.refetch()}
-        >
+        <Button variant="outline" size="sm" onClick={() => void perfis.refetch()}>
           <RefreshCw className="mr-1.5 size-4" /> Atualizar lista
         </Button>
       }
@@ -141,6 +142,58 @@ function Estafetas() {
                   valor={p.base ?? ""}
                   onGuardar={(v) => guardar.mutate({ id: p.id, campos: { base: v } })}
                 />
+                <InlineEditField
+                  label="IBAN"
+                  valor={p.iban ?? ""}
+                  onGuardar={(v) => guardar.mutate({ id: p.id, campos: { iban: v } })}
+                />
+                <InlineEditField
+                  label="Periodicidade (Pagamento)"
+                  valor={p.periodicidade_pagamento ?? ""}
+                  onGuardar={(v) =>
+                    guardar.mutate({ id: p.id, campos: { periodicidade_pagamento: v } })
+                  }
+                />
+                <InlineEditField
+                  label="Taxa Entrega (€)"
+                  valor={p.valor_entrega?.toString() ?? ""}
+                  onGuardar={(v) =>
+                    guardar.mutate({
+                      id: p.id,
+                      campos: { valor_entrega: Number(v.replace(",", ".")) || null },
+                    })
+                  }
+                />
+                <InlineEditField
+                  label="Taxa Recolha (€)"
+                  valor={p.valor_recolha?.toString() ?? ""}
+                  onGuardar={(v) =>
+                    guardar.mutate({
+                      id: p.id,
+                      campos: { valor_recolha: Number(v.replace(",", ".")) || null },
+                    })
+                  }
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor={`pode-otim-${p.id}`}>Pode otimizar rota na app</Label>
+                  <Switch
+                    id={`pode-otim-${p.id}`}
+                    checked={p.pode_otimizar ?? false}
+                    onCheckedChange={(v) =>
+                      guardar.mutate({ id: p.id, campos: { pode_otimizar: v } })
+                    }
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor={`pode-inserir-${p.id}`}>Aceita coletas em rota iniciada</Label>
+                  <Switch
+                    id={`pode-inserir-${p.id}`}
+                    checked={p.pode_inserir_em_rota_iniciada ?? false}
+                    onCheckedChange={(v) =>
+                      guardar.mutate({ id: p.id, campos: { pode_inserir_em_rota_iniciada: v } })
+                    }
+                  />
+                </div>
                 <div className="flex items-center justify-between gap-3">
                   <Label htmlFor={`ativo-${p.id}`}>Cadastro ativo</Label>
                   <Switch
@@ -171,10 +224,25 @@ function Estafetas() {
   );
 }
 
-function FotografiaPerfil({ id, nome, foto, onGuardar }: { id: string; nome: string; foto: string | null; onGuardar: (foto: string) => void }) {
+function FotografiaPerfil({
+  id,
+  nome,
+  foto,
+  onGuardar,
+}: {
+  id: string;
+  nome: string;
+  foto: string | null;
+  onGuardar: (foto: string) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [aProcessar, setAProcessar] = useState(false);
-  const iniciais = nome.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
+  const iniciais = nome
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((parte) => parte[0])
+    .join("")
+    .toUpperCase();
 
   const escolher = async (ficheiro?: File) => {
     if (!ficheiro) return;
@@ -200,8 +268,23 @@ function FotografiaPerfil({ id, nome, foto, onGuardar }: { id: string; nome: str
         <p className="text-sm font-medium">Fotografia de perfil</p>
         <p className="text-xs text-muted-foreground">Usada na identificação do mapa ao vivo.</p>
       </div>
-      <input ref={input} id={`foto-${id}`} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void escolher(e.target.files?.[0])} />
-      <Button type="button" size="icon" variant="outline" disabled={aProcessar} onClick={() => input.current?.click()} title="Alterar fotografia" aria-label={`Alterar fotografia de ${nome}`}>
+      <input
+        ref={input}
+        id={`foto-${id}`}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        onChange={(e) => void escolher(e.target.files?.[0])}
+      />
+      <Button
+        type="button"
+        size="icon"
+        variant="outline"
+        disabled={aProcessar}
+        onClick={() => input.current?.click()}
+        title="Alterar fotografia"
+        aria-label={`Alterar fotografia de ${nome}`}
+      >
         {aProcessar ? <Loader2 className="animate-spin" /> : <Camera />}
       </Button>
     </div>

@@ -1,0 +1,16 @@
+ROLE: Builder. Ecosystem AIDD. Ticket 3. Target tool: rotaprime-replica.
+DIMENSION: D8
+DELIVER: src/pages/RotasCriacao.tsx
+
+STEPS:
+- Refactor route creation UI into 4 tabs: Single Form, CSV Import, Batch Text/Zipcode, and OCR/Scan.
+- Add deterministic parser for CSV with column mapping and schema validation.
+- Assert route batch creation is verified.
+
+RULES:
+1. Write failing test first. Run. Assert exit 1.
+2. Implement. Zero stubs. Real pytest tests. Run. Assert exit 0.
+3. Work inside ephemeral Git Worktree only.
+4. Capture real exit code: redirect to file, read $? same line. Never trust pipes.
+5. NEVER edit docs/auditoria/CONFIG-EXECUCAO-USUARIO.json.
+6. Deliver exactly: src/pages/RotasCriacao.tsx

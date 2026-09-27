@@ -16,7 +16,10 @@ export const Route = createFileRoute("/auth")({
       { title: "Entrar — Prime Router" },
       { name: "description", content: "Acesso ao painel de gestão e à aplicação do estafeta." },
       { property: "og:title", content: "Entrar — Prime Router" },
-      { property: "og:description", content: "Acesso ao painel de gestão e à aplicação do estafeta." },
+      {
+        property: "og:description",
+        content: "Acesso ao painel de gestão e à aplicação do estafeta.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -94,11 +97,7 @@ function AuthPage() {
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors p-1 rounded-sm"
                     aria-label={showPassword ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
@@ -116,5 +115,3 @@ function AuthPage() {
     </div>
   );
 }
-
-

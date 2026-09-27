@@ -1,6 +1,14 @@
 import "leaflet/dist/leaflet.css";
 import { divIcon } from "leaflet";
-import { MapContainer, TileLayer, CircleMarker, Marker, Popup, Polyline, Tooltip } from "react-leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  CircleMarker,
+  Marker,
+  Popup,
+  Polyline,
+  Tooltip,
+} from "react-leaflet";
 import { MAP_COLORS, resolverCor } from "@/shared/tones";
 import { useVersaoTema } from "@/shared/hooks/useVersaoTema";
 
@@ -20,7 +28,9 @@ export type MapPonto = {
 
 function iconeEstafeta(ponto: MapPonto) {
   const elemento = document.createElement("div");
-  elemento.className = ponto.alerta ? "courier-map-marker courier-map-marker--alerta" : "courier-map-marker";
+  elemento.className = ponto.alerta
+    ? "courier-map-marker courier-map-marker--alerta"
+    : "courier-map-marker";
 
   if (ponto.fotoUrl) {
     const imagem = document.createElement("img");
@@ -91,7 +101,12 @@ export function FleetMap({
             >
               <Tooltip direction="top">
                 <strong>{p.titulo}</strong>
-                {p.subtitulo ? <><br />{p.subtitulo}</> : null}
+                {p.subtitulo ? (
+                  <>
+                    <br />
+                    {p.subtitulo}
+                  </>
+                ) : null}
               </Tooltip>
             </Marker>
           ) : (
@@ -99,11 +114,21 @@ export function FleetMap({
               key={p.id}
               center={[p.lat, p.lng]}
               radius={9}
-              pathOptions={{ color: resolverCor(p.cor), fillColor: resolverCor(p.cor), fillOpacity: 0.85, weight: 2 }}
+              pathOptions={{
+                color: resolverCor(p.cor),
+                fillColor: resolverCor(p.cor),
+                fillOpacity: 0.85,
+                weight: 2,
+              }}
             >
               <Popup>
                 <strong>{p.titulo}</strong>
-                {p.subtitulo ? <><br />{p.subtitulo}</> : null}
+                {p.subtitulo ? (
+                  <>
+                    <br />
+                    {p.subtitulo}
+                  </>
+                ) : null}
               </Popup>
             </CircleMarker>
           ),

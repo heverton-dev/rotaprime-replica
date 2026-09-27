@@ -1,8 +1,18 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { TAMANHOS_PAGINA, type Paginacao as EstadoPaginacao, type TamanhoPagina } from "../hooks/usePaginacao";
+import {
+  TAMANHOS_PAGINA,
+  type Paginacao as EstadoPaginacao,
+  type TamanhoPagina,
+} from "../hooks/usePaginacao";
 
 /** Barra de paginação padrão: intervalo visível, itens por página (10/25/50) e navegação. */
 export function Paginacao({ estado, className }: { estado: EstadoPaginacao; className?: string }) {
@@ -16,7 +26,10 @@ export function Paginacao({ estado, className }: { estado: EstadoPaginacao; clas
     >
       <div className="flex items-center gap-2">
         <span>Por página</span>
-        <Select value={String(tamanho)} onValueChange={(v) => estado.definirTamanho(Number(v) as TamanhoPagina)}>
+        <Select
+          value={String(tamanho)}
+          onValueChange={(v) => estado.definirTamanho(Number(v) as TamanhoPagina)}
+        >
           <SelectTrigger className="h-8 w-[72px] text-xs" aria-label="Itens por página">
             <SelectValue />
           </SelectTrigger>

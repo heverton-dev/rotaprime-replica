@@ -16,7 +16,10 @@ export const Route = createFileRoute("/_authenticated/mapa")({
   head: () => ({
     meta: [
       { title: "Mapa ao vivo — Prime Router" },
-      { name: "description", content: "Localização em tempo real dos estafetas e estado das entregas do dia." },
+      {
+        name: "description",
+        content: "Localização em tempo real dos estafetas e estado das entregas do dia.",
+      },
       { property: "og:title", content: "Mapa ao vivo — Prime Router" },
       { property: "og:description", content: "Acompanhe estafetas e entregas em tempo real." },
       { property: "og:type", content: "website" },
@@ -43,8 +46,14 @@ function MapaAoVivo() {
       const [rotas, locs, perfis, alertas] = await Promise.all([
         supabase.from("delivery_routes").select("id, nome, estafeta_id, estado").eq("data", hoje),
         supabase.from("courier_locations").select("*"),
-        supabase.from("profiles").select("id, nome, telefone, carta_conducao, base, ativo, avatar_url"),
-        supabase.from("courier_alerts").select("*").eq("estado", "aberto").order("created_at", { ascending: false }),
+        supabase
+          .from("profiles")
+          .select("id, nome, telefone, carta_conducao, base, ativo, avatar_url"),
+        supabase
+          .from("courier_alerts")
+          .select("*")
+          .eq("estado", "aberto")
+          .order("created_at", { ascending: false }),
       ]);
       if (rotas.error) throw rotas.error;
       const ids = (rotas.data ?? []).map((r) => r.id);
@@ -68,21 +77,33 @@ function MapaAoVivo() {
   useEffect(() => {
     const canal = supabase
       .channel("mapa-vivo")
-      .on("postgres_changes", { event: "*", schema: "public", table: "courier_locations" }, () =>
-        void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "courier_locations" },
+        () => void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
       )
-      .on("postgres_changes", { event: "*", schema: "public", table: "stops" }, () =>
-        void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "stops" },
+        () => void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
       )
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "courier_alerts" }, (payload) => {
-        setAlertaAviso((payload.new as { id: string }).id);
-        void qc.invalidateQueries({ queryKey: ["mapa-vivo"] });
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "courier_alerts" }, () =>
-        void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "courier_alerts" },
+        (payload) => {
+          setAlertaAviso((payload.new as { id: string }).id);
+          void qc.invalidateQueries({ queryKey: ["mapa-vivo"] });
+        },
       )
-      .on("postgres_changes", { event: "*", schema: "public", table: "delivery_routes" }, () =>
-        void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "courier_alerts" },
+        () => void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "delivery_routes" },
+        () => void qc.invalidateQueries({ queryKey: ["mapa-vivo"] }),
       )
       .subscribe();
     return () => {
@@ -92,7 +113,13 @@ function MapaAoVivo() {
 
   const d = dados.data;
   const nomeDe = (id: string | null) => d?.perfis.find((p) => p.id === id)?.nome || "Estafeta";
-  const iniciaisDe = (nome: string) => nome.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
+  const iniciaisDe = (nome: string) =>
+    nome
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((parte) => parte[0])
+      .join("")
+      .toUpperCase();
 
   const emAlerta = new Set((d?.alertas ?? []).map((a) => a.user_id));
   const alertaAtual = (d?.alertas ?? []).find((a) => a.id === alertaAviso);
@@ -103,7 +130,11 @@ function MapaAoVivo() {
     const { data: u } = await supabase.auth.getUser();
     await supabase
       .from("courier_alerts")
-      .update({ estado: "resolvido", resolvido_em: new Date().toISOString(), resolvido_por: u.user?.id ?? null })
+      .update({
+        estado: "resolvido",
+        resolvido_em: new Date().toISOString(),
+        resolvido_por: u.user?.id ?? null,
+      })
       .eq("id", id);
     setAResolver(false);
     setAlertaAviso(null);
@@ -112,7 +143,13 @@ function MapaAoVivo() {
   const locsComAlerta = [...(d?.locs ?? [])];
   for (const a of d?.alertas ?? []) {
     if (!locsComAlerta.some((l) => l.user_id === a.user_id) && a.lat != null && a.lng != null) {
-      locsComAlerta.push({ user_id: a.user_id, lat: a.lat, lng: a.lng, precisao: null, updated_at: a.created_at });
+      locsComAlerta.push({
+        user_id: a.user_id,
+        lat: a.lat,
+        lng: a.lng,
+        precisao: null,
+        updated_at: a.created_at,
+      });
     }
   }
 
@@ -148,8 +185,12 @@ function MapaAoVivo() {
   const paradasSelecionadas = (d?.stops ?? [])
     .filter((s) => s.route_id === rotaSelecionada?.id)
     .sort((a, b) => a.ordem - b.ordem);
-  const concluidas = paradasSelecionadas.filter((s) => s.estado === "concluida" || s.estado === "entregue").length;
-  const progresso = paradasSelecionadas.length ? Math.round((concluidas / paradasSelecionadas.length) * 100) : 0;
+  const concluidas = paradasSelecionadas.filter(
+    (s) => s.estado === "concluida" || s.estado === "entregue",
+  ).length;
+  const progresso = paradasSelecionadas.length
+    ? Math.round((concluidas / paradasSelecionadas.length) * 100)
+    : 0;
 
   return (
     <AdminShell
@@ -175,13 +216,26 @@ function MapaAoVivo() {
       {(d?.alertas?.length ?? 0) > 0 ? (
         <div role="alert" className="mb-4 space-y-2">
           {(d?.alertas ?? []).map((a) => (
-            <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive bg-destructive/10 p-3 text-sm">
+            <div
+              key={a.id}
+              className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive bg-destructive/10 p-3 text-sm"
+            >
               <Siren className="size-5 text-destructive" />
               <span className="flex-1 font-semibold">
-                {nomeDe(a.user_id)} emitiu um alerta às {new Date(a.created_at).toLocaleTimeString("pt-PT")}
+                {nomeDe(a.user_id)} emitiu um alerta às{" "}
+                {new Date(a.created_at).toLocaleTimeString("pt-PT")}
               </span>
-              <Button size="sm" variant="outline" onClick={() => setEstafetaSelecionado(a.user_id)}>Ver estafeta</Button>
-              <Button size="sm" variant="destructive" disabled={aResolver} onClick={() => void resolverAlerta(a.id)}>Marcar como resolvido</Button>
+              <Button size="sm" variant="outline" onClick={() => setEstafetaSelecionado(a.user_id)}>
+                Ver estafeta
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={aResolver}
+                onClick={() => void resolverAlerta(a.id)}
+              >
+                Marcar como resolvido
+              </Button>
             </div>
           ))}
         </div>
@@ -205,10 +259,20 @@ function MapaAoVivo() {
         rodape={
           alertaAberto ? (
             <>
-              <Button variant="outline" onClick={() => { setEstafetaSelecionado(alertaAberto.user_id); setAlertaAviso(null); }}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEstafetaSelecionado(alertaAberto.user_id);
+                  setAlertaAviso(null);
+                }}
+              >
                 Ver estafeta
               </Button>
-              <Button variant="destructive" disabled={aResolver} onClick={() => void resolverAlerta(alertaAberto.id)}>
+              <Button
+                variant="destructive"
+                disabled={aResolver}
+                onClick={() => void resolverAlerta(alertaAberto.id)}
+              >
                 Marcar como resolvido
               </Button>
             </>
@@ -235,9 +299,13 @@ function MapaAoVivo() {
             ) : null}
             {(d?.rotas ?? []).map((r) => {
               const s = d!.stops.filter((x) => x.route_id === r.id);
-              const feitas = s.filter((x) => x.estado !== "pendente" && x.estado !== "em_curso").length;
+              const feitas = s.filter(
+                (x) => x.estado !== "pendente" && x.estado !== "em_curso",
+              ).length;
               const loc = d!.locs.find((l) => l.user_id === r.estafeta_id);
-              const minutos = loc ? Math.round((Date.now() - new Date(loc.updated_at).getTime()) / 60000) : null;
+              const minutos = loc
+                ? Math.round((Date.now() - new Date(loc.updated_at).getTime()) / 60000)
+                : null;
               const perfil = d!.perfis.find((p) => p.id === r.estafeta_id);
               const nome = nomeDe(r.estafeta_id);
               return (
@@ -257,20 +325,22 @@ function MapaAoVivo() {
                     </Button>
                     <p className="truncate text-xs text-muted-foreground">{r.nome}</p>
                     <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge label={`${feitas}/${s.length} paradas`} tone="info" />
-                    {minutos == null ? (
-                      <StatusBadge label="Sem sinal" tone="muted" />
-                    ) : minutos <= 5 ? (
-                      <StatusBadge label="Ao vivo" tone="success" />
-                    ) : (
-                      <StatusBadge label={`Há ${minutos} min`} tone="warning" />
-                    )}
+                      <StatusBadge label={`${feitas}/${s.length} paradas`} tone="info" />
+                      {minutos == null ? (
+                        <StatusBadge label="Sem sinal" tone="muted" />
+                      ) : minutos <= 5 ? (
+                        <StatusBadge label="Ao vivo" tone="success" />
+                      ) : (
+                        <StatusBadge label={`Há ${minutos} min`} tone="warning" />
+                      )}
                     </div>
                   </div>
                 </div>
               );
             })}
-            <p className="text-xs text-muted-foreground">Fotografia no mapa = estafeta; cores = estado da parada.</p>
+            <p className="text-xs text-muted-foreground">
+              Fotografia no mapa = estafeta; cores = estado da parada.
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -282,7 +352,10 @@ function MapaAoVivo() {
         largura="lg"
         icone={
           <Avatar className="h-12 w-12 border border-border">
-            <AvatarImage src={perfilSelecionado?.avatar_url ?? undefined} alt={perfilSelecionado?.nome ?? "Estafeta"} />
+            <AvatarImage
+              src={perfilSelecionado?.avatar_url ?? undefined}
+              alt={perfilSelecionado?.nome ?? "Estafeta"}
+            />
             <AvatarFallback>{iniciaisDe(perfilSelecionado?.nome || "Estafeta")}</AvatarFallback>
           </Avatar>
         }
@@ -297,53 +370,90 @@ function MapaAoVivo() {
           </span>
         }
       >
-          {rotaSelecionada ? (
-            <div className="space-y-5">
-              <div className="grid gap-x-6 gap-y-3 rounded-md border border-border p-4 text-sm sm:grid-cols-2">
-                <DataField label="Telefone" valor={perfilSelecionado?.telefone || "Não indicado"} />
-                <DataField label="Carta de condução" valor={perfilSelecionado?.carta_conducao || "Não indicada"} />
-                <DataField label="Base operacional" valor={perfilSelecionado?.base || "Não indicada"} />
-                <DataField label="Estado do cadastro" valor={perfilSelecionado?.ativo ? "Ativo" : "Inativo"} />
-              </div>
-              <div className="space-y-3">
-                <p className="flex min-w-0 items-center gap-2 text-sm">
-                  <RouteIcon className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="text-muted-foreground">Rota</span>
-                  <span className="truncate font-semibold">{rotaSelecionada.nome}</span>
-                </p>
-                <KpiStrip
-                  compacto
-                  ariaLabel="Progresso do estafeta"
-                  itens={[
-                    { label: "Paradas concluídas", valor: `${concluidas}/${paradasSelecionadas.length}` },
-                    { label: "Progresso", valor: `${progresso}%` },
-                    {
-                      label: "Último sinal",
-                      valor: localizacaoSelecionada
-                        ? new Date(localizacaoSelecionada.updated_at).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-                        : "Sem sinal",
-                    },
-                  ]}
-                />
-                <Progress value={progresso} aria-label="Progresso da rota" />
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold">Paradas de hoje</h3>
-                {paradasSelecionadas.map((parada) => (
-                  <div key={parada.id} className="flex items-start gap-3 rounded-md border border-border p-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-secondary-foreground numeric-data">{parada.ordem}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{parada.cliente}</p>
-                      <p className="truncate text-xs text-muted-foreground">{parada.morada}</p>
-                    </div>
-                    <StatusBadge label={STOP_ESTADOS[parada.estado as keyof typeof STOP_ESTADOS]?.label ?? parada.estado} tone={parada.estado === "concluida" || parada.estado === "entregue" ? "success" : parada.estado === "insucesso" ? "destructive" : parada.estado === "em_curso" ? "info" : "muted"} />
-                  </div>
-                ))}
-              </div>
+        {rotaSelecionada ? (
+          <div className="space-y-5">
+            <div className="grid gap-x-6 gap-y-3 rounded-md border border-border p-4 text-sm sm:grid-cols-2">
+              <DataField label="Telefone" valor={perfilSelecionado?.telefone || "Não indicado"} />
+              <DataField
+                label="Carta de condução"
+                valor={perfilSelecionado?.carta_conducao || "Não indicada"}
+              />
+              <DataField
+                label="Base operacional"
+                valor={perfilSelecionado?.base || "Não indicada"}
+              />
+              <DataField
+                label="Estado do cadastro"
+                valor={perfilSelecionado?.ativo ? "Ativo" : "Inativo"}
+              />
             </div>
-          ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">Este estafeta não tem rota atribuída para hoje.</p>
-          )}
+            <div className="space-y-3">
+              <p className="flex min-w-0 items-center gap-2 text-sm">
+                <RouteIcon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="text-muted-foreground">Rota</span>
+                <span className="truncate font-semibold">{rotaSelecionada.nome}</span>
+              </p>
+              <KpiStrip
+                compacto
+                ariaLabel="Progresso do estafeta"
+                itens={[
+                  {
+                    label: "Paradas concluídas",
+                    valor: `${concluidas}/${paradasSelecionadas.length}`,
+                  },
+                  { label: "Progresso", valor: `${progresso}%` },
+                  {
+                    label: "Último sinal",
+                    valor: localizacaoSelecionada
+                      ? new Date(localizacaoSelecionada.updated_at).toLocaleTimeString("pt-PT", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          second: "2-digit",
+                        })
+                      : "Sem sinal",
+                  },
+                ]}
+              />
+              <Progress value={progresso} aria-label="Progresso da rota" />
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold">Paradas de hoje</h3>
+              {paradasSelecionadas.map((parada) => (
+                <div
+                  key={parada.id}
+                  className="flex items-start gap-3 rounded-md border border-border p-3"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-secondary-foreground numeric-data">
+                    {parada.ordem}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{parada.cliente}</p>
+                    <p className="truncate text-xs text-muted-foreground">{parada.morada}</p>
+                  </div>
+                  <StatusBadge
+                    label={
+                      STOP_ESTADOS[parada.estado as keyof typeof STOP_ESTADOS]?.label ??
+                      parada.estado
+                    }
+                    tone={
+                      parada.estado === "concluida" || parada.estado === "entregue"
+                        ? "success"
+                        : parada.estado === "insucesso"
+                          ? "destructive"
+                          : parada.estado === "em_curso"
+                            ? "info"
+                            : "muted"
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Este estafeta não tem rota atribuída para hoje.
+          </p>
+        )}
       </Modal>
     </AdminShell>
   );

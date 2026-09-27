@@ -58,7 +58,11 @@ export function DataTable<T>({
   if (linhas.length === 0)
     return (
       <div className="p-4">
-        <EmptyState titulo={vazio?.titulo ?? "Sem registos"} descricao={vazio?.descricao} acao={vazio?.acao} />
+        <EmptyState
+          titulo={vazio?.titulo ?? "Sem registos"}
+          descricao={vazio?.descricao}
+          acao={vazio?.acao}
+        />
       </div>
     );
 
@@ -102,7 +106,8 @@ export function DataTable<T>({
                 tabIndex={onLinha ? 0 : undefined}
                 className={cn(
                   "transition-colors",
-                  onLinha && "cursor-pointer hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none",
+                  onLinha &&
+                    "cursor-pointer hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none",
                 )}
               >
                 {colunas.map((c) => (
@@ -121,7 +126,9 @@ export function DataTable<T>({
               </tr>
             ))}
           </tbody>
-          {rodape ? <tfoot className="border-t border-border bg-muted/40 font-semibold">{rodape}</tfoot> : null}
+          {rodape ? (
+            <tfoot className="border-t border-border bg-muted/40 font-semibold">{rodape}</tfoot>
+          ) : null}
         </table>
       </div>
       {semPaginacao ? null : <Paginacao estado={estado} />}

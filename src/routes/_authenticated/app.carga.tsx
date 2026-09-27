@@ -1,7 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronRight, Loader2, Package, PackageCheck, PackageOpen, Play, Plus, ScanBarcode } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  Loader2,
+  Package,
+  PackageCheck,
+  PackageOpen,
+  Play,
+  Plus,
+  ScanBarcode,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
@@ -9,7 +19,17 @@ import { LeitorCodigo, suportaLeitor } from "@/components/estafeta/LeitorCodigo"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ConfirmDialog, EmptyState, FormField, KpiStrip, Modal, PagedList, SegmentedTabs, StatusBadge, SuccessCheck } from "@/shared";
+import {
+  ConfirmDialog,
+  EmptyState,
+  FormField,
+  KpiStrip,
+  Modal,
+  PagedList,
+  SegmentedTabs,
+  StatusBadge,
+  SuccessCheck,
+} from "@/shared";
 import { ROUTE_ESTADOS, STOP_ESTADOS } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
 import { useMeuPerfil } from "@/lib/useMeuPerfil";
@@ -21,9 +41,16 @@ export const Route = createFileRoute("/_authenticated/app/carga")({
   head: () => ({
     meta: [
       { title: "Carga do dia — Prime Router" },
-      { name: "description", content: "Confira os objetos a carregar na carrinha, leia etiquetas e acrescente paradas autorizadas." },
+      {
+        name: "description",
+        content:
+          "Confira os objetos a carregar na carrinha, leia etiquetas e acrescente paradas autorizadas.",
+      },
       { property: "og:title", content: "Carga do dia — Prime Router" },
-      { property: "og:description", content: "Conferência da carga, leitura de etiquetas e paradas autorizadas." },
+      {
+        property: "og:description",
+        content: "Conferência da carga, leitura de etiquetas e paradas autorizadas.",
+      },
     ],
   }),
   component: CargaDoDia,
@@ -123,7 +150,9 @@ function CargaDoDia() {
   const p = perfil.data?.perfil;
   const estadoRota = rota.data?.estado;
   const podeAcrescentar =
-    !!rota.data && ((estadoRota === "planeada" && !!p?.pode_criar_carga) || (estadoRota === "em_curso" && !!p?.pode_inserir_em_rota_iniciada));
+    !!rota.data &&
+    ((estadoRota === "planeada" && !!p?.pode_criar_carga) ||
+      (estadoRota === "em_curso" && !!p?.pode_inserir_em_rota_iniciada));
   const podeCriarRota = !rota.data && !!p?.pode_criar_carga;
 
   async function criarRota() {
@@ -150,14 +179,23 @@ function CargaDoDia() {
   async function iniciarRota() {
     if (!rota.data) return;
     setAIniciar(true);
-    const r = await guardarRota(rota.data.id, { estado: "em_curso", iniciada_em: new Date().toISOString() });
+    const r = await guardarRota(rota.data.id, {
+      estado: "em_curso",
+      iniciada_em: new Date().toISOString(),
+    });
     setAIniciar(false);
     setIniciarAberto(false);
-    toast[r.sincronizado ? "success" : "info"](r.sincronizado ? "Rota iniciada. Boa viagem!" : "Início guardado no telemóvel; será enviado com rede.");
+    toast[r.sincronizado ? "success" : "info"](
+      r.sincronizado
+        ? "Rota iniciada. Boa viagem!"
+        : "Início guardado no telemóvel; será enviado com rede.",
+    );
     void qc.invalidateQueries({ queryKey: ["minha-rota"] });
   }
 
-  const estadoBadge = estadoRota ? ROUTE_ESTADOS[estadoRota as keyof typeof ROUTE_ESTADOS] : undefined;
+  const estadoBadge = estadoRota
+    ? ROUTE_ESTADOS[estadoRota as keyof typeof ROUTE_ESTADOS]
+    : undefined;
 
   return (
     <MobileShell titulo="Carga do dia">
@@ -201,8 +239,18 @@ function CargaDoDia() {
 
           {lista.length > 0 ? (
             <div className="mt-3">
-              <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={lista.length} aria-valuenow={conferidas} aria-label="Conferência da carga">
-                <div className="h-full rounded-full bg-success transition-[width] duration-300" style={{ width: `${lista.length ? (conferidas / lista.length) * 100 : 0}%` }} />
+              <div
+                className="h-2 overflow-hidden rounded-full bg-muted"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={lista.length}
+                aria-valuenow={conferidas}
+                aria-label="Conferência da carga"
+              >
+                <div
+                  className="h-full rounded-full bg-success transition-[width] duration-300"
+                  style={{ width: `${lista.length ? (conferidas / lista.length) * 100 : 0}%` }}
+                />
               </div>
             </div>
           ) : null}
@@ -225,12 +273,20 @@ function CargaDoDia() {
 
           <div className="mt-3 flex gap-2">
             {podeAcrescentar ? (
-              <Button variant="outline" className="touch-target flex-1" onClick={() => setNovoAberto(true)}>
+              <Button
+                variant="outline"
+                className="touch-target flex-1"
+                onClick={() => setNovoAberto(true)}
+              >
                 <Plus /> Acrescentar parada
               </Button>
             ) : null}
             {estadoRota === "planeada" ? (
-              <Button className="touch-target flex-1" onClick={() => setIniciarAberto(true)} disabled={lista.length === 0}>
+              <Button
+                className="touch-target flex-1"
+                onClick={() => setIniciarAberto(true)}
+                disabled={lista.length === 0}
+              >
                 <Play /> Iniciar rota
               </Button>
             ) : estadoRota === "em_curso" ? (
@@ -249,7 +305,10 @@ function CargaDoDia() {
               aCarregar={paradas.isLoading}
               tamanhoInicial={25}
               vazio={{
-                titulo: filtro === "por_conferir" && lista.length ? "Tudo conferido" : "Sem paradas nesta rota",
+                titulo:
+                  filtro === "por_conferir" && lista.length
+                    ? "Tudo conferido"
+                    : "Sem paradas nesta rota",
                 descricao:
                   filtro === "por_conferir" && lista.length
                     ? "A carga está completa. Pode iniciar a rota."
@@ -269,27 +328,48 @@ function CargaDoDia() {
                       aria-label={ok ? `Desmarcar parada ${s.ordem}` : `Conferir parada ${s.ordem}`}
                       className={cn(
                         "touch-target flex size-11 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        ok ? "border-success bg-success text-success-foreground" : "border-input bg-background hover:border-success",
+                        ok
+                          ? "border-success bg-success text-success-foreground"
+                          : "border-input bg-background hover:border-success",
                       )}
                     >
-                      {ok ? <Check className="size-5" strokeWidth={3} /> : <span className="numeric-data text-sm">{s.ordem}</span>}
+                      {ok ? (
+                        <Check className="size-5" strokeWidth={3} />
+                      ) : (
+                        <span className="numeric-data text-sm">{s.ordem}</span>
+                      )}
                     </button>
                     <Link to="/app/parada/$id" params={{ id: s.id }} className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <span className={cn("truncate text-sm font-semibold", ok && "text-muted-foreground line-through decoration-success/60")}>{s.cliente}</span>
-                        <span className="eyebrow shrink-0 text-muted-foreground">{s.tipo === "recolha" ? "Recolha" : "Entrega"}</span>
+                        <span
+                          className={cn(
+                            "truncate text-sm font-semibold",
+                            ok && "text-muted-foreground line-through decoration-success/60",
+                          )}
+                        >
+                          {s.cliente}
+                        </span>
+                        <span className="eyebrow shrink-0 text-muted-foreground">
+                          {s.tipo === "recolha" ? "Recolha" : "Entrega"}
+                        </span>
                       </span>
                       <span className="block truncate text-xs text-muted-foreground">
                         {s.morada}
                         {s.codigo_postal ? ` · ${s.codigo_postal}` : ""}
                       </span>
-                      {s.codigo_barras ? <span className="block truncate font-mono text-[11px] text-muted-foreground">{s.codigo_barras}</span> : null}
+                      {s.codigo_barras ? (
+                        <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                          {s.codigo_barras}
+                        </span>
+                      ) : null}
                     </Link>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <span className="inline-flex items-center gap-1 text-xs numeric-data">
                         <Package className="size-3.5 text-muted-foreground" /> {s.objetos}
                       </span>
-                      {s.estado !== "pendente" ? <StatusBadge label={e?.label ?? s.estado} tone={e?.tone ?? "muted"} /> : null}
+                      {s.estado !== "pendente" ? (
+                        <StatusBadge label={e?.label ?? s.estado} tone={e?.tone ?? "muted"} />
+                      ) : null}
                     </span>
                   </div>
                 );
@@ -317,7 +397,7 @@ function CargaDoDia() {
         descricao={
           conferidas < lista.length
             ? `Ainda tem ${lista.length - conferidas} parada(s) por conferir. Pode iniciar na mesma e a rota passa a "Em curso".`
-            : "Carga conferida. A rota passa a \"Em curso\" e a coordenação acompanha a sua posição."
+            : 'Carga conferida. A rota passa a "Em curso" e a coordenação acompanha a sua posição.'
         }
         textoConfirmar="Iniciar rota"
         aProcessar={aIniciar}
@@ -374,12 +454,15 @@ function NovaParadaModal({
   async function guardar(maisUma: boolean) {
     if (cliente.trim().length < 2) return setErro("Indique o nome do cliente.");
     if (morada.trim().length < 5) return setErro("Indique a morada completa.");
-    if (cp && !/^\d{4}-\d{3}$/.test(cp.trim())) return setErro("Código postal no formato 0000-000.");
+    if (cp && !/^\d{4}-\d{3}$/.test(cp.trim()))
+      return setErro("Código postal no formato 0000-000.");
     const n = Number(objetos);
     if (!Number.isInteger(n) || n < 1 || n > 999) return setErro("Número de objetos inválido.");
     setErro(null);
     setAGuardar(true);
-    const coords = navigator.onLine ? await geocodificar(`${morada.trim()} ${cp.trim()}`.trim()) : null;
+    const coords = navigator.onLine
+      ? await geocodificar(`${morada.trim()} ${cp.trim()}`.trim())
+      : null;
     const r = await inserirParada({
       route_id: routeId,
       ordem: proximaOrdem,
@@ -463,11 +546,29 @@ function NovaParadaModal({
               { valor: "recolha", label: "Recolha", icone: <Package className="size-4" /> },
             ]}
           />
-          <FormField id="np-codigo" label="Código da etiqueta" ajuda={leitor ? "Leia com a câmara ou escreva." : "Escreva o código impresso na etiqueta."}>
+          <FormField
+            id="np-codigo"
+            label="Código da etiqueta"
+            ajuda={
+              leitor ? "Leia com a câmara ou escreva." : "Escreva o código impresso na etiqueta."
+            }
+          >
             <div className="flex gap-2">
-              <Input id="np-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="ex.: RR123456789PT" className="font-mono" />
+              <Input
+                id="np-codigo"
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value)}
+                placeholder="ex.: RR123456789PT"
+                className="font-mono"
+              />
               {leitor ? (
-                <Button type="button" variant="outline" className="shrink-0" onClick={() => setLeitorAberto(true)} aria-label="Ler código com a câmara">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={() => setLeitorAberto(true)}
+                  aria-label="Ler código com a câmara"
+                >
                   <ScanBarcode />
                 </Button>
               ) : null}
@@ -475,25 +576,60 @@ function NovaParadaModal({
           </FormField>
           <div className="grid grid-cols-2 gap-3">
             <FormField id="np-cliente" label="Cliente">
-              <Input id="np-cliente" value={cliente} onChange={(e) => setCliente(e.target.value)} autoComplete="off" />
+              <Input
+                id="np-cliente"
+                value={cliente}
+                onChange={(e) => setCliente(e.target.value)}
+                autoComplete="off"
+              />
             </FormField>
             <FormField id="np-telefone" label="Telefone (opcional)">
-              <Input id="np-telefone" type="tel" inputMode="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+              <Input
+                id="np-telefone"
+                type="tel"
+                inputMode="tel"
+                value={telefone}
+                onChange={(e) => setTelefone(e.target.value)}
+              />
             </FormField>
           </div>
           <FormField id="np-morada" label="Morada">
-            <Input id="np-morada" value={morada} onChange={(e) => setMorada(e.target.value)} placeholder="Rua, número, andar, localidade" />
+            <Input
+              id="np-morada"
+              value={morada}
+              onChange={(e) => setMorada(e.target.value)}
+              placeholder="Rua, número, andar, localidade"
+            />
           </FormField>
           <div className="grid grid-cols-2 gap-3">
             <FormField id="np-cp" label="Código postal">
-              <Input id="np-cp" inputMode="numeric" value={cp} onChange={(e) => setCp(e.target.value)} placeholder="0000-000" />
+              <Input
+                id="np-cp"
+                inputMode="numeric"
+                value={cp}
+                onChange={(e) => setCp(e.target.value)}
+                placeholder="0000-000"
+              />
             </FormField>
             <FormField id="np-objetos" label="Objetos">
-              <Input id="np-objetos" type="number" inputMode="numeric" min={1} value={objetos} onChange={(e) => setObjetos(e.target.value)} />
+              <Input
+                id="np-objetos"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={objetos}
+                onChange={(e) => setObjetos(e.target.value)}
+              />
             </FormField>
           </div>
           <FormField id="np-notas" label="Notas (opcional)">
-            <Textarea id="np-notas" rows={2} value={notas} onChange={(e) => setNotas(e.target.value.slice(0, 300))} placeholder="Frágil, horário preferido, instruções de acesso…" />
+            <Textarea
+              id="np-notas"
+              rows={2}
+              value={notas}
+              onChange={(e) => setNotas(e.target.value.slice(0, 300))}
+              placeholder="Frágil, horário preferido, instruções de acesso…"
+            />
           </FormField>
           {erro ? <p className="text-sm text-destructive">{erro}</p> : null}
         </div>

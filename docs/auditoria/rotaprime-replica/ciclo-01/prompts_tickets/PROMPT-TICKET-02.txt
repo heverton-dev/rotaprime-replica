@@ -1,0 +1,16 @@
+ROLE: Builder. Ecosystem AIDD. Ticket 2. Target tool: rotaprime-replica.
+DIMENSION: D2
+DELIVER: src/pages/Estafetas.tsx
+
+STEPS:
+- Implement granular courier toggles: pode_otimizar and pode_inserir_em_rota_iniciada.
+- Add IBAN, payment frequency, and custom fee inputs to courier edit form.
+- Ensure individual courier rate overrides global company rates in calculation logic.
+
+RULES:
+1. Write failing test first. Run. Assert exit 1.
+2. Implement. Zero stubs. Real pytest tests. Run. Assert exit 0.
+3. Work inside ephemeral Git Worktree only.
+4. Capture real exit code: redirect to file, read $? same line. Never trust pipes.
+5. NEVER edit docs/auditoria/CONFIG-EXECUCAO-USUARIO.json.
+6. Deliver exactly: src/pages/Estafetas.tsx

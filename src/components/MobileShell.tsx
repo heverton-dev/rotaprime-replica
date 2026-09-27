@@ -8,6 +8,7 @@ import {
   LogOut,
   MapPin,
   PackageOpen,
+  ReceiptText,
   Share,
   Siren,
   WifiOff,
@@ -34,8 +35,8 @@ const tabs = [
   { to: "/app/ponto", label: "Ponto", icon: Clock, exact: false },
   { to: "/app/carga", label: "Carga", icon: PackageOpen, exact: false },
   { to: "/app", label: "Rota", icon: MapPin, exact: true },
-  { to: "/app/custos", label: "Custos", icon: Euro, exact: false },
   { to: "/app/resumo", label: "Resumo", icon: BarChart3, exact: false },
+  { to: "/app/recibos", label: "Recibos", icon: ReceiptText, exact: false },
 ] as const;
 
 function BotaoCabecalho({
@@ -71,7 +72,15 @@ function BotaoCabecalho({
 }
 
 /** Cabeçalho e rodapé da app do estafeta (ícones no topo, cinco separadores em baixo). */
-export function MobileShell({ titulo, children, acoes }: { titulo: string; children: ReactNode; acoes?: ReactNode }) {
+export function MobileShell({
+  titulo,
+  children,
+  acoes,
+}: {
+  titulo: string;
+  children: ReactNode;
+  acoes?: ReactNode;
+}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user, isGestor } = useAuth();
   const perfil = useMeuPerfil();
@@ -144,11 +153,19 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
     <div className="flex min-h-screen flex-col bg-background">
       <header className="header-floating bg-sidebar text-sidebar-foreground border-b border-sidebar-border">
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1 px-2 py-1.5">
-          <Link to="/app" aria-label="Prime Router — Rota do dia" className="flex size-11 shrink-0 items-center justify-center">
+          <Link
+            to="/app"
+            aria-label="Prime Router — Rota do dia"
+            className="flex size-11 shrink-0 items-center justify-center"
+          >
             <Logo size="sm" iconOnly variant="inverso" />
           </Link>
           <nav className="flex items-center gap-0.5" aria-label="Ações rápidas">
-            <BotaoCabecalho label="Enviar alerta à empresa" onClick={() => setAlertaAberto(true)} tom="perigo">
+            <BotaoCabecalho
+              label="Enviar alerta à empresa"
+              onClick={() => setAlertaAberto(true)}
+              tom="perigo"
+            >
               <Siren className="size-5" />
             </BotaoCabecalho>
             <Link
@@ -200,14 +217,16 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
             <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
               {!online ? (
                 <>
-                  <WifiOff className="size-3.5 text-warning-foreground dark:text-warning" /> Sem rede — os registos ficam guardados no telemóvel
+                  <WifiOff className="size-3.5 text-warning-foreground dark:text-warning" /> Sem
+                  rede — os registos ficam guardados no telemóvel
                 </>
               ) : pendentes > 0 ? (
                 <>
-                  <span className="size-2 rounded-full bg-warning" aria-hidden="true" /> {pendentes} registo(s) por sincronizar
+                  <span className="size-2 rounded-full bg-warning" aria-hidden="true" /> {pendentes}{" "}
+                  registo(s) por sincronizar
                 </>
               ) : (
-                perfil.data?.perfil?.nome ?? "Estafeta"
+                (perfil.data?.perfil?.nome ?? "Estafeta")
               )}
             </p>
           </div>
@@ -216,7 +235,10 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
         {children}
       </main>
 
-      <nav className="fixed right-0 bottom-0 left-0 z-30 border-t border-border bg-card/95 backdrop-blur-md print:hidden" aria-label="Navegação da app">
+      <nav
+        className="fixed right-0 bottom-0 left-0 z-30 border-t border-border bg-card/95 backdrop-blur-md print:hidden"
+        aria-label="Navegação da app"
+      >
         <div className="pb-safe mx-auto flex w-full max-w-2xl">
           {tabs.map((t) => {
             const ativo = t.exact ? pathname === t.to : pathname.startsWith(t.to);
@@ -242,7 +264,9 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
                   <span
                     className={cn(
                       "flex size-9 items-center justify-center rounded-full transition-colors",
-                      ativo ? "bg-primary text-primary-foreground shadow-elev-1" : "bg-muted text-foreground",
+                      ativo
+                        ? "bg-primary text-primary-foreground shadow-elev-1"
+                        : "bg-muted text-foreground",
                     )}
                   >
                     <t.icon className="size-5" />
@@ -291,11 +315,14 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
       >
         <ol className="space-y-3 text-sm">
           <li className="flex gap-3">
-            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">1</span>
+            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">
+              1
+            </span>
             <span>
               {pwa.ios ? (
                 <>
-                  Toque em <Share className="mx-0.5 inline size-4 align-text-bottom" /> <strong>Partilhar</strong> na barra do Safari.
+                  Toque em <Share className="mx-0.5 inline size-4 align-text-bottom" />{" "}
+                  <strong>Partilhar</strong> na barra do Safari.
                 </>
               ) : (
                 <>
@@ -305,14 +332,22 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
             </span>
           </li>
           <li className="flex gap-3">
-            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">2</span>
+            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">
+              2
+            </span>
             <span>
-              Escolha <strong>{pwa.ios ? "Adicionar ao ecrã principal" : "Instalar aplicação"}</strong>.
+              Escolha{" "}
+              <strong>{pwa.ios ? "Adicionar ao ecrã principal" : "Instalar aplicação"}</strong>.
             </span>
           </li>
           <li className="flex gap-3">
-            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">3</span>
-            <span>Confirme com <strong>Adicionar</strong>. O ícone Prime Router aparece junto às outras apps.</span>
+            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">
+              3
+            </span>
+            <span>
+              Confirme com <strong>Adicionar</strong>. O ícone Prime Router aparece junto às outras
+              apps.
+            </span>
           </li>
         </ol>
       </Modal>

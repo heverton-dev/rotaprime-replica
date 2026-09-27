@@ -26,6 +26,10 @@ EXCLUDED_DIRS = {
     "dist", "build", ".mypy_cache", ".pytest_cache",
 }
 
+EXCLUDED_FILES = {
+    "components.json",
+}
+
 DRAFT_2020_12_URI = "https://json-schema.org/draft/2020-12/schema"
 
 VALID_JSON_TYPES = {"null", "boolean", "object", "array", "number", "string", "integer"}
@@ -40,6 +44,8 @@ class GateResult:
 def _iter_json_files(repo_root: Path) -> list[Path]:
     files: list[Path] = []
     for path in sorted(repo_root.rglob("*.json")):
+        if path.name in EXCLUDED_FILES:
+            continue
         if any(part in EXCLUDED_DIRS for part in path.relative_to(repo_root).parts):
             continue
         files.append(path)

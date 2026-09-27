@@ -57,7 +57,10 @@ export function AlertaModal({
       });
       if (posicao) void enviarPosicao(posicao.lat, posicao.lng, posicao.precisao);
       if (r.sincronizado) toast.success("Alerta enviado. A empresa foi avisada.");
-      else toast.warning("Sem rede: o alerta será enviado assim que houver ligação. Se for urgente, ligue à empresa.");
+      else
+        toast.warning(
+          "Sem rede: o alerta será enviado assim que houver ligação. Se for urgente, ligue à empresa.",
+        );
       fechar(false);
     } finally {
       setAEnviar(false);
@@ -135,7 +138,9 @@ export function AlertaModal({
           <p className="text-right text-xs text-muted-foreground numeric-data">{nota.length}/500</p>
         </div>
         <p className="text-xs text-muted-foreground">
-          {posicao ? `Localização pronta (±${posicao.precisao} m).` : "Ainda sem localização — o alerta segue na mesma."}
+          {posicao
+            ? `Localização pronta (±${posicao.precisao} m).`
+            : "Ainda sem localização — o alerta segue na mesma."}
         </p>
       </div>
     </Modal>

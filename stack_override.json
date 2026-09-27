@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "override_frontend": true,
+  "override_backend": true,
+  "motivo": "Projeto rotaprime-replica utiliza stack SPA baseada em React + Vite + TanStack Router e backend Supabase"
+}

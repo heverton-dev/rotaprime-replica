@@ -1,7 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Car, CircleParking, Fuel, Loader2, Plus, Receipt, Trash2, TicketCheck } from "lucide-react";
+import {
+  Car,
+  CircleParking,
+  Fuel,
+  Loader2,
+  Plus,
+  Receipt,
+  Trash2,
+  TicketCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
@@ -34,9 +43,16 @@ export const Route = createFileRoute("/_authenticated/app/custos")({
   head: () => ({
     meta: [
       { title: "Custos em rota — Prime Router" },
-      { name: "description", content: "Registe combustível, portagens e estacionamento com comprovativo e acompanhe o reembolso." },
+      {
+        name: "description",
+        content:
+          "Registe combustível, portagens e estacionamento com comprovativo e acompanhe o reembolso.",
+      },
       { property: "og:title", content: "Custos em rota — Prime Router" },
-      { property: "og:description", content: "Custos em rota com comprovativo e estado do reembolso." },
+      {
+        property: "og:description",
+        content: "Custos em rota com comprovativo e estado do reembolso.",
+      },
     ],
   }),
   component: CustosEstafeta,
@@ -80,7 +96,9 @@ function CustosEstafeta() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("expenses")
-        .select("id, tipo, valor, descricao, data, estado, reembolsavel, comprovativo_img, km, route_id")
+        .select(
+          "id, tipo, valor, descricao, data, estado, reembolsavel, comprovativo_img, km, route_id",
+        )
         .eq("user_id", user!.id)
         .gte("data", periodo.inicio)
         .lte("data", periodo.fim)
@@ -112,7 +130,9 @@ function CustosEstafeta() {
     [lista, filtroEstado],
   );
   const total = lista.reduce((t, c) => t + c.valor, 0);
-  const listaPorReembolsar = lista.filter((c) => c.reembolsavel && (c.estado === "pendente" || c.estado === "aprovado"));
+  const listaPorReembolsar = lista.filter(
+    (c) => c.reembolsavel && (c.estado === "pendente" || c.estado === "aprovado"),
+  );
   const listaReembolsado = lista.filter((c) => c.reembolsavel && c.estado === "pago");
   const listaPorConta = lista.filter((c) => !c.reembolsavel);
   const porReembolsar = listaPorReembolsar.reduce((t, c) => t + c.valor, 0);
@@ -124,7 +144,9 @@ function CustosEstafeta() {
 
   const politica = perfil.data?.politica ?? {};
   const reembolsaveis = (Object.keys(EXPENSE_TIPOS) as Tipo[]).filter((t) => politica[t] !== false);
-  const naoReembolsaveis = (Object.keys(EXPENSE_TIPOS) as Tipo[]).filter((t) => politica[t] === false);
+  const naoReembolsaveis = (Object.keys(EXPENSE_TIPOS) as Tipo[]).filter(
+    (t) => politica[t] === false,
+  );
 
   async function eliminar() {
     if (!apagar) return;
@@ -164,7 +186,12 @@ function CustosEstafeta() {
       />
 
       <FilterBar className="mt-4 mb-0">
-        <PeriodoFiltro valor={periodo} onChange={setPeriodo} idPrefixo="custos" className="h-11 w-full sm:w-auto" />
+        <PeriodoFiltro
+          valor={periodo}
+          onChange={setPeriodo}
+          idPrefixo="custos"
+          className="h-11 w-full sm:w-auto"
+        />
         <SegmentedTabs
           ariaLabel="Estado"
           valor={filtroEstado}
@@ -180,11 +207,14 @@ function CustosEstafeta() {
         <div className="text-xs text-muted-foreground">
           <p>
             <span className="font-semibold text-foreground">Reembolsados:</span>{" "}
-            {reembolsaveis.length ? reembolsaveis.map((t) => EXPENSE_TIPOS[t]).join(", ") : "nenhum"}
+            {reembolsaveis.length
+              ? reembolsaveis.map((t) => EXPENSE_TIPOS[t]).join(", ")
+              : "nenhum"}
           </p>
           {naoReembolsaveis.length ? (
             <p>
-              <span className="font-semibold text-foreground">Por sua conta:</span> {naoReembolsaveis.map((t) => EXPENSE_TIPOS[t]).join(", ")}
+              <span className="font-semibold text-foreground">Por sua conta:</span>{" "}
+              {naoReembolsaveis.map((t) => EXPENSE_TIPOS[t]).join(", ")}
             </p>
           ) : null}
         </div>
@@ -200,7 +230,8 @@ function CustosEstafeta() {
           aCarregar={custos.isLoading}
           vazio={{
             titulo: "Sem custos neste período",
-            descricao: "Registe combustível, portagens ou estacionamento com o comprovativo fotografado.",
+            descricao:
+              "Registe combustível, portagens ou estacionamento com o comprovativo fotografado.",
             acao: (
               <Button variant="outline" onClick={() => setNovoAberto(true)}>
                 <Plus /> Registar custo
@@ -221,8 +252,12 @@ function CustosEstafeta() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-semibold">{EXPENSE_TIPOS[c.tipo as Tipo] ?? c.tipo}</span>
-                    {!c.reembolsavel ? <span className="eyebrow text-muted-foreground">por sua conta</span> : null}
+                    <span className="truncate text-sm font-semibold">
+                      {EXPENSE_TIPOS[c.tipo as Tipo] ?? c.tipo}
+                    </span>
+                    {!c.reembolsavel ? (
+                      <span className="eyebrow text-muted-foreground">por sua conta</span>
+                    ) : null}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {dataCurta(c.data)}
@@ -232,7 +267,9 @@ function CustosEstafeta() {
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
                   <span className="numeric-data text-sm">{euro(c.valor)}</span>
-                  {c.reembolsavel ? <StatusBadge label={e?.label ?? c.estado} tone={e?.tone ?? "muted"} /> : null}
+                  {c.reembolsavel ? (
+                    <StatusBadge label={e?.label ?? c.estado} tone={e?.tone ?? "muted"} />
+                  ) : null}
                 </span>
               </button>
             );
@@ -260,7 +297,11 @@ function CustosEstafeta() {
         variante="painel"
         rodape={
           detalhe?.estado === "pendente" ? (
-            <Button variant="outline" className="text-destructive" onClick={() => setApagar(detalhe)}>
+            <Button
+              variant="outline"
+              className="text-destructive"
+              onClick={() => setApagar(detalhe)}
+            >
               <Trash2 /> Eliminar
             </Button>
           ) : (
@@ -275,15 +316,33 @@ function CustosEstafeta() {
             <DataRow label="Valor" valor={euro(detalhe.valor)} />
             <DataRow
               label="Reembolso"
-              valor={detalhe.reembolsavel ? (EXPENSE_ESTADOS[detalhe.estado as keyof typeof EXPENSE_ESTADOS]?.label ?? detalhe.estado) : "Por sua conta"}
-              tone={detalhe.reembolsavel ? EXPENSE_ESTADOS[detalhe.estado as keyof typeof EXPENSE_ESTADOS]?.tone : "muted"}
+              valor={
+                detalhe.reembolsavel
+                  ? (EXPENSE_ESTADOS[detalhe.estado as keyof typeof EXPENSE_ESTADOS]?.label ??
+                    detalhe.estado)
+                  : "Por sua conta"
+              }
+              tone={
+                detalhe.reembolsavel
+                  ? EXPENSE_ESTADOS[detalhe.estado as keyof typeof EXPENSE_ESTADOS]?.tone
+                  : "muted"
+              }
             />
             {detalhe.km ? <DataRow label="Quilómetros" valor={`${detalhe.km} km`} /> : null}
-            {detalhe.descricao ? <p className="text-muted-foreground">{detalhe.descricao}</p> : null}
+            {detalhe.descricao ? (
+              <p className="text-muted-foreground">{detalhe.descricao}</p>
+            ) : null}
             {detalhe.comprovativo_img ? (
-              <img src={detalhe.comprovativo_img} alt="Comprovativo" className="w-full rounded-md border border-border" />
+              <img
+                src={detalhe.comprovativo_img}
+                alt="Comprovativo"
+                className="w-full rounded-md border border-border"
+              />
             ) : (
-              <EmptyState titulo="Sem comprovativo" descricao="Este custo foi registado sem fotografia do recibo." />
+              <EmptyState
+                titulo="Sem comprovativo"
+                descricao="Este custo foi registado sem fotografia do recibo."
+              />
             )}
           </div>
         ) : null}
@@ -365,7 +424,9 @@ function NovoCustoModal({
     });
     setAGuardar(false);
     toast[r.sincronizado ? "success" : "info"](
-      r.sincronizado ? "Custo registado." : "Custo guardado no telemóvel; será enviado quando houver rede.",
+      r.sincronizado
+        ? "Custo registado."
+        : "Custo guardado no telemóvel; será enviado quando houver rede.",
     );
     onGuardado();
     limpar();
@@ -382,7 +443,9 @@ function NovoCustoModal({
         onAbertoChange(v);
       }}
       titulo="Registar custo"
-      descricao={routeId ? "Fica associado à rota de hoje." : "Sem rota hoje: fica associado apenas a si."}
+      descricao={
+        routeId ? "Fica associado à rota de hoje." : "Sem rota hoje: fica associado apenas a si."
+      }
       largura="sm"
       variante="painel"
       rodape={
@@ -413,18 +476,24 @@ function NovoCustoModal({
                   onClick={() => setTipo(t)}
                   className={
                     "touch-target flex items-center gap-2 rounded-md border px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none " +
-                    (ativo ? "border-primary bg-primary/8 text-foreground" : "border-border bg-card hover:bg-accent/50")
+                    (ativo
+                      ? "border-primary bg-primary/8 text-foreground"
+                      : "border-border bg-card hover:bg-accent/50")
                   }
                 >
                   <Icone className="size-4 shrink-0" />
                   <span className="flex-1">{EXPENSE_TIPOS[t]}</span>
-                  {t === "combustivel" ? <Car className="size-3.5 text-muted-foreground" aria-hidden="true" /> : null}
+                  {t === "combustivel" ? (
+                    <Car className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  ) : null}
                 </button>
               );
             })}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            {reembolsavel ? "Este tipo é reembolsado pela empresa após aprovação." : "Este tipo é por sua conta segundo a política da empresa."}
+            {reembolsavel
+              ? "Este tipo é reembolsado pela empresa após aprovação."
+              : "Este tipo é por sua conta segundo a política da empresa."}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -441,18 +510,48 @@ function NovoCustoModal({
             />
           </FormField>
           <FormField id="custo-data" label="Data">
-            <CampoData id="custo-data" valor={data} max={new Date().toISOString().slice(0, 10)} onChange={setData} />
+            <CampoData
+              id="custo-data"
+              valor={data}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={setData}
+            />
           </FormField>
         </div>
         {tipo === "combustivel" ? (
-          <FormField id="custo-km" label="Quilómetros da carrinha" ajuda="Opcional — ajuda a acompanhar consumos.">
-            <Input id="custo-km" type="number" inputMode="numeric" min="0" value={km} onChange={(e) => setKm(e.target.value)} placeholder="ex.: 128450" />
+          <FormField
+            id="custo-km"
+            label="Quilómetros da carrinha"
+            ajuda="Opcional — ajuda a acompanhar consumos."
+          >
+            <Input
+              id="custo-km"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={km}
+              onChange={(e) => setKm(e.target.value)}
+              placeholder="ex.: 128450"
+            />
           </FormField>
         ) : null}
         <FormField id="custo-descricao" label={tipo === "outro" ? "Descrição" : "Nota (opcional)"}>
-          <Textarea id="custo-descricao" rows={2} value={descricao} onChange={(e) => setDescricao(e.target.value.slice(0, 300))} placeholder={tipo === "portagem" ? "ex.: A1 Lisboa–Porto" : "Detalhes úteis para a aprovação"} />
+          <Textarea
+            id="custo-descricao"
+            rows={2}
+            value={descricao}
+            onChange={(e) => setDescricao(e.target.value.slice(0, 300))}
+            placeholder={
+              tipo === "portagem" ? "ex.: A1 Lisboa–Porto" : "Detalhes úteis para a aprovação"
+            }
+          />
         </FormField>
-        <FotoInput valor={foto} onChange={setFoto} label="Comprovativo (recibo ou talão)" compacto />
+        <FotoInput
+          valor={foto}
+          onChange={setFoto}
+          label="Comprovativo (recibo ou talão)"
+          compacto
+        />
         {erro ? <p className="text-sm text-destructive">{erro}</p> : null}
       </div>
     </Modal>

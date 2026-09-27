@@ -3,7 +3,15 @@ import { cn } from "@/lib/utils";
 import { toneText, type Tone } from "../tones";
 
 /** Par etiqueta/valor empilhado (fichas de detalhe). */
-export function DataField({ label, valor, className }: { label: string; valor: ReactNode; className?: string }) {
+export function DataField({
+  label,
+  valor,
+  className,
+}: {
+  label: string;
+  valor: ReactNode;
+  className?: string;
+}) {
   return (
     <div className={cn("min-w-0", className)}>
       <p className="text-xs text-muted-foreground">{label}</p>

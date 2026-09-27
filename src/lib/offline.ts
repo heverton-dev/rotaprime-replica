@@ -41,7 +41,10 @@ function enfileirar(item: Pendente) {
 async function enviar(item: Pendente) {
   switch (item.kind) {
     case "stop": {
-      const { error } = await supabase.from("stops").update(item.campos as never).eq("id", item.id);
+      const { error } = await supabase
+        .from("stops")
+        .update(item.campos as never)
+        .eq("id", item.id);
       if (error) throw error;
       return;
     }
@@ -66,7 +69,10 @@ async function enviar(item: Pendente) {
       return;
     }
     case "route": {
-      const { error } = await supabase.from("delivery_routes").update(item.campos as never).eq("id", item.id);
+      const { error } = await supabase
+        .from("delivery_routes")
+        .update(item.campos as never)
+        .eq("id", item.id);
       if (error) throw error;
       return;
     }

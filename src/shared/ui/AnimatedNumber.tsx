@@ -21,7 +21,12 @@ export function AnimatedNumber({ valor, className }: { valor: string; className?
   return (
     <span className={cn("t-digit-group", aAnimar && "is-animating", className)} aria-label={valor}>
       {partes.map((ch, i) => (
-        <span key={`${i}-${ch}`} className="t-digit" data-stagger={Math.min(3, Math.floor(i / 2))} aria-hidden="true">
+        <span
+          key={`${i}-${ch}`}
+          className="t-digit"
+          data-stagger={Math.min(3, Math.floor(i / 2))}
+          aria-hidden="true"
+        >
           {ch === " " ? "\u00A0" : ch}
         </span>
       ))}

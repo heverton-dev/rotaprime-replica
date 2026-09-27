@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
@@ -6,8 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { corDoEstado } from "@/shared/tones";
-import { StatusBadge } from "@/shared";
+import { StatusBadge, Modal } from "@/shared";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -45,7 +47,6 @@ export const Route = createFileRoute("/_authenticated/rotas/$id")({
   }),
   component: DetalheRota,
 });
-
 
 function DetalheRota() {
   const { id } = Route.useParams();
@@ -97,7 +98,10 @@ function DetalheRota() {
 
   const atualizarRota = useMutation({
     mutationFn: async (campos: Record<string, unknown>) => {
-      const { error } = await supabase.from("delivery_routes").update(campos as never).eq("id", id);
+      const { error } = await supabase
+        .from("delivery_routes")
+        .update(campos as never)
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -110,7 +114,8 @@ function DetalheRota() {
   const otimizar = useMutation({
     mutationFn: async () => {
       const lista = (paradas.data ?? []).filter((s) => s.lat != null && s.lng != null);
-      if (lista.length < 3) throw new Error("A rota precisa de pelo menos três paradas localizadas.");
+      if (lista.length < 3)
+        throw new Error("A rota precisa de pelo menos três paradas localizadas.");
       const restantes = [...lista];
       const ordenadas = [restantes.shift()!];
       while (restantes.length) {
@@ -163,6 +168,43 @@ function DetalheRota() {
     ? ROUTE_ESTADOS[rota.data.estado as keyof typeof ROUTE_ESTADOS]
     : undefined;
 
+  const [selecionadas, setSelecionadas] = useState<string[]>([]);
+  const [modalTransferir, setModalTransferir] = useState(false);
+  const [rotaDestino, setRotaDestino] = useState("nenhum");
+
+  const rotasAtivas = useQuery({
+    queryKey: ["rotas-ativas", rota.data?.data],
+    enabled: !!rota.data?.data,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("delivery_routes")
+        .select("id, nome")
+        .eq("data", rota.data!.data)
+        .neq("id", id)
+        .neq("estado", "concluida");
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  const transferir = useMutation({
+    mutationFn: async () => {
+      if (rotaDestino === "nenhum") throw new Error("Selecione a rota destino.");
+      const { error } = await supabase
+        .from("stops")
+        .update({ route_id: rotaDestino })
+        .in("id", selecionadas);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success(`${selecionadas.length} paradas transferidas com sucesso.`);
+      setSelecionadas([]);
+      setModalTransferir(false);
+      void qc.invalidateQueries({ queryKey: ["paradas", id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   return (
     <AdminShell
       titulo={rota.data?.nome ?? "Rota"}
@@ -188,9 +230,7 @@ function DetalheRota() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="text-base">Percurso</CardTitle>
-            {estadoRota ? (
-              <StatusBadge label={estadoRota.label} tone={estadoRota.tone} />
-            ) : null}
+            {estadoRota ? <StatusBadge label={estadoRota.label} tone={estadoRota.tone} /> : null}
           </CardHeader>
           <CardContent>
             {pontos.length ? (
@@ -273,8 +313,13 @@ function DetalheRota() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">Auditoria das paradas</CardTitle>
+          {selecionadas.length > 0 && (
+             <Button variant="secondary" size="sm" onClick={() => setModalTransferir(true)}>
+                Transferir ({selecionadas.length})
+             </Button>
+          )}
         </CardHeader>
         <CardContent className="divide-y divide-border p-0">
           {lista.map((s) => {
@@ -282,8 +327,17 @@ function DetalheRota() {
             const permanencia = minutosEntre(s.iniciada_em, s.concluida_em);
             const excedeu = permanencia != null && permanencia > SLA_PARADA_MIN;
             return (
-              <div key={s.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-4">
-                <div className="min-w-0">
+              <div
+                key={s.id}
+                className="flex items-start gap-3 px-4 py-4"
+              >
+                <div className="pt-1">
+                  <Checkbox 
+                     checked={selecionadas.includes(s.id)}
+                     onCheckedChange={(c) => setSelecionadas(curr => c ? [...curr, s.id] : curr.filter(x => x !== s.id))}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">
                     #{s.ordem} {s.cliente}{" "}
                     <span className="font-normal text-muted-foreground">
@@ -294,9 +348,7 @@ function DetalheRota() {
                     {s.morada} {s.codigo_postal ? `· ${s.codigo_postal}` : ""}
                   </p>
                   {s.motivo_insucesso ? (
-                    <p className="mt-1 text-xs text-destructive">
-                      Insucesso: {s.motivo_insucesso}
-                    </p>
+                    <p className="mt-1 text-xs text-destructive">Insucesso: {s.motivo_insucesso}</p>
                   ) : null}
                   {s.assinatura_nome ? (
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -311,11 +363,19 @@ function DetalheRota() {
                     <div className="mt-2 flex gap-2">
                       {s.foto_url ? (
                         <a href={s.foto_url} target="_blank" rel="noreferrer">
-                          <img src={s.foto_url} alt="Fotografia do comprovativo" className="h-16 w-16 rounded border border-border object-cover" />
+                          <img
+                            src={s.foto_url}
+                            alt="Fotografia do comprovativo"
+                            className="h-16 w-16 rounded border border-border object-cover"
+                          />
                         </a>
                       ) : null}
                       {s.assinatura_img ? (
-                        <img src={s.assinatura_img} alt="Assinatura do destinatário" className="h-16 w-32 rounded border border-border bg-card object-contain" />
+                        <img
+                          src={s.assinatura_img}
+                          alt="Assinatura do destinatário"
+                          className="h-16 w-32 rounded border border-border bg-card object-contain"
+                        />
                       ) : null}
                     </div>
                   ) : null}
@@ -340,6 +400,34 @@ function DetalheRota() {
           ) : null}
         </CardContent>
       </Card>
+
+      <Modal
+        aberto={modalTransferir}
+        onAbertoChange={setModalTransferir}
+        titulo={`Transferir ${selecionadas.length} parada(s)`}
+        descricao="As paradas selecionadas serão movidas para a rota escolhida abaixo."
+        rodape={
+          <>
+            <Button variant="outline" onClick={() => setModalTransferir(false)}>Cancelar</Button>
+            <Button disabled={rotaDestino === "nenhum" || transferir.isPending} onClick={() => transferir.mutate()}>
+               {transferir.isPending ? "A transferir..." : "Confirmar Transferência"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-1.5">
+          <Label>Rota Destino</Label>
+          <Select value={rotaDestino} onValueChange={setRotaDestino}>
+            <SelectTrigger><SelectValue placeholder="Selecione a Rota" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="nenhum">Nenhuma selecionada</SelectItem>
+              {(rotasAtivas.data ?? []).map((r) => (
+                <SelectItem key={r.id} value={r.id}>{r.nome}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </Modal>
     </AdminShell>
   );
 }
