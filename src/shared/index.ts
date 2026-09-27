@@ -5,6 +5,7 @@
 export * from "./tones";
 export * from "./format";
 export * from "./imagem";
+export { useVersaoTema } from "./hooks/useVersaoTema";
 export { usePaginacao, TAMANHOS_PAGINA, type TamanhoPagina } from "./hooks/usePaginacao";
 export { StatusBadge } from "./ui/StatusBadge";
 export { StatCard } from "./ui/StatCard";

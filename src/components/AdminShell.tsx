@@ -33,7 +33,6 @@ import {
 import { PageHeader } from "@/shared";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/shared";
-import { ThemeToggle } from "@/components/ThemeToggle";
 
 const CHAVE_RECOLHIDO = "pr.menu-recolhido";
 
@@ -192,13 +191,13 @@ export function AdminShell({
 
   useEffect(() => {
     function tratarKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && aberto) {
-        setAberto(false);
+      if (e.key === "Escape" && abertoMobile) {
+        setAbertoMobile(false);
       }
     }
     window.addEventListener("keydown", tratarKeyDown);
     return () => window.removeEventListener("keydown", tratarKeyDown);
-  }, [aberto]);
+  }, [abertoMobile]);
 
   async function sair() {
     await queryClient.cancelQueries();

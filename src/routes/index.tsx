@@ -55,7 +55,7 @@ function Landing() {
 
       <main>
         <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-          <p className="text-xs font-bold tracking-[0.18em] text-primary uppercase">
+          <p className="text-xs font-bold tracking-[0.18em] text-primary-text uppercase">
             Gestão operacional de entregas · Portugal
           </p>
           <h1 className="mt-4 max-w-3xl text-4xl leading-tight md:text-5xl">

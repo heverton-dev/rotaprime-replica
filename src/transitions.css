@@ -7,7 +7,7 @@
 
 :root {
   --t-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --t-ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --t-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
   --modal-open-dur: 250ms;
   --modal-close-dur: 150ms;
@@ -128,9 +128,9 @@
   opacity: 1;
   filter: blur(0);
   transition:
-    transform var(--badge-pop-dur) var(--t-ease-spring),
-    opacity var(--badge-pop-dur) var(--t-ease-spring),
-    filter var(--badge-pop-dur) var(--t-ease-spring);
+    transform var(--badge-pop-dur) var(--t-ease-out-expo),
+    opacity var(--badge-pop-dur) var(--t-ease-out-expo),
+    filter var(--badge-pop-dur) var(--t-ease-out-expo);
 }
 .t-badge[data-open="false"] .t-badge-dot {
   transform: scale(0);
@@ -143,7 +143,7 @@
 .t-digit-group { display: inline-flex; align-items: baseline; }
 .t-digit { display: inline-block; will-change: transform, opacity, filter; }
 .t-digit-group.is-animating .t-digit {
-  animation: t-digit-pop-in var(--digit-dur) var(--t-ease-spring) both;
+  animation: t-digit-pop-in var(--digit-dur) var(--t-ease-out-expo) both;
 }
 .t-digit-group.is-animating .t-digit[data-stagger="1"] { animation-delay: var(--digit-stagger); }
 .t-digit-group.is-animating .t-digit[data-stagger="2"] { animation-delay: calc(var(--digit-stagger) * 2); }
@@ -167,7 +167,7 @@
     t-fade-in var(--check-dur) var(--t-ease) forwards,
     t-check-rotate var(--check-dur) var(--t-ease) forwards,
     t-check-blur var(--check-dur) var(--t-ease) forwards,
-    t-check-bob var(--check-dur) var(--t-ease-spring) forwards;
+    t-check-bob var(--check-dur) var(--t-ease-out-expo) forwards;
 }
 .t-success-check[data-state="in"] svg path {
   animation: t-check-draw var(--check-dur) var(--t-ease) 80ms forwards;

@@ -1,7 +1,8 @@
 import "leaflet/dist/leaflet.css";
 import { divIcon } from "leaflet";
 import { MapContainer, TileLayer, CircleMarker, Marker, Popup, Polyline, Tooltip } from "react-leaflet";
-import { MAP_COLORS } from "@/shared/tones";
+import { MAP_COLORS, resolverCor } from "@/shared/tones";
+import { useVersaoTema } from "@/shared/hooks/useVersaoTema";
 
 export type MapPonto = {
   id: string;
@@ -50,6 +51,8 @@ export function FleetMap({
   ligar?: boolean;
   altura?: number;
 }) {
+  // Redesenha as cores (tokens) quando o tema muda.
+  useVersaoTema();
   const centro: [number, number] = pontos.length
     ? [pontos[0]!.lat, pontos[0]!.lng]
     : [38.7223, -9.1393];
@@ -72,7 +75,7 @@ export function FleetMap({
         {ligar && pontos.length > 1 ? (
           <Polyline
             positions={pontos.map((p) => [p.lat, p.lng] as [number, number])}
-            pathOptions={{ color: MAP_COLORS.polyline, weight: 3, opacity: 0.7 }}
+            pathOptions={{ color: resolverCor(MAP_COLORS.polyline), weight: 3, opacity: 0.6 }}
           />
         ) : null}
         {pontos.map((p) =>
@@ -96,7 +99,7 @@ export function FleetMap({
               key={p.id}
               center={[p.lat, p.lng]}
               radius={9}
-              pathOptions={{ color: p.cor, fillColor: p.cor, fillOpacity: 0.85, weight: 2 }}
+              pathOptions={{ color: resolverCor(p.cor), fillColor: resolverCor(p.cor), fillOpacity: 0.85, weight: 2 }}
             >
               <Popup>
                 <strong>{p.titulo}</strong>

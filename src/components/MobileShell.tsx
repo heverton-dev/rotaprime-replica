@@ -28,7 +28,6 @@ import { ConfirmDialog, Modal } from "@/shared";
 import { AlertaModal } from "@/components/estafeta/AlertaModal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { Logo } from "@/shared";
 
 const tabs = [
@@ -201,7 +200,7 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
             <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
               {!online ? (
                 <>
-                  <WifiOff className="size-3.5 text-warning" /> Sem rede — os registos ficam guardados no telemóvel
+                  <WifiOff className="size-3.5 text-warning-foreground dark:text-warning" /> Sem rede — os registos ficam guardados no telemóvel
                 </>
               ) : pendentes > 0 ? (
                 <>
@@ -229,7 +228,7 @@ export function MobileShell({ titulo, children, acoes }: { titulo: string; child
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
                   "touch-target relative flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  ativo ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                  ativo ? "text-primary-text" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <span

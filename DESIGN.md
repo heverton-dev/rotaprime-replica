@@ -1,48 +1,53 @@
 ---
 name: Prime Router
-description: Gestão de frota, rotas e estafetas com identidade CTT — sóbria, operacional, vermelho como ação.
+description: Gestão de frota, rotas e estafetas com identidade CTT — grafite corporativo, vermelho como ação.
 colors:
-  primary: "oklch(0.575 0.232 28.5)"
+  primary: "oklch(0.555 0.215 27.5)"
   primary-foreground: "oklch(0.99 0 0)"
-  secondary: "oklch(0.32 0.088 253)"
-  secondary-foreground: "oklch(0.985 0.003 250)"
-  background: "oklch(0.985 0.002 250)"
-  foreground: "oklch(0.22 0.02 255)"
+  primary-text: "oklch(0.52 0.2 27.5)"
+  secondary: "oklch(0.26 0.004 285)"
+  secondary-foreground: "oklch(0.97 0.002 285)"
+  background: "oklch(0.975 0.002 285)"
+  foreground: "oklch(0.19 0.003 285)"
   card: "oklch(1 0 0)"
-  muted: "oklch(0.955 0.005 255)"
-  muted-foreground: "oklch(0.5 0.02 255)"
-  accent: "oklch(0.945 0.012 253)"
-  border: "oklch(0.905 0.008 255)"
-  destructive: "oklch(0.56 0.225 27)"
-  success: "oklch(0.47 0.125 152)"
-  warning: "oklch(0.73 0.165 65)"
-  info: "oklch(0.52 0.12 253)"
-  sidebar: "oklch(0.28 0.075 253)"
-  dark-background: "oklch(0.175 0.012 255)"
-  dark-card: "oklch(0.225 0.015 255)"
+  muted: "oklch(0.955 0.002 285)"
+  muted-foreground: "oklch(0.46 0.006 285)"
+  accent: "oklch(0.94 0.003 285)"
+  border: "oklch(0.905 0.003 285)"
+  input: "oklch(0.64 0.005 285)"
+  destructive: "oklch(0.52 0.19 20)"
+  success: "oklch(0.47 0.12 150)"
+  warning: "oklch(0.76 0.15 75)"
+  info: "oklch(0.5 0.12 250)"
+  sidebar: "oklch(0.23 0.004 285)"
+  dark-background: "oklch(0.15 0.003 285)"
+  dark-card: "oklch(0.19 0.004 285)"
+  dark-primary: "oklch(0.575 0.2 27.5)"
+  dark-primary-text: "oklch(0.72 0.15 27.5)"
+  dark-sidebar: "oklch(0.12 0.003 285)"
 typography:
   body:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
   title:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 700
     lineHeight: 1.2
   label:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 600
-    letterSpacing: "0.05em"
+    letterSpacing: "0.06em"
   caption:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.625rem"
     fontWeight: 500
     lineHeight: 1.4
   compact:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.4
@@ -72,32 +77,33 @@ components:
     rounded: "{rounded.lg}"
     padding: "24px"
   mobile-header:
-    backgroundColor: "{colors.secondary}"
+    backgroundColor: "{colors.sidebar}"
     textColor: "{colors.secondary-foreground}"
 ---
 
 ## Overview
 
-Ferramenta de operação, não de marketing: o gestor lê estados de relance e o estafeta toca botões grandes na rua. Identidade CTT — vermelho reservado para ação e marca, azul escuro para estrutura (barra lateral, cabeçalho mobile). Modo claro e escuro obrigatórios, ambos por tokens semânticos em `src/styles.css`.
+Ferramenta de operação corporativa, não de marketing: o gestor lê estados de relance e o estafeta toca botões grandes na rua. Direção "Grafite com elementos Sede": grafite neutro (sem azul) para a estrutura, superfícies brancas com elevação suave, e o vermelho CTT reservado para ação e marca. Modo claro e escuro obrigatórios, ambos por tokens semânticos em `src/styles.css`.
 
 ## Colors
 
-- **Vermelho (primary)**: botões principais, item ativo do menu, anel de foco, marca. Nunca como fundo de áreas grandes.
-- **Azul escuro (secondary/sidebar)**: navegação e cabeçalhos.
-- **Estados**: success = entregue, info = em curso, warning = alerta de SLA, destructive = insucesso, muted = pendente. Os mesmos papéis no mapa (marcadores) e nos distintivos.
-- Nunca usar cores fixas em componentes; só tokens.
+- **Vermelho (primary)**: botões principais, item ativo do menu, anel de foco, marca. Nunca como fundo de áreas grandes. Para texto vermelho use `text-primary-text` (no escuro fica mais claro para passar 4,5:1).
+- **Grafite (secondary/sidebar)**: navegação, cabeçalho mobile, estruturas. Neutro com leve tom frio (matiz 285), nunca azul-marinho.
+- **Estados**: success = entregue, info = em curso, warning = alerta de SLA, destructive = insucesso, muted = pendente. Os mesmos papéis no mapa (`corDoEstado` em `src/shared/tones.ts`, resolvidos em tempo real pelo tema) e nos distintivos.
+- **Campos**: `--input` a ≥3:1 contra o fundo (WCAG 1.4.11); `--border` só para divisórias.
+- Nunca usar cores fixas em componentes; só tokens. Exceção: o símbolo do logótipo (vermelho CTT e grafite sólidos).
 
 ## Typography
 
-Inter em toda a aplicação. Títulos de página 20–24px negrito; corpo 14px; etiquetas pequenas em maiúsculas com espaçamento aberto (nome de utilizador no cabeçalho, marca).
+Public Sans em toda a aplicação (neutra, institucional, algarismos claros em tabelas). Títulos de página 20–24px negrito; corpo 14px; etiquetas pequenas em maiúsculas com espaçamento aberto (nome de utilizador no cabeçalho, marca).
 
 ## Layout
 
-Painel: barra lateral fixa de 248px + cabeçalho com título, descrição e ações; conteúdo com 32px de margem lateral no desktop, 16px no telemóvel. App do estafeta: coluna única até 672px, cabeçalho fixo azul, separadores inferiores, alvos de toque ≥ 44px (`touch-target`).
+Painel: barra lateral fixa de 248px + cabeçalho com título, descrição e ações; conteúdo com 32px de margem lateral no desktop, 16px no telemóvel. App do estafeta: coluna única até 672px, cabeçalho fixo em grafite, separadores inferiores, alvos de toque ≥ 44px (`touch-target`).
 
 ## Elevation & Depth
 
-Plano. Cartões com borda fina e sombra mínima (`elev-1`); `elev-2` só para camadas flutuantes.
+Elementos Sede: cartões com borda fina e sombra curta de duas camadas (`elev-1`); `elev-2` só para camadas flutuantes (menus, gavetas, diálogos). Nada de sombras largas sob bordas.
 
 ## Shapes
 
@@ -110,4 +116,8 @@ Cartões shadcn para agrupar; `StatusBadge` com fundo translúcido do tom do est
 ## Do's and Don'ts
 
 - Faça: um único vermelho por ecrã como ação principal; estados sempre com texto, não só cor.
-- Não faça: gradientes, fundos decorativos, cores fixas nos componentes, textos em português do Brasil.
+- Não faça: gradientes, fundos decorativos, cores fixas nos componentes, azul-marinho estrutural, easing com ressalto, textos em português do Brasil.
+
+## Theme
+
+`src/lib/tema.ts` resolve sempre a classe `dark` ou `light` na raiz (incluindo a preferência do SO em "sistema"), e o `__root` injeta `SCRIPT_TEMA` antes da primeira pintura. Há uma única definição de modo escuro (`.dark`). Mapas: mosaicos OSM escurecidos por filtro CSS no modo escuro.

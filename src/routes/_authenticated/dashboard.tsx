@@ -282,7 +282,7 @@ function Dashboard() {
           {rotasFiltradas.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Ainda não há rotas para hoje.{" "}
-              <Link to="/rotas" className="font-semibold text-primary">
+              <Link to="/rotas" className="font-semibold text-primary-text">
                 Criar rota
               </Link>
             </p>

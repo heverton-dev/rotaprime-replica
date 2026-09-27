@@ -7,7 +7,7 @@ export const toneText: Record<Tone, string> = {
   success: "text-success",
   warning: "text-warning-foreground dark:text-warning",
   destructive: "text-destructive",
-  primary: "text-primary",
+  primary: "text-primary-text",
 };
 
 export const toneSoft: Record<Tone, string> = {
@@ -16,17 +16,39 @@ export const toneSoft: Record<Tone, string> = {
   success: "bg-success/12 text-success",
   warning: "bg-warning/18 text-warning-foreground dark:text-warning",
   destructive: "bg-destructive/12 text-destructive",
-  primary: "bg-primary/12 text-primary",
+  primary: "bg-primary/12 text-primary-text",
 };
 
-/** Cores temáticas para elementos visuais gráficos (Leaflet / Canvas / SVG) alinhadas com DESIGN.md. */
+/**
+ * Cores para elementos gráficos (Leaflet / Canvas / SVG). São referências a tokens de
+ * src/styles.css; resolva-as com `resolverCor` no momento de desenhar para seguir o tema.
+ */
 export const MAP_COLORS = {
-  polyline: "oklch(0.32 0.088 253)", // secondary
-  estafeta: "oklch(0.22 0.02 255)",  // foreground
-  pendente: "oklch(0.5 0.02 255)",   // muted-foreground
-  em_curso: "oklch(0.52 0.12 253)",  // info
-  concluida: "oklch(0.47 0.125 152)",// success
-  insucesso: "oklch(0.56 0.225 27)", // destructive
-  reversa: "oklch(0.73 0.165 65)",   // warning
+  polyline: "var(--foreground)",
+  estafeta: "var(--foreground)",
+  pendente: "var(--muted-foreground)",
+  em_curso: "var(--info)",
+  concluida: "var(--success)",
+  insucesso: "var(--destructive)",
+  reversa: "var(--warning)",
 } as const;
 
+/** Cor do marcador de cada estado de parada. */
+export const CORES_ESTADO: Record<string, string> = {
+  pendente: MAP_COLORS.pendente,
+  em_curso: MAP_COLORS.em_curso,
+  concluida: MAP_COLORS.concluida,
+  insucesso: MAP_COLORS.insucesso,
+  reversa: MAP_COLORS.reversa,
+};
+
+export function corDoEstado(estado: string): string {
+  return CORES_ESTADO[estado] ?? MAP_COLORS.pendente;
+}
+
+/** Converte `var(--token)` no valor calculado; outras cores passam inalteradas. */
+export function resolverCor(cor: string): string {
+  const m = /^var\((--[\w-]+)\)$/.exec(cor);
+  if (!m || typeof document === "undefined") return cor;
+  return getComputedStyle(document.documentElement).getPropertyValue(m[1]!).trim() || cor;
+}

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
+import { corDoEstado } from "@/shared/tones";
 import { StatusBadge } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,13 +32,6 @@ export const Route = createFileRoute("/_authenticated/app/")({
   component: RotaDoDia,
 });
 
-const CORES: Record<string, string> = {
-  pendente: "#94a3b8",
-  em_curso: "#1f6feb",
-  concluida: "#15803d",
-  insucesso: "#e30613",
-  reversa: "#ea8c0c",
-};
 
 function RotaDoDia() {
   const { user } = useAuth();
@@ -96,7 +90,7 @@ function RotaDoDia() {
       lng: s.lng as number,
       titulo: `#${s.ordem} ${s.cliente}`,
       subtitulo: s.morada,
-      cor: CORES[s.estado] ?? "#94a3b8",
+      cor: corDoEstado(s.estado),
     }));
 
   async function sincronizar() {

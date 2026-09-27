@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
+import { corDoEstado } from "@/shared/tones";
 import { StatusBadge } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -45,13 +46,6 @@ export const Route = createFileRoute("/_authenticated/rotas/$id")({
   component: DetalheRota,
 });
 
-const CORES: Record<string, string> = {
-  pendente: "#94a3b8",
-  em_curso: "#1f6feb",
-  concluida: "#15803d",
-  insucesso: "#e30613",
-  reversa: "#ea8c0c",
-};
 
 function DetalheRota() {
   const { id } = Route.useParams();
@@ -162,7 +156,7 @@ function DetalheRota() {
       lng: s.lng as number,
       titulo: `#${s.ordem} ${s.cliente}`,
       subtitulo: s.morada,
-      cor: CORES[s.estado] ?? "#94a3b8",
+      cor: corDoEstado(s.estado),
     }));
 
   const estadoRota = rota.data

@@ -27,15 +27,8 @@ export const Route = createFileRoute("/_authenticated/mapa")({
   component: MapaAoVivo,
 });
 
-import { MAP_COLORS } from "@/shared/tones";
+import { MAP_COLORS, corDoEstado } from "@/shared/tones";
 
-const CORES: Record<string, string> = {
-  pendente: MAP_COLORS.pendente,
-  em_curso: MAP_COLORS.em_curso,
-  concluida: MAP_COLORS.concluida,
-  insucesso: MAP_COLORS.insucesso,
-  reversa: MAP_COLORS.reversa,
-};
 const COR_ESTAFETA = MAP_COLORS.estafeta;
 
 function MapaAoVivo() {
@@ -133,7 +126,7 @@ function MapaAoVivo() {
         lng: s.lng as number,
         titulo: `#${s.ordem} ${s.cliente}`,
         subtitulo: `${s.morada} · ${STOP_ESTADOS[s.estado as keyof typeof STOP_ESTADOS]?.label ?? s.estado}`,
-        cor: CORES[s.estado] ?? "#94a3b8",
+        cor: corDoEstado(s.estado),
       })),
     ...locsComAlerta.map((l) => ({
       id: `loc-${l.user_id}`,

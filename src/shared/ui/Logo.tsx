@@ -35,19 +35,9 @@ export function Logo({ className, iconOnly = false, size = "md" }: LogoProps) {
           xmlns="http://www.w3.org/2000/svg"
           className="w-full h-full"
         >
-          <defs>
-            <linearGradient id="logo-bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#E30613" />
-              <stop offset="100%" stopColor="#BA000D" />
-            </linearGradient>
-            <linearGradient id="logo-pin-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#0F2439" />
-              <stop offset="100%" stopColor="#1E3A5F" />
-            </linearGradient>
-          </defs>
 
-          {/* Fundo gradiente vermelho dinâmico */}
-          <rect width="64" height="64" rx="16" fill="url(#logo-bg-grad)" />
+          {/* Fundo vermelho CTT */}
+          <rect width="64" height="64" rx="16" fill="#D41A1D" />
 
           {/* Rota fantasma de velocidade */}
           <path
@@ -72,10 +62,10 @@ export function Logo({ className, iconOnly = false, size = "md" }: LogoProps) {
           <circle cx="28" cy="20" r="3" fill="#FFFFFF" />
           <circle cx="40" cy="32" r="3" fill="#FFFFFF" />
 
-          {/* Pin de entrega CTT escuro com ponto de precisão */}
+          {/* Pin de entrega em grafite com ponto de precisão */}
           <path
             d="M49 14 C46.2 14 44 16.2 44 19 C44 22.8 49 28 49 28 C49 28 54 22.8 54 19 C54 16.2 51.8 14 49 14 Z"
-            fill="url(#logo-pin-grad)"
+            fill="#1D1D1F"
           />
           <circle cx="49" cy="18.5" r="1.8" fill="#FFFFFF" />
         </svg>
@@ -85,7 +75,7 @@ export function Logo({ className, iconOnly = false, size = "md" }: LogoProps) {
       {!iconOnly && (
         <div className="flex flex-col leading-none">
           <span className={cn("font-black tracking-tight text-foreground", textSizeClasses)}>
-            PRIME<span className="text-primary">ROUTER</span>
+            PRIME<span className="text-primary-text">ROUTER</span>
           </span>
           <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase mt-0.5">
             Gestão de Entregas
