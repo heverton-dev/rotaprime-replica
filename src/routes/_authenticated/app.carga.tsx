@@ -2,8 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Camera,
   Check,
   ChevronRight,
+  FileSignature,
   Loader2,
   Package,
   PackageCheck,
@@ -16,6 +18,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
 import { LeitorCodigo, suportaLeitor } from "@/components/estafeta/LeitorCodigo";
+import { LeitorOCR } from "@/components/estafeta/LeitorOCR";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -79,6 +82,9 @@ function CargaDoDia() {
   const [filtro, setFiltro] = useState("todas");
   const [conferidos, setConferidos] = useState<Record<string, boolean>>({});
   const [novoAberto, setNovoAberto] = useState(false);
+  const [menuCriarAberto, setMenuCriarAberto] = useState(false);
+  const [ocrAberto, setOcrAberto] = useState(false);
+  const [leitorExclusivoAberto, setLeitorExclusivoAberto] = useState(false);
   const [iniciarAberto, setIniciarAberto] = useState(false);
   const [aIniciar, setAIniciar] = useState(false);
   const [aCriar, setACriar] = useState(false);
@@ -276,7 +282,7 @@ function CargaDoDia() {
               <Button
                 variant="outline"
                 className="touch-target flex-1"
-                onClick={() => setNovoAberto(true)}
+                onClick={() => setMenuCriarAberto(true)}
               >
                 <Plus /> Acrescentar parada
               </Button>
@@ -387,6 +393,12 @@ function CargaDoDia() {
           proximaOrdem={(lista.reduce((m, s) => Math.max(m, s.ordem), 0) || 0) + 1}
           userId={user.id}
           onGuardado={() => void qc.invalidateQueries({ queryKey: ["minhas-paradas"] })}
+          menuCriarAberto={menuCriarAberto}
+          setMenuCriarAberto={setMenuCriarAberto}
+          ocrAberto={ocrAberto}
+          setOcrAberto={setOcrAberto}
+          leitorExclusivoAberto={leitorExclusivoAberto}
+          setLeitorExclusivoAberto={setLeitorExclusivoAberto}
         />
       ) : null}
 
@@ -414,6 +426,12 @@ function NovaParadaModal({
   proximaOrdem,
   userId,
   onGuardado,
+  menuCriarAberto,
+  setMenuCriarAberto,
+  ocrAberto,
+  setOcrAberto,
+  leitorExclusivoAberto,
+  setLeitorExclusivoAberto
 }: {
   aberto: boolean;
   onAbertoChange: (v: boolean) => void;
@@ -421,6 +439,12 @@ function NovaParadaModal({
   proximaOrdem: number;
   userId: string;
   onGuardado: () => void;
+  menuCriarAberto: boolean;
+  setMenuCriarAberto: (v: boolean) => void;
+  ocrAberto: boolean;
+  setOcrAberto: (v: boolean) => void;
+  leitorExclusivoAberto: boolean;
+  setLeitorExclusivoAberto: (v: boolean) => void;
 }) {
   const [tipo, setTipo] = useState("entrega");
   const [cliente, setCliente] = useState("");
@@ -434,7 +458,10 @@ function NovaParadaModal({
   const [aGuardar, setAGuardar] = useState(false);
   const [leitorAberto, setLeitorAberto] = useState(false);
   const [guardada, setGuardada] = useState(false);
-  const leitor = suportaLeitor();
+  const [leitor, setLeitor] = useState(false);
+  useEffect(() => {
+    setLeitor(suportaLeitor());
+  }, []);
 
   function limpar() {
     setTipo("entrega");
@@ -635,6 +662,47 @@ function NovaParadaModal({
         </div>
       </Modal>
       <LeitorCodigo aberto={leitorAberto} onAbertoChange={setLeitorAberto} onLido={aoLer} />
+      
+      <LeitorCodigo 
+        aberto={leitorExclusivoAberto} 
+        onAbertoChange={setLeitorExclusivoAberto} 
+        onLido={(codigoLido) => {
+          aoLer(codigoLido);
+          onAbertoChange(true);
+        }} 
+      />
+      
+      <LeitorOCR 
+        aberto={ocrAberto} 
+        onAbertoChange={setOcrAberto} 
+        onExtraido={(dados) => {
+          if(dados.cliente) setCliente(dados.cliente);
+          if(dados.morada) setMorada(dados.morada);
+          if(dados.codigo) setCodigo(dados.codigo);
+          onAbertoChange(true);
+        }} 
+      />
+
+      <Modal 
+        aberto={menuCriarAberto} 
+        onAbertoChange={setMenuCriarAberto} 
+        titulo="Acrescentar Parada" 
+        descricao="Escolha o método de preenchimento:" 
+        largura="sm" 
+        rodape={<Button variant="outline" onClick={() => setMenuCriarAberto(false)}>Cancelar</Button>}
+      >
+        <div className="grid grid-cols-1 gap-3 pt-2">
+           <Button onClick={() => { setMenuCriarAberto(false); setLeitorExclusivoAberto(true); }} className="h-16 flex justify-start pl-6 gap-4" variant="secondary">
+             <ScanBarcode className="size-6 text-primary" /> Ler Código de Barras / QR
+           </Button>
+           <Button onClick={() => { setMenuCriarAberto(false); setOcrAberto(true); }} className="h-16 flex justify-start pl-6 gap-4" variant="secondary">
+             <Camera className="size-6 text-primary" /> Foto Inteligente (OCR)
+           </Button>
+           <Button onClick={() => { setMenuCriarAberto(false); onAbertoChange(true); }} className="h-16 flex justify-start pl-6 gap-4" variant="secondary">
+             <FileSignature className="size-6 text-primary" /> Preenchimento Manual
+           </Button>
+        </div>
+      </Modal>
     </>
   );
 }

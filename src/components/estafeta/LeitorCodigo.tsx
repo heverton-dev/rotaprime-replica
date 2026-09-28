@@ -1,20 +1,26 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useId, useCallback } from "react";
 import { ScanBarcode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/shared";
+import type { Html5Qrcode } from "html5-qrcode";
 
-type Detetor = {
-  detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]>;
-};
-type DetetorCtor = new (opts?: { formats?: string[] }) => Detetor;
-
-/** Leitor de códigos de barras/QR com a câmara (API BarcodeDetector quando disponível). */
 export function suportaLeitor() {
-  return (
-    typeof window !== "undefined" &&
-    "BarcodeDetector" in window &&
-    !!navigator.mediaDevices?.getUserMedia
-  );
+  return typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
+}
+
+async function pararScanner(scanner: Html5Qrcode | null) {
+  if (!scanner) return;
+  try {
+    // getState() retorna: NOT_STARTED=1, SCANNING=2, PAUSED=3
+    const state = (scanner as any).getState?.() ?? 0;
+    if (state === 2 || state === 3) {
+      await scanner.stop();
+    }
+    scanner.clear();
+  } catch {
+    // silencioso — o scanner pode já estar parado
+    try { scanner.clear(); } catch { /* noop */ }
+  }
 }
 
 export function LeitorCodigo({
@@ -26,66 +32,93 @@ export function LeitorCodigo({
   onAbertoChange: (v: boolean) => void;
   onLido: (codigo: string) => void;
 }) {
-  const video = useRef<HTMLVideoElement>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [ultimo, setUltimo] = useState<string | null>(null);
+  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const lendoRef = useRef(false); // evita double-fire após leitura
+  const reactId = useId();
+  const idContainer = `leitor-qrcode-${reactId.replace(/:/g, "")}`;
+
+  const onLidoStable = useRef(onLido);
+  onLidoStable.current = onLido;
+
+  const fechar = useCallback(() => onAbertoChange(false), [onAbertoChange]);
 
   useEffect(() => {
-    if (!aberto) return;
-    let ativo = true;
-    let stream: MediaStream | null = null;
-    let temporizador = 0;
+    if (!aberto) {
+      // Fechar: parar câmara de forma segura
+      const scanner = scannerRef.current;
+      scannerRef.current = null;
+      lendoRef.current = false;
+      pararScanner(scanner);
+      return;
+    }
+
+    // Abrir: iniciar câmara
     setErro(null);
-    setUltimo(null);
-    (async () => {
-      if (!suportaLeitor()) {
-        setErro("Este navegador não lê códigos com a câmara. Escreva o código manualmente.");
-        return;
-      }
+    lendoRef.current = false;
+    let cancelado = false;
+
+    const iniciar = async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
+        const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
+
+        if (cancelado) return;
+
+        const scanner = new Html5Qrcode(idContainer, {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.ITF,
+            Html5QrcodeSupportedFormats.DATA_MATRIX,
+          ],
         });
-        if (!ativo || !video.current) return;
-        video.current.srcObject = stream;
-        await video.current.play();
-        const Ctor = (window as unknown as { BarcodeDetector: DetetorCtor }).BarcodeDetector;
-        const detetor = new Ctor({
-          formats: ["code_128", "code_39", "ean_13", "ean_8", "qr_code", "itf", "data_matrix"],
-        });
-        const ler = async () => {
-          if (!ativo || !video.current) return;
-          try {
-            const r = await detetor.detect(video.current);
-            const v = r[0]?.rawValue?.trim();
-            if (v) {
-              setUltimo(v);
-              if ("vibrate" in navigator) navigator.vibrate?.(60);
-              onLido(v);
-              onAbertoChange(false);
-              return;
-            }
-          } catch {
-            /* frame inválido; tenta o próximo */
-          }
-          temporizador = window.setTimeout(() => void ler(), 250);
-        };
-        void ler();
+
+        scannerRef.current = scanner;
+
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 150 } },
+          (decodedText) => {
+            if (lendoRef.current || cancelado) return;
+            const v = decodedText.trim();
+            if (!v) return;
+            lendoRef.current = true;
+            if ("vibrate" in navigator) navigator.vibrate?.(60);
+            onLidoStable.current(v);
+            // Fechar após leitura — seguro
+            pararScanner(scannerRef.current).then(() => {
+              scannerRef.current = null;
+              if (!cancelado) onAbertoChange(false);
+            });
+          },
+          () => { /* ignorar erros de frame */ }
+        );
       } catch {
-        setErro("Sem acesso à câmara. Permita a câmara nas definições ou escreva o código.");
+        if (!cancelado) {
+          setErro("Sem acesso à câmara. Permita o acesso ou use o preenchimento manual.");
+        }
       }
-    })();
-    return () => {
-      ativo = false;
-      window.clearTimeout(temporizador);
-      stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [aberto, onAbertoChange, onLido]);
+
+    // Aguardar DOM renderizar a div antes de montar o scanner
+    const t = setTimeout(iniciar, 150);
+
+    return () => {
+      cancelado = true;
+      clearTimeout(t);
+      const scanner = scannerRef.current;
+      scannerRef.current = null;
+      pararScanner(scanner);
+    };
+  }, [aberto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Modal
       aberto={aberto}
-      onAbertoChange={onAbertoChange}
+      onAbertoChange={fechar}
       titulo="Ler código da etiqueta"
       descricao="Aponte a câmara ao código de barras ou QR da etiqueta CTT."
       largura="sm"
@@ -95,21 +128,15 @@ export function LeitorCodigo({
         </span>
       }
       rodape={
-        <Button variant="outline" onClick={() => onAbertoChange(false)}>
+        <Button variant="outline" onClick={fechar}>
           Fechar
         </Button>
       }
     >
-      <div className="relative overflow-hidden rounded-md bg-foreground/90">
-        <video ref={video} className="aspect-[3/4] w-full object-cover" muted playsInline />
-        <div className="pointer-events-none absolute inset-x-8 top-1/2 h-24 -translate-y-1/2 rounded-md border-2 border-primary/80 shadow-[0_0_0_9999px_oklch(0_0_0/0.35)]" />
+      <div className="relative overflow-hidden rounded-md bg-foreground/5 min-h-[300px]">
+        <div id={idContainer} className="w-full h-full" />
       </div>
       {erro ? <p className="mt-3 text-sm text-destructive">{erro}</p> : null}
-      {ultimo ? (
-        <p className="mt-3 text-sm">
-          Lido: <span className="numeric-data">{ultimo}</span>
-        </p>
-      ) : null}
     </Modal>
   );
 }
