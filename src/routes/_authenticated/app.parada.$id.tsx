@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Camera, Navigation, PhoneCall, PenTool, CheckCircle2, AlertCircle } from "lucide-react";
@@ -20,7 +20,7 @@ import { SignaturePad } from "@/components/SignaturePad";
 import { SignatureFullScreenModal } from "@/components/SignatureFullScreenModal";
 import { gerarDeviceFingerprint, verificarDesvioRelogio } from "@/lib/seguranca";
 import { Badge } from "@/components/ui/badge";
-import { abrirNavegacao } from "@/lib/geo/navegacaoAssistida";
+import { abrirNavegacao, isIosDevice } from "@/lib/geo/navegacaoAssistida";
 import { aplicarCarimboCriptografico } from "@/lib/imagem/carimboCripto";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +55,7 @@ function Parada() {
   const navigate = useNavigate();
   const { user, isGod } = useAuth();
   const { posicao, telemetria, erro } = useGeolocalizacao();
+  const isIos = useMemo(() => isIosDevice(), []);
 
   const [itens, setItens] = useState<Record<string, boolean>>({});
   const [assinatura, setAssinatura] = useState("");
@@ -345,13 +346,13 @@ function Parada() {
                     morada: p.morada,
                     cliente: p.cliente,
                   },
-                  "waze",
+                  isIos ? "apple" : "waze",
                 )
               }
-              title="Navegar com Waze"
-              aria-label="Navegar com Waze"
+              title={isIos ? "Navegar com Apple Maps" : "Navegar com Waze"}
+              aria-label={isIos ? "Navegar com Apple Maps" : "Navegar com Waze"}
             >
-              <Navigation className="size-4 text-primary" />
+              <Navigation className={cn("size-4", isIos ? "text-sky-500" : "text-primary")} />
             </Button>
             <Button
               variant="outline"
@@ -392,10 +393,11 @@ function Parada() {
               ? `${distancia} m do local · tolerância ${GEOFENCE_RAIO_M} m`
               : (erro ?? "A obter localização…")}
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className={cn("grid gap-2", isIos ? "grid-cols-3" : "grid-cols-2")}>
             <Button
               variant="outline"
-              className="touch-target"
+              className="touch-target px-2"
+              title="Navegar com Waze"
               onClick={() =>
                 abrirNavegacao(
                   {
@@ -412,7 +414,8 @@ function Parada() {
             </Button>
             <Button
               variant="outline"
-              className="touch-target"
+              className="touch-target px-2"
+              title="Navegar com Google Maps"
               onClick={() =>
                 abrirNavegacao(
                   {
@@ -427,6 +430,26 @@ function Parada() {
             >
               <Navigation className="mr-1.5 size-4 text-success" /> Maps
             </Button>
+            {isIos ? (
+              <Button
+                variant="outline"
+                className="touch-target px-2"
+                title="Navegar com Apple Maps no iPhone"
+                onClick={() =>
+                  abrirNavegacao(
+                    {
+                      lat: p?.lat,
+                      lng: p?.lng,
+                      morada: p?.morada,
+                      cliente: p?.cliente,
+                    },
+                    "apple",
+                  )
+                }
+              >
+                <Navigation className="mr-1.5 size-4 text-sky-500" /> Apple
+              </Button>
+            ) : null}
           </div>
 
           <Button

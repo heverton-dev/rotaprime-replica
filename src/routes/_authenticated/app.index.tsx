@@ -21,7 +21,7 @@ import {
   paradaFechada,
   reotimizarRota,
 } from "@/lib/routing/reotimizacao";
-import { abrirNavegacao } from "@/lib/geo/navegacaoAssistida";
+import { abrirNavegacao, isIosDevice } from "@/lib/geo/navegacaoAssistida";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/app/")({
@@ -48,6 +48,7 @@ function RotaDoDia() {
   const [pendentes, setPendentes] = useState(0);
   const [abaParadas, setAbaParadas] = useState<string>("pendentes");
   const [pesquisa, setPesquisa] = useState("");
+  const isIos = useMemo(() => isIosDevice(), []);
 
   useEffect(() => {
     const ler = () => setPendentes(tamanhoFila());
@@ -316,11 +317,12 @@ function RotaDoDia() {
                   <h4 className="font-semibold text-sm line-clamp-1">{proximaParada.cliente}</h4>
                   <p className="text-xs text-muted-foreground line-clamp-1">{proximaParada.morada}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className={cn("grid gap-2 pt-1", isIos ? "grid-cols-3" : "grid-cols-2")}>
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 text-xs bg-background"
+                    className="h-8 text-xs bg-background px-2"
+                    title="Navegar com Waze"
                     onClick={() =>
                       abrirNavegacao(
                         {
@@ -338,7 +340,8 @@ function RotaDoDia() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 text-xs bg-background"
+                    className="h-8 text-xs bg-background px-2"
+                    title="Navegar com Google Maps"
                     onClick={() =>
                       abrirNavegacao(
                         {
@@ -353,6 +356,27 @@ function RotaDoDia() {
                   >
                     <Navigation className="mr-1.5 size-3.5 text-success" /> Maps
                   </Button>
+                  {isIos ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs bg-background px-2"
+                      title="Navegar com Apple Maps no iPhone"
+                      onClick={() =>
+                        abrirNavegacao(
+                          {
+                            lat: proximaParada.lat,
+                            lng: proximaParada.lng,
+                            morada: proximaParada.morada,
+                            cliente: proximaParada.cliente,
+                          },
+                          "apple",
+                        )
+                      }
+                    >
+                      <Navigation className="mr-1.5 size-3.5 text-sky-500" /> Apple
+                    </Button>
+                  ) : null}
                 </div>
               </CardContent>
             </Card>

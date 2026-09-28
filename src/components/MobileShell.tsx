@@ -169,7 +169,10 @@ export function MobileShell({
               <Siren className="size-5" />
             </BotaoCabecalho>
             {mostrarInstalar ? (
-              <BotaoCabecalho label="Instalar a app no telemóvel" onClick={() => void instalar()}>
+              <BotaoCabecalho
+                label={pwa.desktop ? "Instalar a app no computador (PWA)" : "Instalar a app no telemóvel (PWA)"}
+                onClick={() => void instalar()}
+              >
                 <Download className="size-5" />
               </BotaoCabecalho>
             ) : null}
@@ -309,48 +312,115 @@ export function MobileShell({
       <Modal
         aberto={instrucoesIos}
         onAbertoChange={setInstrucoesIos}
-        titulo="Instalar no ecrã inicial"
-        descricao="A app fica com ícone próprio, abre em ecrã inteiro e funciona sem rede."
+        titulo={pwa.desktop ? "Instalar no computador / desktop" : "Instalar no ecrã inicial"}
+        descricao="A app funciona em janela própria independente do navegador e opera em modo offline."
         largura="sm"
-        rodape={<Button onClick={() => setInstrucoesIos(false)}>Percebi</Button>}
+        rodape={
+          <div className="flex w-full items-center justify-between gap-2">
+            {pwa.disponivel ? (
+              <Button
+                variant="default"
+                size="sm"
+                onClick={async () => {
+                  const r = await pwa.instalar();
+                  if (r === "aceite") {
+                    setInstrucoesIos(false);
+                    toast.success("Aplicação instalada com sucesso!");
+                  }
+                }}
+              >
+                Instalar agora
+              </Button>
+            ) : null}
+            <Button variant="outline" size="sm" onClick={() => setInstrucoesIos(false)} className="ml-auto">
+              Fechar
+            </Button>
+          </div>
+        }
       >
-        <ol className="space-y-3 text-sm">
-          <li className="flex gap-3">
-            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">
-              1
-            </span>
-            <span>
-              {pwa.ios ? (
-                <>
-                  Toque em <Share className="mx-0.5 inline size-4 align-text-bottom" />{" "}
-                  <strong>Partilhar</strong> na barra do Safari.
-                </>
-              ) : (
-                <>
-                  Abra o menu do navegador (<strong>⋮</strong>) no canto superior direito.
-                </>
-              )}
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">
-              2
-            </span>
-            <span>
-              Escolha{" "}
-              <strong>{pwa.ios ? "Adicionar ao ecrã principal" : "Instalar aplicação"}</strong>.
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">
-              3
-            </span>
-            <span>
-              Confirme com <strong>Adicionar</strong>. O ícone Prime Router aparece junto às outras
-              apps.
-            </span>
-          </li>
-        </ol>
+        {pwa.desktop ? (
+          <ol className="space-y-3 text-sm">
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                1
+              </span>
+              <span>
+                No Chrome ou Edge, clique no <strong>ícone de instalação (⤓ ou monitor)</strong> à direita na barra de endereços (URL).
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                2
+              </span>
+              <span>
+                Ou clique no menu do navegador (<strong>⋮</strong> ou <strong>⋯</strong>) &gt; <strong>Guardar e partilhar</strong> &gt; <strong>Instalar Prime Router</strong>.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                3
+              </span>
+              <span>
+                Confirme em <strong>Instalar</strong>. A aplicação abrirá como janela nativa no seu ambiente de trabalho.
+              </span>
+            </li>
+          </ol>
+        ) : pwa.ios ? (
+          <ol className="space-y-3 text-sm">
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                1
+              </span>
+              <span>
+                Toque no botão <Share className="mx-0.5 inline size-4 align-text-bottom text-primary" />{" "}
+                <strong>Partilhar</strong> na barra de ferramentas do Safari.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                2
+              </span>
+              <span>
+                Desça a lista e selecione <strong>Adicionar ao ecrã principal</strong>.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                3
+              </span>
+              <span>
+                Toque em <strong>Adicionar</strong> no canto superior direito para concluir.
+              </span>
+            </li>
+          </ol>
+        ) : (
+          <ol className="space-y-3 text-sm">
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                1
+              </span>
+              <span>
+                Abra o menu do navegador (<strong>⋮</strong>) no canto superior direito do telemóvel ou tablet.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                2
+              </span>
+              <span>
+                Selecione <strong>Instalar aplicação</strong> ou <strong>Adicionar ao ecrã principal</strong>.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                3
+              </span>
+              <span>
+                Confirme a instalação. O ícone da app surgirá no menu do seu dispositivo.
+              </span>
+            </li>
+          </ol>
+        )}
       </Modal>
     </div>
   );

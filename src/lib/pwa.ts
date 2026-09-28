@@ -7,11 +7,26 @@ type EventoInstalacao = Event & {
 
 let eventoGuardado: EventoInstalacao | null = null;
 if (typeof window !== "undefined") {
+  // Registra Service Worker para habilitar instalação PWA no Chromium, Edge, Safari e Android
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => {
+          console.debug("[PWA] Service Worker registado:", reg.scope);
+        })
+        .catch((err) => {
+          console.debug("[PWA] Falha ao registar Service Worker:", err);
+        });
+    });
+  }
+
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     eventoGuardado = e as EventoInstalacao;
     window.dispatchEvent(new Event("pr-pwa-disponivel"));
   });
+
   window.addEventListener("appinstalled", () => {
     eventoGuardado = null;
     window.dispatchEvent(new Event("pr-pwa-instalada"));
@@ -23,6 +38,7 @@ export function useInstalarPWA() {
   const [disponivel, setDisponivel] = useState(false);
   const [instalada, setInstalada] = useState(false);
   const [ios, setIos] = useState(false);
+  const [desktop, setDesktop] = useState(false);
 
   useEffect(() => {
     const standalone =
@@ -31,6 +47,8 @@ export function useInstalarPWA() {
     setInstalada(standalone);
     setDisponivel(!!eventoGuardado);
     setIos(/iphone|ipad|ipod/i.test(navigator.userAgent) && !("MSStream" in window));
+    setDesktop(!/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent));
+
     const on = () => setDisponivel(!!eventoGuardado);
     const done = () => {
       setInstalada(true);
@@ -46,12 +64,17 @@ export function useInstalarPWA() {
 
   async function instalar(): Promise<"aceite" | "recusada" | "indisponivel"> {
     if (!eventoGuardado) return "indisponivel";
-    await eventoGuardado.prompt();
-    const { outcome } = await eventoGuardado.userChoice;
-    if (outcome === "accepted") eventoGuardado = null;
-    setDisponivel(!!eventoGuardado);
-    return outcome === "accepted" ? "aceite" : "recusada";
+    try {
+      await eventoGuardado.prompt();
+      const { outcome } = await eventoGuardado.userChoice;
+      if (outcome === "accepted") eventoGuardado = null;
+      setDisponivel(!!eventoGuardado);
+      return outcome === "accepted" ? "aceite" : "recusada";
+    } catch (e) {
+      console.error("[PWA] Erro ao disparar prompt de instalação:", e);
+      return "indisponivel";
+    }
   }
 
-  return { disponivel, instalada, ios, instalar };
+  return { disponivel, instalada, ios, desktop, instalar };
 }
