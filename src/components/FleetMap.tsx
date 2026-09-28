@@ -362,7 +362,8 @@ export function FleetMap({
             </Marker>
           ),
         )}
-      </MapContainer>
+        </MapContainer>
+      </div>
     </div>
   );
 }
