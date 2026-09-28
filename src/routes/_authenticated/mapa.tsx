@@ -153,18 +153,7 @@ function MapaAoVivo() {
     }
   }
 
-  const pontos: MapPonto[] = [
-    ...(d?.stops ?? [])
-      .filter((s) => s.lat != null && s.lng != null)
-      .map((s) => ({
-        id: s.id,
-        lat: s.lat as number,
-        lng: s.lng as number,
-        titulo: `#${s.ordem} ${s.cliente}`,
-        subtitulo: `${s.morada} · ${STOP_ESTADOS[s.estado as keyof typeof STOP_ESTADOS]?.label ?? s.estado}`,
-        cor: corDoEstado(s.estado),
-      })),
-    ...locsComAlerta.map((l) => ({
+  const pontos: MapPonto[] = locsComAlerta.map((l) => ({
       id: `loc-${l.user_id}`,
       lat: l.lat,
       lng: l.lng,
@@ -176,8 +165,7 @@ function MapaAoVivo() {
       iniciais: iniciaisDe(nomeDe(l.user_id)),
       alerta: emAlerta.has(l.user_id),
       onClick: () => setEstafetaSelecionado(l.user_id),
-    })),
-  ];
+  }));
 
   const perfilSelecionado = d?.perfis.find((p) => p.id === estafetaSelecionado);
   const localizacaoSelecionada = d?.locs.find((l) => l.user_id === estafetaSelecionado);

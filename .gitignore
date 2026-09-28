@@ -14,3 +14,5 @@ __pycache__/
 Thumbs.db
 # Added by code-review-graph
 .code-review-graph/
+
+.output/

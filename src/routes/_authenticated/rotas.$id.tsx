@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useAuth } from "@/lib/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
@@ -51,6 +52,7 @@ export const Route = createFileRoute("/_authenticated/rotas/$id")({
 function DetalheRota() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
+  const { isGod } = useAuth();
 
   const rota = useQuery({
     queryKey: ["rota", id],
@@ -171,18 +173,27 @@ function DetalheRota() {
 
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [modalTransferir, setModalTransferir] = useState(false);
-  const [rotaDestino, setRotaDestino] = useState("nenhum");
+  const [estafetaDestino, setEstafetaDestino] = useState("nenhum");
+  const [carrinhaDestino, setCarrinhaDestino] = useState("nenhum");
 
-  const rotasAtivas = useQuery({
-    queryKey: ["rotas-ativas", rota.data?.data],
-    enabled: !!rota.data?.data,
+  const estafetasDisponiveis = useQuery({
+    queryKey: ["estafetas-transferencia"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("delivery_routes")
-        .select("id, nome")
-        .eq("data", rota.data!.data)
-        .neq("id", id)
-        .neq("estado", "concluida");
+        .from("profiles")
+        .select("id, nome, veiculo_fixo_id")
+        .eq("ativo", true);
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  const carrinhasDisponiveis = useQuery({
+    queryKey: ["carrinhas-transferencia"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("vehicles")
+        .select("id, matricula, marca, modelo");
       if (error) throw error;
       return data;
     }
@@ -190,11 +201,52 @@ function DetalheRota() {
 
   const transferir = useMutation({
     mutationFn: async () => {
-      if (rotaDestino === "nenhum") throw new Error("Selecione a rota destino.");
+      if (estafetaDestino === "nenhum") throw new Error("Selecione o estafeta de destino.");
+      if (carrinhaDestino === "nenhum") throw new Error("Selecione a viatura de destino.");
+      
+      // Procura se já existe uma rota aberta para o estafeta hoje
+      let rotaId = "";
+      const { data: rotasHoje, error: buscaErro } = await supabase
+        .from("delivery_routes")
+        .select("id")
+        .eq("data", rota.data!.data)
+        .eq("estafeta_id", estafetaDestino)
+        .neq("estado", "concluida")
+        .limit(1);
+
+      if (buscaErro) throw buscaErro;
+
+      if (rotasHoje && rotasHoje.length > 0) {
+        rotaId = rotasHoje[0].id;
+        // Atualiza a carrinha da rota existente, se necessário
+        await supabase.from("delivery_routes").update({ vehicle_id: carrinhaDestino }).eq("id", rotaId);
+      } else {
+        const estafetaNome = estafetasDisponiveis.data?.find(e => e.id === estafetaDestino)?.nome || "Transferida";
+        const novaRota = await supabase
+          .from("delivery_routes")
+          .insert({
+            nome: `Rota Transferida - ${estafetaNome}`,
+            data: rota.data!.data,
+            estafeta_id: estafetaDestino,
+            vehicle_id: carrinhaDestino,
+            estado: "em_curso"
+          })
+          .select("id")
+          .single();
+        if (novaRota.error) throw novaRota.error;
+        rotaId = novaRota.data.id;
+      }
+
+      // Transfere as paradas
       const { error } = await supabase
         .from("stops")
-        .update({ route_id: rotaDestino })
+        .update({ 
+            route_id: rotaId, 
+            transferida_de: id,
+            transferida_em: new Date().toISOString()
+        })
         .in("id", selecionadas);
+        
       if (error) throw error;
     },
     onSuccess: () => {
@@ -304,7 +356,7 @@ function DetalheRota() {
           <Card className="shrink-0">
             <CardHeader className="flex flex-row items-center justify-between sticky top-0 bg-card z-10 rounded-t-lg shadow-sm pb-3">
               <CardTitle className="text-base">Auditoria e Paradas</CardTitle>
-              {selecionadas.length > 0 && (
+              {selecionadas.length > 0 && isGod && (
                 <Button variant="secondary" size="sm" onClick={() => setModalTransferir(true)}>
                   Transferir ({selecionadas.length})
                 </Button>
@@ -335,6 +387,7 @@ function DetalheRota() {
                   >
                     <div className="pt-1">
                       <Checkbox 
+                        disabled={s.estado === "concluida" || !isGod}
                         checked={selecionadas.includes(s.id)}
                         onCheckedChange={(c) => setSelecionadas(curr => c ? [...curr, s.id] : curr.filter(x => x !== s.id))}
                       />
@@ -400,23 +453,43 @@ function DetalheRota() {
         rodape={
           <>
             <Button variant="outline" onClick={() => setModalTransferir(false)}>Cancelar</Button>
-            <Button disabled={rotaDestino === "nenhum" || transferir.isPending} onClick={() => transferir.mutate()}>
+            <Button disabled={estafetaDestino === "nenhum" || carrinhaDestino === "nenhum" || transferir.isPending} onClick={() => transferir.mutate()}>
                {transferir.isPending ? "A transferir..." : "Confirmar Transferência"}
             </Button>
           </>
         }
       >
-        <div className="space-y-1.5">
-          <Label>Rota Destino</Label>
-          <Select value={rotaDestino} onValueChange={setRotaDestino}>
-            <SelectTrigger><SelectValue placeholder="Selecione a Rota" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="nenhum">Nenhuma selecionada</SelectItem>
-              {(rotasAtivas.data ?? []).map((r) => (
-                <SelectItem key={r.id} value={r.id}>{r.nome}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>Estafeta Destino</Label>
+            <Select value={estafetaDestino} onValueChange={(v) => {
+               setEstafetaDestino(v);
+               // Pre-seleciona a carrinha do estafeta, se houver
+               const e = estafetasDisponiveis.data?.find(x => x.id === v);
+               if (e?.veiculo_fixo_id) setCarrinhaDestino(e.veiculo_fixo_id);
+            }}>
+              <SelectTrigger><SelectValue placeholder="Selecione o Estafeta que assumirá" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="nenhum">Nenhum selecionado</SelectItem>
+                {(estafetasDisponiveis.data ?? []).map((e) => (
+                  <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="space-y-1.5">
+            <Label>Viatura Destino (Carrinha)</Label>
+            <Select value={carrinhaDestino} onValueChange={setCarrinhaDestino}>
+              <SelectTrigger><SelectValue placeholder="Selecione a Viatura" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="nenhum">Nenhuma selecionada</SelectItem>
+                {(carrinhasDisponiveis.data ?? []).map((v) => (
+                  <SelectItem key={v.id} value={v.id}>{v.matricula} - {v.marca} {v.modelo}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </Modal>
     </AdminShell>
