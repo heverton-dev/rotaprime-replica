@@ -4,7 +4,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { Modal, StatusBadge, InlineEditField } from "@/shared";
+import {
+  Modal,
+  StatusBadge,
+  InlineEditField,
+  FilterBar,
+  FiltroSelect,
+  SearchInput,
+  KpiStrip,
+  Paginacao,
+  BotaoExportarPdf,
+  exportarRelatorioPdf,
+  usePaginacao,
+  type FiltroAtivo,
+} from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -247,15 +260,99 @@ function Veiculos() {
   const selecionado = veiculos.data?.find((v) => v.id === selecionadoId);
   const totalGastos = (gastos.data ?? []).reduce((acc, g) => acc + Number(g.valor || 0), 0);
 
+  // Filtros e pesquisa
+  const [pesquisa, setPesquisa] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [filtroCombustivel, setFiltroCombustivel] = useState("todos");
+
+  const veiculosFiltrados = (veiculos.data ?? []).filter((v) => {
+    const matchTexto =
+      !pesquisa.trim() ||
+      v.matricula.toLowerCase().includes(pesquisa.toLowerCase().trim()) ||
+      (v.marca && v.marca.toLowerCase().includes(pesquisa.toLowerCase().trim())) ||
+      (v.modelo && v.modelo.toLowerCase().includes(pesquisa.toLowerCase().trim()));
+    const matchEstado = filtroEstado === "todos" || v.estado === filtroEstado;
+    const matchCombustivel = filtroCombustivel === "todos" || v.combustivel === filtroCombustivel;
+    return matchTexto && matchEstado && matchCombustivel;
+  });
+
+  const paginacao = usePaginacao(veiculosFiltrados, 10);
+
+  // KPIs
+  const totalVeiculos = veiculos.data?.length ?? 0;
+  const ativas = (veiculos.data ?? []).filter((v) => v.estado === "ativa").length;
+  const emOficina = (veiculos.data ?? []).filter((v) => v.estado === "oficina" || v.estado === "inativa").length;
+  const comCondutor = (veiculos.data ?? []).filter((v) => !!v.estafeta_id).length;
+
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (pesquisa.trim()) {
+    filtrosAtivos.push({
+      id: "pesquisa",
+      label: `Pesquisa: ${pesquisa}`,
+      onRemover: () => setPesquisa(""),
+    });
+  }
+  if (filtroEstado !== "todos") {
+    filtrosAtivos.push({
+      id: "estado",
+      label: `Estado: ${VEHICLE_ESTADOS[filtroEstado as keyof typeof VEHICLE_ESTADOS]?.label ?? filtroEstado}`,
+      onRemover: () => setFiltroEstado("todos"),
+    });
+  }
+  if (filtroCombustivel !== "todos") {
+    filtrosAtivos.push({
+      id: "combustivel",
+      label: `Combustível: ${filtroCombustivel}`,
+      onRemover: () => setFiltroCombustivel("todos"),
+    });
+  }
+
+  const limparFiltros = () => {
+    setPesquisa("");
+    setFiltroEstado("todos");
+    setFiltroCombustivel("todos");
+  };
+
+  const exportarPdf = async () => {
+    await exportarRelatorioPdf({
+      titulo: "Relatório da Frota de Carrinhas",
+      subtitulo: `Total: ${veiculosFiltrados.length} carrinhas filtradas`,
+      kpis: [
+        { label: "Total Carrinhas", valor: totalVeiculos },
+        { label: "Operacionais", valor: ativas },
+        { label: "Em Oficina / Inativas", valor: emOficina },
+        { label: "Com Condutor", valor: comCondutor },
+      ],
+      colunas: ["Matrícula", "Marca / Modelo", "Combustível", "Estado", "Condutor", "Km"],
+      linhas: veiculosFiltrados.map((v) => {
+        const est = (estafetas.data ?? []).find((p) => p.id === v.estafeta_id);
+        const e = VEHICLE_ESTADOS[v.estado as keyof typeof VEHICLE_ESTADOS];
+        return [
+          v.matricula,
+          `${v.marca || ""} ${v.modelo || ""}`.trim() || "—",
+          v.combustivel || "diesel",
+          e?.label ?? v.estado,
+          est?.nome || "Livre",
+          `${v.km?.toLocaleString("pt-PT") ?? 0} km`,
+        ];
+      }),
+      nomeArquivo: "frota-carrinhas",
+    });
+  };
+
   return (
     <AdminShell
       titulo="Carrinhas e Frota"
       descricao="Cadastro completo, fichas técnicas, controle de despesas e agendamentos de oficina."
       acoes={
-        <>
-          <Button onClick={() => setAberto(true)}>
+        <div className="flex items-center gap-2">
+          <BotaoExportarPdf onExportar={exportarPdf} />
+          <Button size="sm" onClick={() => setAberto(true)}>
             <Plus className="mr-1.5 size-4" /> Nova Carrinha
           </Button>
+        </div>
+      }
+    >
 
           {/* Modal de Cadastro Completo de Carrinha */}
           <Modal
@@ -369,11 +466,54 @@ function Veiculos() {
               </div>
             </div>
           </Modal>
-        </>
-      }
-    >
-      {/* Tabela de Carrinhas */}
-      <div className="rounded-md border bg-card">
+
+      {/* 1. Filtros no topo */}
+      <FilterBar ativos={filtrosAtivos} onLimpar={limparFiltros}>
+        <SearchInput
+          placeholder="Pesquisar matrícula, marca, modelo…"
+          valor={pesquisa}
+          onChange={setPesquisa}
+          className="w-full sm:w-64"
+        />
+        <FiltroSelect
+          rotulo="Estado"
+          valor={filtroEstado}
+          onChange={setFiltroEstado}
+          opcoes={[
+            { valor: "todos", label: "Todos os estados" },
+            ...Object.entries(VEHICLE_ESTADOS).map(([val, obj]) => ({ valor: val, label: obj.label })),
+          ]}
+        />
+        <FiltroSelect
+          rotulo="Combustível"
+          valor={filtroCombustivel}
+          onChange={setFiltroCombustivel}
+          opcoes={[
+            { valor: "todos", label: "Todos os combustíveis" },
+            { valor: "diesel", label: "Diesel" },
+            { valor: "gasolina", label: "Gasolina" },
+            { valor: "eletrico", label: "Elétrico" },
+            { valor: "hibrido", label: "Híbrido" },
+            { valor: "gpl", label: "GPL" },
+          ]}
+        />
+      </FilterBar>
+
+      {/* 2. Cards de KPI */}
+      <div className="mb-4">
+        <KpiStrip
+          ariaLabel="Indicadores da frota"
+          itens={[
+            { label: "Total Carrinhas", valor: String(totalVeiculos) },
+            { label: "Operacionais", valor: String(ativas), tone: "success" },
+            { label: "Oficina / Inativas", valor: String(emOficina), tone: emOficina > 0 ? "warning" : "muted" },
+            { label: "Com Condutor", valor: String(comCondutor), tone: "info" },
+          ]}
+        />
+      </div>
+
+      {/* 3. Tabela de Carrinhas Padronizada com Paginação */}
+      <div className="rounded-md border bg-card overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -386,7 +526,7 @@ function Veiculos() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(veiculos.data ?? []).map((v) => {
+            {paginacao.visiveis.map((v) => {
               const e = VEHICLE_ESTADOS[v.estado as keyof typeof VEHICLE_ESTADOS];
               const est = (estafetas.data ?? []).find((p) => p.id === v.estafeta_id);
               return (
@@ -418,13 +558,16 @@ function Veiculos() {
                 </TableRow>
               );
             })}
-            {(veiculos.data ?? []).length === 0 && (
+            {veiculosFiltrados.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">Nenhuma carrinha registada.</TableCell>
+                <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
+                  Nenhuma carrinha encontrada para os filtros selecionados.
+                </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
+        {veiculosFiltrados.length > 0 && <Paginacao estado={paginacao} />}
       </div>
 
       {/* Sheet Completo da Carrinha com Abas (Ficha, Gastos e Manutenções) */}

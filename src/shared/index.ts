@@ -5,7 +5,8 @@
 export * from "./tones";
 export * from "./format";
 export * from "./imagem";
-export { abrirPdf, criarPdf } from "./pdf";
+export { abrirPdf, criarPdf, exportarRelatorioPdf, type OpcoesRelatorioPdf } from "./pdf";
+export { BotaoExportarPdf } from "./ui/BotaoExportarPdf";
 export { useVersaoTema } from "./hooks/useVersaoTema";
 export { usePaginacao, TAMANHOS_PAGINA, type TamanhoPagina } from "./hooks/usePaginacao";
 export { StatusBadge } from "./ui/StatusBadge";

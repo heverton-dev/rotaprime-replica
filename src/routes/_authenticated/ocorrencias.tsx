@@ -6,7 +6,18 @@ import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { StatusBadge } from "@/shared";
+import {
+  StatusBadge,
+  FilterBar,
+  FiltroSelect,
+  SearchInput,
+  KpiStrip,
+  Paginacao,
+  BotaoExportarPdf,
+  exportarRelatorioPdf,
+  usePaginacao,
+  type FiltroAtivo,
+} from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -71,6 +82,83 @@ function Ocorrencias() {
     },
   });
 
+  // Filtros e pesquisa
+  const [pesquisa, setPesquisa] = useState("");
+  const [filtroCategoria, setFiltroCategoria] = useState("todos");
+  const [filtroGravidade, setFiltroGravidade] = useState("todos");
+
+  const dadosLista = lista.data ?? [];
+
+  const ocorrenciasFiltradas = dadosLista.filter((o) => {
+    const matchTexto =
+      !pesquisa.trim() ||
+      (o.descricao && o.descricao.toLowerCase().includes(pesquisa.toLowerCase().trim())) ||
+      (o.resumo && o.resumo.toLowerCase().includes(pesquisa.toLowerCase().trim()));
+    const matchCategoria = filtroCategoria === "todos" || o.categoria === filtroCategoria;
+    const matchGravidade = filtroGravidade === "todos" || o.gravidade === filtroGravidade;
+    return matchTexto && matchCategoria && matchGravidade;
+  });
+
+  const paginacao = usePaginacao(ocorrenciasFiltradas, 10);
+
+  // KPIs
+  const totalOcorrencias = dadosLista.length;
+  const criticasAltas = dadosLista.filter((o) => o.gravidade === "critica" || o.gravidade === "alta").length;
+  const mediasBaixas = dadosLista.filter((o) => o.gravidade === "media" || o.gravidade === "baixa").length;
+  const hoje = new Date().toISOString().slice(0, 10);
+  const registadasHoje = dadosLista.filter((o) => o.created_at && o.created_at.startsWith(hoje)).length;
+
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (pesquisa.trim()) {
+    filtrosAtivos.push({
+      id: "pesquisa",
+      label: `Pesquisa: ${pesquisa}`,
+      onRemover: () => setPesquisa(""),
+    });
+  }
+  if (filtroCategoria !== "todos") {
+    filtrosAtivos.push({
+      id: "categoria",
+      label: `Categoria: ${CATEGORIAS[filtroCategoria] ?? filtroCategoria}`,
+      onRemover: () => setFiltroCategoria("todos"),
+    });
+  }
+  if (filtroGravidade !== "todos") {
+    filtrosAtivos.push({
+      id: "gravidade",
+      label: `Gravidade: ${GRAVIDADE[filtroGravidade]?.label ?? filtroGravidade}`,
+      onRemover: () => setFiltroGravidade("todos"),
+    });
+  }
+
+  const limparFiltros = () => {
+    setPesquisa("");
+    setFiltroCategoria("todos");
+    setFiltroGravidade("todos");
+  };
+
+  const exportarPdf = async () => {
+    await exportarRelatorioPdf({
+      titulo: "Relatório de Ocorrências e Incidentes",
+      subtitulo: `Total: ${ocorrenciasFiltradas.length} ocorrências filtradas`,
+      kpis: [
+        { label: "Total Registadas", valor: totalOcorrencias },
+        { label: "Críticas / Altas", valor: criticasAltas },
+        { label: "Médias / Baixas", valor: mediasBaixas },
+        { label: "Hoje", valor: registadasHoje },
+      ],
+      colunas: ["Data / Hora", "Categoria", "Gravidade", "Resumo", "Descrição"],
+      linhas: ocorrenciasFiltradas.map((o) => [
+        new Date(o.created_at).toLocaleString("pt-PT"),
+        CATEGORIAS[o.categoria ?? ""] ?? "Outro",
+        GRAVIDADE[o.gravidade ?? ""]?.label ?? "—",
+        o.resumo || "Sem resumo",
+        o.descricao || "",
+      ]),
+      nomeArquivo: "ocorrencias-incidentes",
+    });
+  };
+
   async function enviar() {
     if (texto.trim().length < 10) {
       toast.error("Descreva a ocorrência com pelo menos 10 caracteres.");
@@ -94,38 +182,83 @@ function Ocorrencias() {
       titulo="Ocorrências"
       descricao="Descreva o que aconteceu. A IA classifica e sugere os próximos passos."
       acoes={
-        <Button
-          size="sm"
-          disabled={aEnviar || texto.trim().length < 10}
-          onClick={() => void enviar()}
-        >
-          <Sparkles className="mr-1.5 size-4" /> Classificar ocorrência
-        </Button>
+        <div className="flex items-center gap-2">
+          <BotaoExportarPdf onExportar={exportarPdf} />
+          <Button
+            size="sm"
+            disabled={aEnviar || texto.trim().length < 10}
+            onClick={() => void enviar()}
+          >
+            <Sparkles className="mr-1.5 size-4" /> Classificar ocorrência
+          </Button>
+        </div>
       }
     >
-      <Card>
+      {/* 1. Filtros no topo */}
+      <FilterBar ativos={filtrosAtivos} onLimpar={limparFiltros}>
+        <SearchInput
+          placeholder="Pesquisar resumo ou descrição…"
+          valor={pesquisa}
+          onChange={setPesquisa}
+          className="w-full sm:w-64"
+        />
+        <FiltroSelect
+          rotulo="Categoria"
+          valor={filtroCategoria}
+          onChange={setFiltroCategoria}
+          opcoes={[
+            { valor: "todos", label: "Todas as categorias" },
+            ...Object.entries(CATEGORIAS).map(([val, label]) => ({ valor: val, label })),
+          ]}
+        />
+        <FiltroSelect
+          rotulo="Gravidade"
+          valor={filtroGravidade}
+          onChange={setFiltroGravidade}
+          opcoes={[
+            { valor: "todos", label: "Todas as gravidades" },
+            ...Object.entries(GRAVIDADE).map(([val, obj]) => ({ valor: val, label: obj.label })),
+          ]}
+        />
+      </FilterBar>
+
+      {/* 2. Cards de KPI */}
+      <div className="mb-4">
+        <KpiStrip
+          ariaLabel="Indicadores de ocorrências"
+          itens={[
+            { label: "Total Registadas", valor: String(totalOcorrencias) },
+            { label: "Críticas / Altas", valor: String(criticasAltas), tone: criticasAltas > 0 ? "destructive" : "muted" },
+            { label: "Médias / Baixas", valor: String(mediasBaixas), tone: "warning" },
+            { label: "Hoje", valor: String(registadasHoje), tone: "info" },
+          ]}
+        />
+      </div>
+
+      <Card className="mb-6">
         <CardHeader>
           <CardTitle className="text-base">Nova ocorrência</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <Textarea
-            rows={5}
+            rows={4}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder="Ex.: O estafeta da rota Lisboa Centro chegou à Rua Augusta 120 e a caixa estava amolgada; o cliente recusou receber."
           />
           <Button onClick={() => void enviar()} disabled={aEnviar}>
-            <Sparkles className="size-4" />
+            <Sparkles className="size-4 mr-1.5" />
             {aEnviar ? "A classificar…" : "Classificar ocorrência"}
           </Button>
         </CardContent>
       </Card>
 
-      <div className="mt-6 space-y-3">
-        {lista.data?.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Ainda não há ocorrências registadas.</p>
+      {/* 3. Lista Padronizada de Ocorrências com Paginação */}
+      <div className="space-y-3">
+        {ocorrenciasFiltradas.length === 0 ? (
+          <p className="text-sm text-muted-foreground p-4 text-center">Nenhuma ocorrência encontrada.</p>
         ) : null}
-        {lista.data?.map((o) => {
+        {paginacao.visiveis.map((o) => {
           const g = GRAVIDADE[o.gravidade ?? ""];
           const passos = Array.isArray(o.proximos_passos) ? (o.proximos_passos as string[]) : [];
           return (
@@ -142,7 +275,7 @@ function Ocorrencias() {
                     {new Date(o.created_at).toLocaleString("pt-PT")}
                   </span>
                 </div>
-                {o.resumo ? <p className="text-sm">{o.resumo}</p> : null}
+                {o.resumo ? <p className="text-sm font-medium">{o.resumo}</p> : null}
                 <p className="text-xs text-muted-foreground">{o.descricao}</p>
                 {passos.length ? (
                   <ol className="list-decimal space-y-1 pl-5 text-sm">
@@ -155,6 +288,11 @@ function Ocorrencias() {
             </Card>
           );
         })}
+        {ocorrenciasFiltradas.length > 0 && (
+          <div className="rounded-md border bg-card overflow-hidden">
+            <Paginacao estado={paginacao} />
+          </div>
+        )}
       </div>
     </AdminShell>
   );

@@ -4,7 +4,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/shared";
+import {
+  StatusBadge,
+  FilterBar,
+  FiltroSelect,
+  SearchInput,
+  KpiStrip,
+  Paginacao,
+  BotaoExportarPdf,
+  exportarRelatorioPdf,
+  usePaginacao,
+  type FiltroAtivo,
+} from "@/shared";
 import { euro, dataCurta } from "@/lib/domain";
 import { toast } from "sonner";
 
@@ -75,24 +86,138 @@ function Tesouraria() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const lista = pagamentos.data ?? [];
+
+  // Filtros e pesquisa
+  const [pesquisa, setPesquisa] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState("todos");
+
+  const pagamentosFiltrados = lista.filter((p: any) => {
+    const nome = p.profile?.nome || "";
+    const iban = p.profile?.iban || "";
+    const matchTexto =
+      !pesquisa.trim() ||
+      nome.toLowerCase().includes(pesquisa.toLowerCase().trim()) ||
+      iban.toLowerCase().includes(pesquisa.toLowerCase().trim());
+    const matchEstado =
+      filtroEstado === "todos" ||
+      (filtroEstado === "pago" && !!p.data_pagamento) ||
+      (filtroEstado === "pendente" && !p.data_pagamento);
+    return matchTexto && matchEstado;
+  });
+
+  const paginacao = usePaginacao(pagamentosFiltrados, 10);
+
+  // KPIs
+  const totalExtratos = lista.length;
+  const pendentesValor = lista.filter((p: any) => !p.data_pagamento).reduce((acc: number, p: any) => acc + Number(p.valor_total || 0), 0);
+  const liquidadoValor = lista.filter((p: any) => !!p.data_pagamento).reduce((acc: number, p: any) => acc + Number(p.valor_total || 0), 0);
+  const estafetasUnicos = new Set(lista.map((p: any) => p.user_id)).size;
+
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (pesquisa.trim()) {
+    filtrosAtivos.push({
+      id: "pesquisa",
+      label: `Pesquisa: ${pesquisa}`,
+      onRemover: () => setPesquisa(""),
+    });
+  }
+  if (filtroEstado !== "todos") {
+    filtrosAtivos.push({
+      id: "estado",
+      label: `Estado: ${filtroEstado === "pago" ? "Liquidados" : "Pendentes"}`,
+      onRemover: () => setFiltroEstado("todos"),
+    });
+  }
+
+  const limparFiltros = () => {
+    setPesquisa("");
+    setFiltroEstado("todos");
+  };
+
+  const exportarPdf = async () => {
+    await exportarRelatorioPdf({
+      titulo: "Relatório de Tesouraria e Extratos",
+      subtitulo: `Total: ${pagamentosFiltrados.length} extratos filtrados`,
+      kpis: [
+        { label: "Total Extratos", valor: totalExtratos },
+        { label: "A Liquidar", valor: euro(pendentesValor) },
+        { label: "Total Liquidado", valor: euro(liquidadoValor) },
+        { label: "Estafetas", valor: estafetasUnicos },
+      ],
+      colunas: ["Colaborador", "IBAN", "Periodicidade", "Período", "Valor Total", "Estado"],
+      linhas: pagamentosFiltrados.map((p: any) => [
+        p.profile?.nome ?? "Desconhecido",
+        p.profile?.iban ?? "Não registado",
+        p.periodicidade || "semanal",
+        `${dataCurta(p.periodo_inicio)} até ${dataCurta(p.periodo_fim)}`,
+        euro(Number(p.valor_total)),
+        p.data_pagamento ? `Pago (${dataCurta(p.data_pagamento)})` : "Pendente",
+      ]),
+      nomeArquivo: "tesouraria-extratos",
+    });
+  };
+
   return (
-    <AdminShell titulo="Tesouraria" descricao="Aprovação e liquidação de contas com os estafetas">
-      <Card>
-        <CardHeader className="flex flex-row justify-between items-center">
-          <CardTitle>Extratos e Pagamentos Pendentes</CardTitle>
-          <Button onClick={() => gerarSemana.mutate()} disabled={gerarSemana.isPending}>
-            {gerarSemana.isPending ? "A gerar..." : "Gerar Ciclo Automático"}
+    <AdminShell
+      titulo="Tesouraria"
+      descricao="Aprovação e liquidação de contas com os estafetas"
+      acoes={
+        <div className="flex items-center gap-2">
+          <BotaoExportarPdf onExportar={exportarPdf} />
+          <Button size="sm" onClick={() => gerarSemana.mutate()} disabled={gerarSemana.isPending}>
+            {gerarSemana.isPending ? "A gerar…" : "Gerar Ciclo Automático"}
           </Button>
+        </div>
+      }
+    >
+      {/* 1. Filtros no topo */}
+      <FilterBar ativos={filtrosAtivos} onLimpar={limparFiltros}>
+        <SearchInput
+          placeholder="Pesquisar por colaborador ou IBAN…"
+          valor={pesquisa}
+          onChange={setPesquisa}
+          className="w-full sm:w-64"
+        />
+        <FiltroSelect
+          rotulo="Estado de Liquidação"
+          valor={filtroEstado}
+          onChange={setFiltroEstado}
+          opcoes={[
+            { valor: "todos", label: "Todos os registos" },
+            { valor: "pendente", label: "Apenas pendentes" },
+            { valor: "pago", label: "Apenas liquidados" },
+          ]}
+        />
+      </FilterBar>
+
+      {/* 2. Cards de KPI */}
+      <div className="mb-4">
+        <KpiStrip
+          ariaLabel="Indicadores de tesouraria"
+          itens={[
+            { label: "Total Extratos", valor: String(totalExtratos) },
+            { label: "Pendente a Liquidar", valor: euro(pendentesValor), tone: pendentesValor > 0 ? "warning" : "muted" },
+            { label: "Total Liquidado", valor: euro(liquidadoValor), tone: "success" },
+            { label: "Colaboradores", valor: String(estafetasUnicos), tone: "info" },
+          ]}
+        />
+      </div>
+
+      {/* 3. Lista de Extratos Padronizada com Paginação */}
+      <Card className="overflow-hidden">
+        <CardHeader>
+          <CardTitle className="text-base">Extratos e Pagamentos</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {(pagamentos.data ?? []).length === 0 ? (
-              <p className="p-4 text-sm text-muted-foreground text-center">Nenhum registo financeiro encontrado.</p>
+        <CardContent className="p-0">
+          <div className="divide-y divide-border">
+            {pagamentosFiltrados.length === 0 ? (
+              <p className="p-6 text-sm text-muted-foreground text-center">Nenhum registo financeiro encontrado.</p>
             ) : (
-              pagamentos.data?.map((p: any) => (
-                <div key={p.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border border-border rounded-lg bg-card">
+              paginacao.visiveis.map((p: any) => (
+                <div key={p.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-card hover:bg-accent/40 transition-colors">
                   <div className="space-y-1">
-                    <p className="font-semibold">{p.profile?.nome ?? "Desconhecido"}</p>
+                    <p className="font-semibold text-sm">{p.profile?.nome ?? "Desconhecido"}</p>
                     <p className="text-xs text-muted-foreground">
                       IBAN: {p.profile?.iban ?? "Não registado"} · {p.periodicidade}
                     </p>
@@ -114,6 +239,7 @@ function Tesouraria() {
               ))
             )}
           </div>
+          {pagamentosFiltrados.length > 0 && <Paginacao estado={paginacao} />}
         </CardContent>
       </Card>
     </AdminShell>

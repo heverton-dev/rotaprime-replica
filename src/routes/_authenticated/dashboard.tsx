@@ -9,6 +9,7 @@ import {
   abrirPdf,
   criarPdf,
   hojeISO,
+  BotaoExportarPdf,
   type FiltroAtivo,
   type Periodo,
 } from "@/shared";
@@ -236,17 +237,7 @@ function Dashboard() {
       descricao="Indicadores operacionais, financeiros e de serviço por período."
       acoes={
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={aExportar}
-            onClick={() => void exportarPdf()}
-            title="Pré-visualizar, imprimir ou guardar o relatório em PDF"
-          >
-            <FileDown className="mr-1.5 size-4" />
-            Exportar PDF
-          </Button>
+          <BotaoExportarPdf onExportar={exportarPdf} />
           <Button asChild size="sm">
             <Link to="/rotas">
               <Plus className="mr-1.5 size-4" />

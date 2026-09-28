@@ -1,5 +1,5 @@
 import "leaflet/dist/leaflet.css";
-import { divIcon } from "leaflet";
+import { divIcon, latLngBounds } from "leaflet";
 import { useEffect, useState } from "react";
 import {
   MapContainer,
@@ -8,9 +8,32 @@ import {
   Popup,
   Polyline,
   Tooltip,
+  useMap,
 } from "react-leaflet";
 import { MAP_COLORS, resolverCor } from "@/shared/tones";
 import { useVersaoTema } from "@/shared/hooks/useVersaoTema";
+
+function AjustarLimites({ pontos }: { pontos: MapPonto[] }) {
+  const map = useMap();
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+      if (!pontos.length) return;
+      const validos = pontos.filter(
+        (p) => p.lat != null && p.lng != null && !isNaN(p.lat) && !isNaN(p.lng),
+      );
+      if (!validos.length) return;
+      if (validos.length === 1) {
+        map.setView([validos[0]!.lat, validos[0]!.lng], 14);
+        return;
+      }
+      const limites = latLngBounds(validos.map((p) => [p.lat, p.lng]));
+      map.fitBounds(limites, { padding: [30, 30], maxZoom: 16 });
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [pontos, map]);
+  return null;
+}
 
 export type MapPonto = {
   id: string;
@@ -19,13 +42,46 @@ export type MapPonto = {
   titulo: string;
   subtitulo?: string;
   cor: string;
-  tipo?: "parada" | "estafeta";
+  tipo?: "parada" | "estafeta" | "carrinha";
   fotoUrl?: string | null;
   iniciais?: string;
   onClick?: () => void;
   alerta?: boolean;
   ordem?: number;
 };
+
+function iconeCarrinha(ponto: MapPonto) {
+  const elemento = document.createElement("div");
+  elemento.style.width = "32px";
+  elemento.style.height = "32px";
+  elemento.style.borderRadius = "50%";
+  elemento.style.backgroundColor = "#2563eb";
+  elemento.style.color = "#ffffff";
+  elemento.style.display = "flex";
+  elemento.style.alignItems = "center";
+  elemento.style.justifyContent = "center";
+  elemento.style.border = "2.5px solid #ffffff";
+  elemento.style.boxShadow = "0 3px 8px rgba(0,0,0,0.35)";
+  elemento.style.cursor = "pointer";
+
+  elemento.innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+      <path d="M15 18H9"/>
+      <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+      <circle cx="17" cy="18.5" r="2.5"/>
+      <circle cx="7" cy="18.5" r="2.5"/>
+    </svg>
+  `;
+
+  return divIcon({
+    html: elemento,
+    className: "",
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+    popupAnchor: [0, -16],
+  });
+}
 
 function iconeEstafeta(ponto: MapPonto) {
   const elemento = document.createElement("div");
@@ -153,6 +209,7 @@ export function FleetMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <AjustarLimites pontos={pontos} />
         {ligar && trajetoViario.length > 1 ? (
           <Polyline
             positions={trajetoViario}
@@ -169,6 +226,23 @@ export function FleetMap({
               {...(p.onClick ? { eventHandlers: { click: p.onClick } } : {})}
               keyboard={Boolean(p.onClick)}
               title={`Ver rota de ${p.titulo}`}
+            >
+              <Tooltip direction="top">
+                <strong>{p.titulo}</strong>
+                {p.subtitulo ? (
+                  <>
+                    <br />
+                    {p.subtitulo}
+                  </>
+                ) : null}
+              </Tooltip>
+            </Marker>
+          ) : p.tipo === "carrinha" ? (
+            <Marker
+              key={p.id}
+              zIndexOffset={1000}
+              position={[p.lat, p.lng]}
+              icon={iconeCarrinha(p)}
             >
               <Tooltip direction="top">
                 <strong>{p.titulo}</strong>

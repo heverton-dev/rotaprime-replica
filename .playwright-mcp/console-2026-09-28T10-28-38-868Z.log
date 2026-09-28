@@ -1,0 +1,44 @@
+[     734ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:15802
+[     955ms] Error: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <AuthProvider data-tsd-source="/src/route...">
+      <OutletImpl data-tsd-source="/src/route...">
+        <Suspense fallback={null}>
+          <MatchImpl matchId="/auth/auth">
+            <MatchView router={{...}} matchId="/auth/auth" resetKey={1790591319673} matchState={{routeId:"/...", ...}}>
+              <SafeFragment>
+                <SafeFragment fallback={null}>
+                  <SafeFragment getResetKey={function getResetKey} errorComponent={function ErrorComponent} ...>
+                    <SafeFragment fallback={function fallback}>
+                      <MatchInnerImpl matchId="/auth/auth">
+                        <Lazy>
+                          <AuthPage>
++                           <div
++                             className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10"
++                             data-tsd-source="/src/routes/auth.tsx:54:5"
++                           >
+-                           <Suspense>
+                ...
+      ...
+
+    at throwOnHydrationMismatch (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:3121:51)
+    at beginWork (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:6449:914)
+    at runWithFiberInDEV (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:943:66)
+    at performUnitOfWork (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:9146:92)
+    at workLoopSync (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:9042:37)
+    at renderRootSync (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:9026:6)
+    at performWorkOnRoot (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:8676:181)
+    at performSyncWorkOnRoot (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:9840:4)
+    at flushSyncWorkAcrossRoots_impl (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:9757:302)
+    at flushPassiveEffects (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=e9d845b8:9589:5)

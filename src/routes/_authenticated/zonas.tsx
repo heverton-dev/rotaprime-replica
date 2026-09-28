@@ -6,7 +6,22 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { ZonaMapa, type Vertice } from "@/components/ZonaMapa";
-import { ConfirmDialog, EmptyState, FormField, Modal, StatusBadge } from "@/shared";
+import {
+  ConfirmDialog,
+  EmptyState,
+  FormField,
+  Modal,
+  StatusBadge,
+  FilterBar,
+  SearchInput,
+  FiltroSelect,
+  KpiStrip,
+  Paginacao,
+  BotaoExportarPdf,
+  exportarRelatorioPdf,
+  usePaginacao,
+  type FiltroAtivo,
+} from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -167,20 +182,125 @@ function Zonas() {
       cps: z.codigos_postais.join(", "),
     });
 
+  // Filtros e pesquisa
+  const [pesquisa, setPesquisa] = useState("");
+  const [filtroAtiva, setFiltroAtiva] = useState("todos");
+
+  const zonasFiltradas = lista.filter((z) => {
+    const matchTexto =
+      !pesquisa.trim() ||
+      z.nome.toLowerCase().includes(pesquisa.toLowerCase().trim()) ||
+      z.codigos_postais.some((cp) => cp.includes(pesquisa.trim()));
+    const matchAtiva =
+      filtroAtiva === "todos" ||
+      (filtroAtiva === "ativa" && z.ativa) ||
+      (filtroAtiva === "inativa" && !z.ativa);
+    return matchTexto && matchAtiva;
+  });
+
+  const paginacao = usePaginacao(zonasFiltradas, 10);
+
+  // KPIs
+  const totalZonas = lista.length;
+  const zonasAtivas = lista.filter((z) => z.ativa).length;
+  const comEstafeta = lista.filter((z) => !!z.estafeta_id).length;
+  const totalCps = new Set(lista.flatMap((z) => z.codigos_postais)).size;
+
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (pesquisa.trim()) {
+    filtrosAtivos.push({
+      id: "pesquisa",
+      label: `Pesquisa: ${pesquisa}`,
+      onRemover: () => setPesquisa(""),
+    });
+  }
+  if (filtroAtiva !== "todos") {
+    filtrosAtivos.push({
+      id: "ativa",
+      label: `Estado: ${filtroAtiva === "ativa" ? "Ativas" : "Inativas"}`,
+      onRemover: () => setFiltroAtiva("todos"),
+    });
+  }
+
+  const limparFiltros = () => {
+    setPesquisa("");
+    setFiltroAtiva("todos");
+  };
+
+  const exportarPdf = async () => {
+    await exportarRelatorioPdf({
+      titulo: "Relatório de Zonas Operacionais",
+      subtitulo: `Total: ${zonasFiltradas.length} zonas filtradas`,
+      kpis: [
+        { label: "Total Zonas", valor: totalZonas },
+        { label: "Ativas", valor: zonasAtivas },
+        { label: "Com Estafeta", valor: comEstafeta },
+        { label: "Códigos Postais", valor: totalCps },
+      ],
+      colunas: ["Zona", "Estado", "Atribuição", "Estafeta", "Carrinha", "Códigos Postais"],
+      linhas: zonasFiltradas.map((z) => [
+        z.nome,
+        z.ativa ? "Ativa" : "Inativa",
+        z.atribuicao === "fixa" ? "Fixa" : "Dinâmica",
+        nomeEstafeta(z.estafeta_id) || "Por atribuir",
+        matricula(z.vehicle_id) || "Por atribuir",
+        z.codigos_postais.join(", ") || "Nenhum",
+      ]),
+      nomeArquivo: "zonas-operacionais",
+    });
+  };
+
   return (
     <AdminShell
       titulo="Zonas"
       descricao="Porções geográficas de atuação, cada uma com carrinha e estafeta fixos ou dinâmicos."
       acoes={
-        <Button onClick={() => setRascunho(vazio())}>
-          <Plus /> Nova zona
-        </Button>
+        <div className="flex items-center gap-2">
+          <BotaoExportarPdf onExportar={exportarPdf} />
+          <Button size="sm" onClick={() => setRascunho(vazio())}>
+            <Plus className="mr-1.5 size-4" /> Nova zona
+          </Button>
+        </div>
       }
     >
+      {/* 1. Filtros no topo */}
+      <FilterBar ativos={filtrosAtivos} onLimpar={limparFiltros}>
+        <SearchInput
+          placeholder="Pesquisar por nome de zona ou código postal…"
+          valor={pesquisa}
+          onChange={setPesquisa}
+          className="w-full sm:w-64"
+        />
+        <FiltroSelect
+          rotulo="Estado da Zona"
+          valor={filtroAtiva}
+          onChange={setFiltroAtiva}
+          opcoes={[
+            { valor: "todos", label: "Todas as zonas" },
+            { valor: "ativa", label: "Apenas ativas" },
+            { valor: "inativa", label: "Apenas inativas" },
+          ]}
+        />
+      </FilterBar>
+
+      {/* 2. Cards de KPI */}
+      <div className="mb-4">
+        <KpiStrip
+          ariaLabel="Indicadores de zonas"
+          itens={[
+            { label: "Total Zonas", valor: String(totalZonas) },
+            { label: "Zonas Ativas", valor: String(zonasAtivas), tone: "success" },
+            { label: "Com Estafeta", valor: String(comEstafeta), tone: "info" },
+            { label: "Códigos Postais", valor: String(totalCps) },
+          ]}
+        />
+      </div>
+
+      {/* 3. Mapa e Lista de Zonas Padronizada com Paginação */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <ZonaMapa
           altura={560}
-          zonas={lista.map((z) => ({
+          zonas={zonasFiltradas.map((z) => ({
             id: z.id,
             nome: z.nome,
             cor: z.cor,
@@ -192,10 +312,10 @@ function Zonas() {
           {zonas.isLoading ? (
             <Loader2 className="mx-auto animate-spin text-muted-foreground" />
           ) : null}
-          {!zonas.isLoading && !lista.length ? (
-            <EmptyState titulo="Sem zonas" descricao="Crie a primeira zona desenhando-a no mapa." />
+          {!zonas.isLoading && !zonasFiltradas.length ? (
+            <EmptyState titulo="Sem zonas" descricao="Nenhuma zona encontrada para os filtros." />
           ) : null}
-          {lista.map((z) => (
+          {paginacao.visiveis.map((z) => (
             <Card
               key={z.id}
               onMouseEnter={() => setDestaque(z.id)}
@@ -205,7 +325,7 @@ function Zonas() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="size-3 shrink-0 rounded-full" style={{ background: z.cor }} />
-                    <p className="truncate font-medium">{z.nome}</p>
+                    <p className="truncate font-medium text-sm">{z.nome}</p>
                   </div>
                   <div className="flex gap-1">
                     <Button
@@ -214,7 +334,7 @@ function Zonas() {
                       aria-label={`Editar ${z.nome}`}
                       onClick={() => editar(z)}
                     >
-                      <Pencil />
+                      <Pencil className="size-3.5" />
                     </Button>
                     <Button
                       size="icon"
@@ -222,7 +342,7 @@ function Zonas() {
                       aria-label={`Eliminar ${z.nome}`}
                       onClick={() => setApagar(z)}
                     >
-                      <Trash2 />
+                      <Trash2 className="size-3.5" />
                     </Button>
                   </div>
                 </div>
@@ -248,6 +368,11 @@ function Zonas() {
               </CardContent>
             </Card>
           ))}
+          {zonasFiltradas.length > 0 && (
+            <div className="rounded-md border bg-card overflow-hidden">
+              <Paginacao estado={paginacao} />
+            </div>
+          )}
         </div>
       </div>
 

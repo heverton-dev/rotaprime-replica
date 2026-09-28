@@ -1,5 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { InlineEditField, StatusBadge, Modal } from "@/shared";
+import {
+  InlineEditField,
+  StatusBadge,
+  Modal,
+  FilterBar,
+  FiltroSelect,
+  SearchInput,
+  KpiStrip,
+  Paginacao,
+  BotaoExportarPdf,
+  exportarRelatorioPdf,
+  usePaginacao,
+  type FiltroAtivo,
+} from "@/shared";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Loader2, RefreshCw, Eye, MapPin, Truck, BadgeEuro, ShieldCheck } from "lucide-react";
@@ -128,12 +141,100 @@ function Estafetas() {
 
   const selecionado = perfis.data?.find((p) => p.id === selecionadoId);
 
+  // Filtros e pesquisa
+  const [pesquisa, setPesquisa] = useState("");
+  const [filtroAtivo, setFiltroAtivo] = useState("todos");
+  const [filtroPapel, setFiltroPapel] = useState("todos");
+
+  const perfisFiltrados = (perfis.data ?? []).filter((p) => {
+    const roles = (papeis.data ?? []).filter((r) => r.user_id === p.id).map((r) => r.role);
+    const matchTexto =
+      !pesquisa.trim() ||
+      (p.nome && p.nome.toLowerCase().includes(pesquisa.toLowerCase().trim())) ||
+      (p.telefone && p.telefone.toLowerCase().includes(pesquisa.toLowerCase().trim())) ||
+      (p.base && p.base.toLowerCase().includes(pesquisa.toLowerCase().trim()));
+    const matchAtivo =
+      filtroAtivo === "todos" ||
+      (filtroAtivo === "ativo" && p.ativo) ||
+      (filtroAtivo === "inativo" && !p.ativo);
+    const matchPapel = filtroPapel === "todos" || roles.includes(filtroPapel);
+    return matchTexto && matchAtivo && matchPapel;
+  });
+
+  const paginacao = usePaginacao(perfisFiltrados, 10);
+
+  // KPIs
+  const totalEquipa = perfis.data?.length ?? 0;
+  const ativos = (perfis.data ?? []).filter((p) => p.ativo).length;
+  const inativos = totalEquipa - ativos;
+  const comPontoHoje = new Set((pontos.data ?? []).map((pt) => pt.user_id)).size;
+
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (pesquisa.trim()) {
+    filtrosAtivos.push({
+      id: "pesquisa",
+      label: `Pesquisa: ${pesquisa}`,
+      onRemover: () => setPesquisa(""),
+    });
+  }
+  if (filtroAtivo !== "todos") {
+    filtrosAtivos.push({
+      id: "ativo",
+      label: `Estado: ${filtroAtivo === "ativo" ? "Ativos" : "Inativos"}`,
+      onRemover: () => setFiltroAtivo("todos"),
+    });
+  }
+  if (filtroPapel !== "todos") {
+    filtrosAtivos.push({
+      id: "papel",
+      label: `Nível: ${ROLE_LABELS[filtroPapel as keyof typeof ROLE_LABELS] ?? filtroPapel}`,
+      onRemover: () => setFiltroPapel("todos"),
+    });
+  }
+
+  const limparFiltros = () => {
+    setPesquisa("");
+    setFiltroAtivo("todos");
+    setFiltroPapel("todos");
+  };
+
+  const exportarPdf = async () => {
+    await exportarRelatorioPdf({
+      titulo: "Relatório de Colaboradores e Estafetas",
+      subtitulo: `Total: ${perfisFiltrados.length} colaboradores filtrados`,
+      kpis: [
+        { label: "Total Registados", valor: totalEquipa },
+        { label: "Ativos", valor: ativos },
+        { label: "Inativos", valor: inativos },
+        { label: "Ponto Registado Hoje", valor: comPontoHoje },
+      ],
+      colunas: ["Nome", "Níveis / Perfis", "Base Operacional", "Telefone", "Último Ponto", "Estado"],
+      linhas: perfisFiltrados.map((p) => {
+        const roles = (papeis.data ?? []).filter((r) => r.user_id === p.id);
+        const registos = (pontos.data ?? []).filter((t) => t.user_id === p.id);
+        const ultimo = registos[registos.length - 1];
+        const papelStr = roles.map((r) => ROLE_LABELS[r.role as keyof typeof ROLE_LABELS]).join(", ") || "Sem nível";
+        const pontoStr = ultimo ? `${TIME_TIPOS[ultimo.tipo as keyof typeof TIME_TIPOS] ?? ultimo.tipo} às ${hora(ultimo.created_at)}` : "Sem registo";
+        return [
+          p.nome || "Sem nome",
+          papelStr,
+          p.base || "Base não definida",
+          p.telefone || "—",
+          pontoStr,
+          p.ativo ? "Ativo" : "Inativo",
+        ];
+      }),
+      nomeArquivo: "equipa-estafetas",
+    });
+  };
+
   return (
     <AdminShell
       titulo="Estafetas"
       descricao="Cadastro, base operacional, níveis de acesso e ponto do dia."
       acoes={
         <div className="flex items-center gap-2">
+          <BotaoExportarPdf onExportar={exportarPdf} />
           <Button variant="outline" size="sm" onClick={() => void perfis.refetch()}>
             <RefreshCw className="mr-1.5 size-4" /> Atualizar
           </Button>
@@ -178,7 +279,50 @@ function Estafetas() {
         </div>
       </Modal>
 
-      <div className="rounded-md border bg-card">
+      {/* 1. Filtros no topo */}
+      <FilterBar ativos={filtrosAtivos} onLimpar={limparFiltros}>
+        <SearchInput
+          placeholder="Pesquisar nome, telefone, base…"
+          valor={pesquisa}
+          onChange={setPesquisa}
+          className="w-full sm:w-64"
+        />
+        <FiltroSelect
+          rotulo="Estado"
+          valor={filtroAtivo}
+          onChange={setFiltroAtivo}
+          opcoes={[
+            { valor: "todos", label: "Todos os estados" },
+            { valor: "ativo", label: "Ativos" },
+            { valor: "inativo", label: "Inativos" },
+          ]}
+        />
+        <FiltroSelect
+          rotulo="Nível"
+          valor={filtroPapel}
+          onChange={setFiltroPapel}
+          opcoes={[
+            { valor: "todos", label: "Todos os níveis" },
+            ...Object.entries(ROLE_LABELS).map(([val, label]) => ({ valor: val, label })),
+          ]}
+        />
+      </FilterBar>
+
+      {/* 2. Cards de KPI */}
+      <div className="mb-4">
+        <KpiStrip
+          ariaLabel="Indicadores da equipa"
+          itens={[
+            { label: "Total Registados", valor: String(totalEquipa) },
+            { label: "Ativos", valor: String(ativos), tone: "success" },
+            { label: "Inativos", valor: String(inativos), tone: inativos > 0 ? "warning" : "muted" },
+            { label: "Ponto Registado Hoje", valor: String(comPontoHoje), tone: "info" },
+          ]}
+        />
+      </div>
+
+      {/* 3. Tabela de Estafetas Padronizada com Paginação */}
+      <div className="rounded-md border bg-card overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -191,7 +335,7 @@ function Estafetas() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(perfis.data ?? []).map((p) => {
+            {paginacao.visiveis.map((p) => {
               const roles = (papeis.data ?? []).filter((r) => r.user_id === p.id);
               const registos = (pontos.data ?? []).filter((t) => t.user_id === p.id);
               const ultimo = registos[registos.length - 1];
@@ -234,13 +378,16 @@ function Estafetas() {
                 </TableRow>
               );
             })}
-            {(perfis.data ?? []).length === 0 && (
+            {perfisFiltrados.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">Nenhum estafeta registado.</TableCell>
+                <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
+                  Nenhum colaborador encontrado para os filtros selecionados.
+                </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
+        {perfisFiltrados.length > 0 && <Paginacao estado={paginacao} />}
       </div>
 
       <Sheet open={!!selecionadoId} onOpenChange={(v) => !v && setSelecionadoId(null)}>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-export const TAMANHOS_PAGINA = [10, 25, 50] as const;
+export const TAMANHOS_PAGINA = [10, 25] as const;
 export type TamanhoPagina = (typeof TAMANHOS_PAGINA)[number];
 
 /**

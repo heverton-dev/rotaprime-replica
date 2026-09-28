@@ -19,6 +19,14 @@ const colunasLg: Record<number, string> = {
   6: "lg:grid-cols-6",
 };
 
+const colunasCompacto: Record<number, string> = {
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-2 sm:grid-cols-4",
+  5: "grid-cols-2 sm:grid-cols-5",
+  6: "grid-cols-3 sm:grid-cols-6",
+};
+
 /**
  * Faixa de indicadores (KPIs): um único cartão dividido por linhas finas.
  * `compacto` mantém tudo numa linha, para a app do estafeta.
@@ -47,9 +55,7 @@ export function KpiStrip({
         className={cn(
           "grid gap-px",
           compacto
-            ? n === 2
-              ? "grid-cols-2"
-              : "grid-cols-3"
+            ? (colunasCompacto[n] ?? "grid-cols-3")
             : cn(
                 "grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1",
                 colunasLg[n],

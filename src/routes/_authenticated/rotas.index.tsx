@@ -4,8 +4,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { CampoData, Modal, StatusBadge, SegmentedTabs } from "@/shared";
-import { ScanBarcode } from "lucide-react";
+import {
+  CampoData,
+  Modal,
+  StatusBadge,
+  SegmentedTabs,
+  FilterBar,
+  FiltroSelect,
+  SearchInput,
+  KpiStrip,
+  Paginacao,
+  BotaoExportarPdf,
+  exportarRelatorioPdf,
+  usePaginacao,
+  type FiltroAtivo,
+} from "@/shared";
+import { Plus, ScanBarcode } from "lucide-react";
 import { LeitorCodigo } from "@/components/estafeta/LeitorCodigo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -159,13 +173,101 @@ function Rotas() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Filtros e pesquisa
+  const [pesquisa, setPesquisa] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [filtroEstafeta, setFiltroEstafeta] = useState("todos");
+
+  const rotasFiltradas = (rotas.data ?? []).filter((r) => {
+    const matchTexto =
+      !pesquisa.trim() || r.nome.toLowerCase().includes(pesquisa.toLowerCase().trim());
+    const matchEstado = filtroEstado === "todos" || r.estado === filtroEstado;
+    const matchEstafeta = filtroEstafeta === "todos" || r.estafeta_id === filtroEstafeta;
+    return matchTexto && matchEstado && matchEstafeta;
+  });
+
+  const paginacao = usePaginacao(rotasFiltradas, 10);
+
+  // KPIs
+  const totalRotas = rotas.data?.length ?? 0;
+  const rotasEmCurso = (rotas.data ?? []).filter((r) => r.estado === "em_curso").length;
+  const rotasConcluidas = (rotas.data ?? []).filter((r) => r.estado === "concluida").length;
+  const totalParadasGeral = contagens.data?.length ?? 0;
+  const totalParadasFeitas = (contagens.data ?? []).filter((s) => s.estado === "concluida").length;
+
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (pesquisa.trim()) {
+    filtrosAtivos.push({
+      id: "pesquisa",
+      label: `Pesquisa: ${pesquisa}`,
+      onRemover: () => setPesquisa(""),
+    });
+  }
+  if (filtroEstado !== "todos") {
+    filtrosAtivos.push({
+      id: "estado",
+      label: `Estado: ${ROUTE_ESTADOS[filtroEstado as keyof typeof ROUTE_ESTADOS]?.label ?? filtroEstado}`,
+      onRemover: () => setFiltroEstado("todos"),
+    });
+  }
+  if (filtroEstafeta !== "todos") {
+    const est = (perfis.data ?? []).find((p) => p.id === filtroEstafeta);
+    filtrosAtivos.push({
+      id: "estafeta",
+      label: `Estafeta: ${est?.nome ?? "Atribuído"}`,
+      onRemover: () => setFiltroEstafeta("todos"),
+    });
+  }
+
+  const limparFiltros = () => {
+    setPesquisa("");
+    setFiltroEstado("todos");
+    setFiltroEstafeta("todos");
+  };
+
+  const exportarPdf = async () => {
+    await exportarRelatorioPdf({
+      titulo: "Relatório de Rotas e Distribuição",
+      subtitulo: `Total: ${rotasFiltradas.length} rotas filtradas`,
+      kpis: [
+        { label: "Total Rotas", valor: totalRotas },
+        { label: "Em Curso", valor: rotasEmCurso },
+        { label: "Concluídas", valor: rotasConcluidas },
+        { label: "Paradas Feitas", valor: `${totalParadasFeitas} / ${totalParadasGeral}` },
+      ],
+      colunas: ["Rota", "Data", "Estafeta Atribuído", "Carrinha", "Paradas Feitas", "Estado"],
+      linhas: rotasFiltradas.map((r) => {
+        const paradas = (contagens.data ?? []).filter((s) => s.route_id === r.id);
+        const feitas = paradas.filter((s) => s.estado === "concluida").length;
+        const est = (perfis.data ?? []).find((p) => p.id === r.estafeta_id);
+        const v = (veiculos.data ?? []).find((x) => x.id === r.vehicle_id);
+        const e = ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS];
+        return [
+          r.nome,
+          dataCurta(r.data),
+          est?.nome || "Sem atribuição",
+          v?.matricula || "—",
+          `${feitas} / ${paradas.length}`,
+          e?.label ?? r.estado,
+        ];
+      }),
+      nomeArquivo: "rotas-distribuicao",
+    });
+  };
+
   return (
     <AdminShell
       titulo="Rotas"
       descricao="Criação da rota do dia, atribuição de estafeta e carrinha, e acompanhamento."
       acoes={
-        <>
-          <Button onClick={() => setAberto(true)}>Nova rota</Button>
+        <div className="flex items-center gap-2">
+          <BotaoExportarPdf onExportar={exportarPdf} />
+          <Button size="sm" onClick={() => setAberto(true)}>
+            <Plus className="mr-1.5 size-4" /> Nova rota
+          </Button>
+        </div>
+      }
+    >
           <Modal
             aberto={aberto}
             onAbertoChange={setAberto}
@@ -354,15 +456,57 @@ function Rotas() {
               toast.success("Etiqueta lida e inserida.");
             }} 
           />
-        </>
-      }
-    >
-      <Card>
+
+      {/* 1. Filtros no topo */}
+      <FilterBar ativos={filtrosAtivos} onLimpar={limparFiltros}>
+        <SearchInput
+          placeholder="Pesquisar rota por nome…"
+          valor={pesquisa}
+          onChange={setPesquisa}
+          className="w-full sm:w-64"
+        />
+        <FiltroSelect
+          rotulo="Estado"
+          valor={filtroEstado}
+          onChange={setFiltroEstado}
+          opcoes={[
+            { valor: "todos", label: "Todos os estados" },
+            ...Object.entries(ROUTE_ESTADOS).map(([val, obj]) => ({ valor: val, label: obj.label })),
+          ]}
+        />
+        <FiltroSelect
+          rotulo="Estafeta"
+          valor={filtroEstafeta}
+          onChange={setFiltroEstafeta}
+          opcoes={[
+            { valor: "todos", label: "Todos os estafetas" },
+            ...(perfis.data ?? []).map((p) => ({ valor: p.id, label: p.nome || "Sem nome" })),
+          ]}
+        />
+      </FilterBar>
+
+      {/* 2. Cards de KPI */}
+      <div className="mb-4">
+        <KpiStrip
+          ariaLabel="Indicadores de rotas"
+          itens={[
+            { label: "Total Rotas", valor: String(totalRotas) },
+            { label: "Em Curso", valor: String(rotasEmCurso), tone: rotasEmCurso > 0 ? "info" : "muted" },
+            { label: "Concluídas", valor: String(rotasConcluidas), tone: "success" },
+            { label: "Paradas Entregues", valor: `${totalParadasFeitas}/${totalParadasGeral}` },
+          ]}
+        />
+      </div>
+
+      {/* 3. Lista de Rotas Padronizada com Paginação */}
+      <Card className="overflow-hidden">
         <CardContent className="divide-y divide-border p-0">
-          {(rotas.data ?? []).length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">Ainda não há rotas registadas.</p>
+          {rotasFiltradas.length === 0 ? (
+            <p className="p-6 text-sm text-muted-foreground">
+              Nenhuma rota encontrada para os filtros selecionados.
+            </p>
           ) : (
-            (rotas.data ?? []).map((r) => {
+            paginacao.visiveis.map((r) => {
               const paradas = (contagens.data ?? []).filter((s) => s.route_id === r.id);
               const feitas = paradas.filter((s) => s.estado === "concluida").length;
               const e = ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS];
@@ -390,6 +534,7 @@ function Rotas() {
             })
           )}
         </CardContent>
+        {rotasFiltradas.length > 0 && <Paginacao estado={paginacao} />}
       </Card>
     </AdminShell>
   );

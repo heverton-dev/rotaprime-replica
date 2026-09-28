@@ -18,7 +18,18 @@ import {
 } from "@/components/ui/select";
 import { EXPENSE_TIPOS, dataCurta, euro } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
-import { CampoData, KpiStrip } from "@/shared";
+import {
+  CampoData,
+  KpiStrip,
+  FilterBar,
+  FiltroSelect,
+  SearchInput,
+  Paginacao,
+  BotaoExportarPdf,
+  exportarRelatorioPdf,
+  usePaginacao,
+  type FiltroAtivo,
+} from "@/shared";
 
 export const Route = createFileRoute("/_authenticated/custos")({
   head: () => ({
@@ -97,22 +108,119 @@ function Custos() {
   });
 
   const lista = custos.data ?? [];
-  const total = lista.reduce((t, c) => t + Number(c.valor), 0);
-  const porTipo = Object.keys(EXPENSE_TIPOS).map((k) => ({
-    tipo: k as keyof typeof EXPENSE_TIPOS,
-    total: lista.filter((c) => c.tipo === k).reduce((t, c) => t + Number(c.valor), 0),
-  }));
+
+  // Filtros e pesquisa
+  const [pesquisa, setPesquisa] = useState("");
+  const [filtroTipo, setFiltroTipo] = useState("todos");
+
+  const custosFiltrados = lista.filter((c) => {
+    const matchTexto =
+      !pesquisa.trim() ||
+      (c.descricao && c.descricao.toLowerCase().includes(pesquisa.toLowerCase().trim()));
+    const matchTipo = filtroTipo === "todos" || c.tipo === filtroTipo;
+    return matchTexto && matchTipo;
+  });
+
+  const paginacao = usePaginacao(custosFiltrados, 10);
+
+  const total = custosFiltrados.reduce((t, c) => t + Number(c.valor), 0);
+  const totalGeral = lista.reduce((t, c) => t + Number(c.valor), 0);
+  const totalCombustivel = lista.filter((c) => c.tipo === "combustivel").reduce((t, c) => t + Number(c.valor), 0);
+  const totalPortagem = lista.filter((c) => c.tipo === "portagem").reduce((t, c) => t + Number(c.valor), 0);
+  const outrosCustos = totalGeral - totalCombustivel - totalPortagem;
+
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (pesquisa.trim()) {
+    filtrosAtivos.push({
+      id: "pesquisa",
+      label: `Pesquisa: ${pesquisa}`,
+      onRemover: () => setPesquisa(""),
+    });
+  }
+  if (filtroTipo !== "todos") {
+    filtrosAtivos.push({
+      id: "tipo",
+      label: `Tipo: ${EXPENSE_TIPOS[filtroTipo as keyof typeof EXPENSE_TIPOS] ?? filtroTipo}`,
+      onRemover: () => setFiltroTipo("todos"),
+    });
+  }
+
+  const limparFiltros = () => {
+    setPesquisa("");
+    setFiltroTipo("todos");
+  };
+
+  const exportarPdf = async () => {
+    await exportarRelatorioPdf({
+      titulo: "Relatório de Custos Operacionais",
+      subtitulo: `Total: ${custosFiltrados.length} lançamentos filtrados (${euro(total)})`,
+      kpis: [
+        { label: "Total Geral", valor: euro(totalGeral) },
+        { label: "Combustível", valor: euro(totalCombustivel) },
+        { label: "Portagens", valor: euro(totalPortagem) },
+        { label: "Outros / Oficina", valor: euro(outrosCustos) },
+      ],
+      colunas: ["Data", "Tipo", "Responsável", "Descrição", "Valor (€)"],
+      linhas: custosFiltrados.map((c) => {
+        const perf = (perfis.data ?? []).find((p) => p.id === c.user_id);
+        return [
+          dataCurta(c.data),
+          EXPENSE_TIPOS[c.tipo as keyof typeof EXPENSE_TIPOS] ?? c.tipo,
+          perf?.nome || "—",
+          c.descricao || "Sem descrição",
+          euro(Number(c.valor)),
+        ];
+      }),
+      nomeArquivo: "custos-operacionais",
+    });
+  };
 
   return (
     <AdminShell
       titulo="Custos operacionais"
       descricao="Combustível, portagens e estacionamento registados em euros."
       acoes={
-        <Button size="sm" disabled={!valor || criar.isPending} onClick={() => criar.mutate()}>
-          <Plus className="mr-1.5 size-4" /> Registar custo
-        </Button>
+        <div className="flex items-center gap-2">
+          <BotaoExportarPdf onExportar={exportarPdf} />
+          <Button size="sm" disabled={!valor || criar.isPending} onClick={() => criar.mutate()}>
+            <Plus className="mr-1.5 size-4" /> Registar custo
+          </Button>
+        </div>
       }
     >
+      {/* 1. Filtros no topo */}
+      <FilterBar ativos={filtrosAtivos} onLimpar={limparFiltros}>
+        <SearchInput
+          placeholder="Pesquisar descrição do custo…"
+          valor={pesquisa}
+          onChange={setPesquisa}
+          className="w-full sm:w-64"
+        />
+        <FiltroSelect
+          rotulo="Tipo de Custo"
+          valor={filtroTipo}
+          onChange={setFiltroTipo}
+          opcoes={[
+            { valor: "todos", label: "Todos os tipos" },
+            ...Object.entries(EXPENSE_TIPOS).map(([val, label]) => ({ valor: val, label })),
+          ]}
+        />
+      </FilterBar>
+
+      {/* 2. Cards de KPI */}
+      <div className="mb-4">
+        <KpiStrip
+          ariaLabel="Totais de custos operacionais"
+          itens={[
+            { label: "Total Registado", valor: euro(totalGeral) },
+            { label: "Combustível", valor: euro(totalCombustivel), tone: "warning" },
+            { label: "Portagens", valor: euro(totalPortagem), tone: "info" },
+            { label: "Outros / Oficina", valor: euro(outrosCustos), tone: "muted" },
+          ]}
+        />
+      </div>
+
+      {/* 3. Formulário e Lista de Lançamentos Padronizada com Paginação */}
       <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
         <Card>
           <CardHeader>
@@ -162,49 +270,39 @@ function Custos() {
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
-          <KpiStrip
-            ariaLabel="Totais por tipo de custo"
-            itens={porTipo.map((t) => ({
-              label: EXPENSE_TIPOS[t.tipo],
-              valor: euro(t.total),
-              contexto: total > 0 ? `${Math.round((t.total / total) * 100)}% do total` : undefined,
-            }))}
-          />
-
-          <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="text-base">Lançamentos</CardTitle>
-              <span className="text-sm numeric-data">{euro(total)}</span>
-            </CardHeader>
-            <CardContent className="divide-y divide-border p-0">
-              {lista.length === 0 ? (
-                <p className="p-6 text-sm text-muted-foreground">Sem custos registados.</p>
-              ) : (
-                lista.map((c) => (
-                  <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">
-                        {EXPENSE_TIPOS[c.tipo as keyof typeof EXPENSE_TIPOS] ?? c.tipo}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {dataCurta(c.data)} ·{" "}
-                        {(perfis.data ?? []).find((p) => p.id === c.user_id)?.nome ?? "—"}
-                        {c.descricao ? ` · ${c.descricao}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <span className="text-sm numeric-data">{euro(Number(c.valor))}</span>
-                      <Button variant="ghost" size="sm" onClick={() => remover.mutate(c.id)}>
-                        Remover
-                      </Button>
-                    </div>
+        <Card className="overflow-hidden">
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle className="text-base">Lançamentos</CardTitle>
+            <span className="text-sm numeric-data font-semibold">{euro(total)}</span>
+          </CardHeader>
+          <CardContent className="divide-y divide-border p-0">
+            {custosFiltrados.length === 0 ? (
+              <p className="p-6 text-sm text-muted-foreground">Sem custos encontrados para o filtro.</p>
+            ) : (
+              paginacao.visiveis.map((c) => (
+                <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">
+                      {EXPENSE_TIPOS[c.tipo as keyof typeof EXPENSE_TIPOS] ?? c.tipo}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {dataCurta(c.data)} ·{" "}
+                      {(perfis.data ?? []).find((p) => p.id === c.user_id)?.nome ?? "—"}
+                      {c.descricao ? ` · ${c.descricao}` : ""}
+                    </p>
                   </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="text-sm numeric-data font-semibold">{euro(Number(c.valor))}</span>
+                    <Button variant="ghost" size="sm" onClick={() => remover.mutate(c.id)}>
+                      Remover
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+          {custosFiltrados.length > 0 && <Paginacao estado={paginacao} />}
+        </Card>
       </div>
     </AdminShell>
   );
