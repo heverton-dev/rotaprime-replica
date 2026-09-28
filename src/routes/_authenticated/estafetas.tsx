@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InlineEditField, StatusBadge, Modal } from "@/shared";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Loader2, RefreshCw, Eye } from "lucide-react";
+import { Camera, Loader2, RefreshCw, Eye, MapPin, Truck, BadgeEuro, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { ROLE_LABELS, TIME_TIPOS, hora } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
 
@@ -226,118 +228,170 @@ function Estafetas() {
       </div>
 
       <Sheet open={!!selecionadoId} onOpenChange={(v) => !v && setSelecionadoId(null)}>
-         <SheetContent className="w-full sm:max-w-md overflow-y-auto">
-            <SheetHeader className="mb-6">
+         <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+            <SheetHeader className="mb-4">
                <SheetTitle>Ficha do Estafeta</SheetTitle>
-               <SheetDescription>Gerencie dados, permissões e faturação deste condutor.</SheetDescription>
+               <SheetDescription>Todos os dados, permissões e configurações deste estafeta.</SheetDescription>
             </SheetHeader>
             {selecionado && (
-              <div className="space-y-3 pb-8">
+              <div className="space-y-6 pb-10">
+
+                {/* —— IDENTIFICAÇÃO —— */}
                 <FotografiaPerfil
                   id={selecionado.id}
                   nome={selecionado.nome || "Estafeta"}
                   foto={selecionado.avatar_url}
                   onGuardar={(foto) => guardar.mutate({ id: selecionado.id, campos: { avatar_url: foto } })}
                 />
-                <InlineEditField
-                  label="Telefone"
-                  valor={selecionado.telefone ?? ""}
-                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { telefone: v } })}
-                />
-                <InlineEditField
-                  label="Carta de condução"
-                  valor={selecionado.carta_conducao ?? ""}
-                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { carta_conducao: v } })}
-                />
-                <InlineEditField
-                  label="Base operacional (Descritivo)"
-                  valor={selecionado.base ?? ""}
-                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { base: v } })}
-                />
-                <InlineEditField
-                  label="Tipo de Base (Pernoite)"
-                  valor={selecionado.base_tipo ?? "empresa"}
-                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { base_tipo: v } })}
-                />
-                <InlineEditField
-                  label="Morada da Residência"
-                  valor={selecionado.residencia_endereco ?? ""}
-                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { residencia_endereco: v } })}
-                />
-                <InlineEditField
-                  label="IBAN"
-                  valor={selecionado.iban ?? ""}
-                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { iban: v } })}
-                />
-                <InlineEditField
-                  label="Periodicidade (Pagamento)"
-                  valor={selecionado.periodicidade_pagamento ?? ""}
-                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { periodicidade_pagamento: v } })}
-                />
-                <InlineEditField
-                  label="Taxa Entrega (€)"
-                  valor={selecionado.valor_entrega?.toString() ?? ""}
-                  onGuardar={(v) =>
-                    guardar.mutate({
-                      id: selecionado.id,
-                      campos: { valor_entrega: Number(v.replace(",", ".")) || null },
-                    })
-                  }
-                />
-                <InlineEditField
-                  label="Taxa Recolha (€)"
-                  valor={selecionado.valor_recolha?.toString() ?? ""}
-                  onGuardar={(v) =>
-                    guardar.mutate({
-                      id: selecionado.id,
-                      campos: { valor_recolha: Number(v.replace(",", ".")) || null },
-                    })
-                  }
-                />
-                <InlineEditField
-                  label="Tipo de Reembolso (km, fixo_diario, nenhum)"
-                  valor={selecionado.regime_reembolso ?? "nenhum"}
-                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { regime_reembolso: v } })}
-                />
-                <InlineEditField
-                  label="Modo Pagamento por Parada (global, especifico)"
-                  valor={selecionado.valor_parada_tipo ?? "global"}
-                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_parada_tipo: v } })}
-                />
-                <InlineEditField
-                  label="Valor por Parada (€) - Opcional"
-                  valor={selecionado.valor_parada?.toString() ?? ""}
-                  onGuardar={(v) =>
-                    guardar.mutate({
-                      id: selecionado.id,
-                      campos: { valor_parada: Number(v.replace(",", ".")) || 0 },
-                    })
-                  }
-                />
-                <div className="flex items-center justify-between gap-3 mt-4 pt-4 border-t">
-                  <Label htmlFor={`autoriza-veiculo-${selecionado.id}`}>Pode pernoitar com o veículo em casa?</Label>
-                  <Switch
-                    id={`autoriza-veiculo-${selecionado.id}`}
-                    checked={selecionado.autorizado_levar_veiculo ?? false}
-                    onCheckedChange={(v) => guardar.mutate({ id: selecionado.id, campos: { autorizado_levar_veiculo: v } })}
-                  />
+
+                <div className="space-y-3">
+                  <InlineEditField label="Nome completo" valor={selecionado.nome ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { nome: v } })} />
+                  <InlineEditField label="Telefone" valor={selecionado.telefone ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { telefone: v } })} />
+                  <InlineEditField label="Carta de condução (Nº)" valor={selecionado.carta_conducao ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { carta_conducao: v } })} />
+                  <InlineEditField label="NIF" valor={selecionado.nif ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { nif: v } })} />
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <Label htmlFor={`pode-otim-${selecionado.id}`}>Pode otimizar rota na app</Label>
-                  <Switch
-                    id={`pode-otim-${selecionado.id}`}
-                    checked={selecionado.pode_otimizar ?? false}
-                    onCheckedChange={(v) => guardar.mutate({ id: selecionado.id, campos: { pode_otimizar: v } })}
-                  />
+
+                <Separator />
+
+                {/* —— BASE E ZONA —— */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <MapPin className="size-3.5" /> Base e Zona
+                  </p>
+                  <InlineEditField label="Morada da base operacional" valor={selecionado.base ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { base: v } })} />
+                  <InlineEditField label="Morada da residência" valor={selecionado.residencia_endereco ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { residencia_endereco: v } })} />
+
+                  <div className="space-y-1.5">
+                    <Label>Tipo de Base (pernoite)</Label>
+                    <Select value={selecionado.base_tipo ?? "empresa"} onValueChange={(v) => guardar.mutate({ id: selecionado.id, campos: { base_tipo: v } })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="empresa">Empresa (parte da empresa)</SelectItem>
+                        <SelectItem value="casa">Casa (pernoita em casa)</SelectItem>
+                        <SelectItem value="hub">Hub / Armazém externo</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label>Tipo de Zona</Label>
+                    <Select value={selecionado.zona_tipo ?? "dinamica"} onValueChange={(v) => guardar.mutate({ id: selecionado.id, campos: { zona_tipo: v } })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="fixa">Fixa (zona definida)</SelectItem>
+                        <SelectItem value="dinamica">Dinâmica (onde necessário)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <InlineEditField label="Zonas autorizadas (descrição livre)" valor={selecionado.zonas_autorizadas ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { zonas_autorizadas: v } })} />
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <Label htmlFor={`pode-inserir-${selecionado.id}`}>Aceita coletas em rota iniciada</Label>
-                  <Switch
-                    id={`pode-inserir-${selecionado.id}`}
-                    checked={selecionado.pode_inserir_em_rota_iniciada ?? false}
-                    onCheckedChange={(v) => guardar.mutate({ id: selecionado.id, campos: { pode_inserir_em_rota_iniciada: v } })}
-                  />
+
+                <Separator />
+
+                {/* —— VIATURA —— */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Truck className="size-3.5" /> Viatura
+                  </p>
+                  <div className="flex items-center justify-between gap-3">
+                    <Label htmlFor={`tem-carrinha-${selecionado.id}`}>Tem carrinha própria/atribuída</Label>
+                    <Switch
+                      id={`tem-carrinha-${selecionado.id}`}
+                      checked={selecionado.tem_carrinha ?? false}
+                      onCheckedChange={(v) => guardar.mutate({ id: selecionado.id, campos: { tem_carrinha: v } })}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <Label htmlFor={`autoriza-veiculo-${selecionado.id}`}>Pode levar a viatura para casa</Label>
+                    <Switch
+                      id={`autoriza-veiculo-${selecionado.id}`}
+                      checked={selecionado.autorizado_levar_veiculo ?? false}
+                      onCheckedChange={(v) => guardar.mutate({ id: selecionado.id, campos: { autorizado_levar_veiculo: v } })}
+                    />
+                  </div>
                 </div>
+
+                <Separator />
+
+                {/* —— REEMBOLSO E PAGAMENTO —— */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <BadgeEuro className="size-3.5" /> Reembolso e Pagamento
+                  </p>
+
+                  <div className="space-y-1.5">
+                    <Label>Regime de Reembolso</Label>
+                    <Select value={selecionado.regime_reembolso ?? "nenhum"} onValueChange={(v) => guardar.mutate({ id: selecionado.id, campos: { regime_reembolso: v } })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="nenhum">Sem reembolso</SelectItem>
+                        <SelectItem value="km">Por quilómetro</SelectItem>
+                        <SelectItem value="fixo_diario">Fixo diário</SelectItem>
+                        <SelectItem value="fixo_mensal">Fixo mensal</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label>Periodicidade de Pagamento</Label>
+                    <Select value={selecionado.periodicidade_pagamento ?? "mensal"} onValueChange={(v) => guardar.mutate({ id: selecionado.id, campos: { periodicidade_pagamento: v } })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="semanal">Semanal</SelectItem>
+                        <SelectItem value="quinzenal">Quinzenal</SelectItem>
+                        <SelectItem value="mensal">Mensal</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label>Modo de pagamento por parada</Label>
+                    <Select value={selecionado.valor_parada_tipo ?? "global"} onValueChange={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_parada_tipo: v } })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="global">Global (taxa única)</SelectItem>
+                        <SelectItem value="especifico">Específico (entrega/recolha separados)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <InlineEditField label="Valor Entrega (€)" valor={selecionado.valor_entrega?.toString() ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_entrega: Number(v.replace(",", ".")) || null } })} />
+                    <InlineEditField label="Valor Recolha (€)" valor={selecionado.valor_recolha?.toString() ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_recolha: Number(v.replace(",", ".")) || null } })} />
+                  </div>
+
+                  <InlineEditField label="IBAN" valor={selecionado.iban ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { iban: v } })} />
+                </div>
+
+                <Separator />
+
+                {/* —— PERMISSÕES —— */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <ShieldCheck className="size-3.5" /> Permissões
+                  </p>
+                  {[
+                    { id: "pode_otimizar", label: "Pode otimizar rota na app" },
+                    { id: "pode_inserir_em_rota_iniciada", label: "Pode acrescentar paradas em rota iniciada" },
+                    { id: "pode_ver_custos", label: "Pode ver os seus custos/recibos" },
+                    { id: "pode_reportar_ocorrencia", label: "Pode reportar ocorrências" },
+                    { id: "pode_solicitar_reembolso", label: "Pode solicitar reembolso de despesas" },
+                  ].map(({ id, label }) => (
+                    <div key={id} className="flex items-center justify-between gap-3">
+                      <Label htmlFor={`perm-${id}-${selecionado.id}`}>{label}</Label>
+                      <Switch
+                        id={`perm-${id}-${selecionado.id}`}
+                        checked={(selecionado as Record<string, unknown>)[id] as boolean ?? false}
+                        onCheckedChange={(v) => guardar.mutate({ id: selecionado.id, campos: { [id]: v } })}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <Separator />
+
+                {/* —— ESTADO —— */}
                 <div className="flex items-center justify-between gap-3">
                   <Label htmlFor={`ativo-${selecionado.id}`}>Cadastro ativo</Label>
                   <Switch
@@ -346,6 +400,7 @@ function Estafetas() {
                     onCheckedChange={(v) => guardar.mutate({ id: selecionado.id, campos: { ativo: v } })}
                   />
                 </div>
+
               </div>
             )}
          </SheetContent>
