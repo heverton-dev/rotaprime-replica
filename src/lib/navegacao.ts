@@ -32,6 +32,8 @@ export type ItemNavegacao = {
   papeis?: AppRole[] | undefined;
   /** Tecla rápida (após "g"). */
   tecla?: string | undefined;
+  /** Destaque visual especial (ex.: botão de modo motorista). */
+  destaque?: boolean;
 };
 
 export type GrupoNavegacao = {
@@ -41,8 +43,11 @@ export type GrupoNavegacao = {
 };
 
 /**
- * Estrutura do menu lateral da empresa, ordenada pelo fluxo do dia:
- * acompanhar a operação → gerir a equipa e a frota → fechar contas → sistema.
+ * Estrutura do menu lateral da empresa, estritamente orientada ao fluxo do dia a dia DSP:
+ * 1. Operação ativa (despacho, mapa, rotas, incidentes e zonas)
+ * 2. Recursos humanos e viaturas (estafetas, assiduidade/ponto ACT, frota)
+ * 3. Ciclo financeiro e conciliação (custos, fechamento/tesouraria, operadoras, fiscal e SLA)
+ * 4. Administração técnica e configurações globais
  */
 export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
   {
@@ -52,14 +57,14 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
       {
         to: "/dashboard",
         label: "Painel",
-        descricao: "Indicadores do dia e relatórios",
+        descricao: "Indicadores operacionais em tempo real e visão do dia",
         icon: LayoutDashboard,
         tecla: "p",
       },
       {
         to: "/mapa",
         label: "Mapa ao vivo",
-        descricao: "Estafetas em tempo real e alertas",
+        descricao: "Estafetas em tempo real, telemetria e alertas críticos",
         icon: Radar,
         contador: "alertas",
         tecla: "m",
@@ -67,49 +72,49 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
       {
         to: "/rotas",
         label: "Rotas",
-        descricao: "Rotas do dia, paradas e otimização",
+        descricao: "Planeamento diário, sequenciamento e otimização de paradas",
         icon: RouteIcon,
         tecla: "r",
       },
       {
-        to: "/zonas",
-        label: "Zonas",
-        descricao: "Áreas de atuação, códigos postais e atribuições",
-        icon: MapPinned,
-        tecla: "z",
-      },
-      {
         to: "/ocorrencias",
         label: "Ocorrências",
-        descricao: "Registo e classificação de incidentes",
+        descricao: "Gestão e resolução de incidentes e insucessos em rota",
         icon: AlertTriangle,
         contador: "ocorrenciasAbertas",
         tecla: "o",
+      },
+      {
+        to: "/zonas",
+        label: "Zonas",
+        descricao: "Áreas de atuação, limites geográficos e códigos postais",
+        icon: MapPinned,
+        tecla: "z",
       },
     ],
   },
   {
     id: "equipa",
-    titulo: "Equipa e frota",
+    titulo: "Equipa e Frota",
     itens: [
       {
         to: "/estafetas",
         label: "Estafetas",
-        descricao: "Fichas, ponto e permissões",
+        descricao: "Fichas cadastrais, documentação e contratos",
         icon: Users,
         tecla: "e",
       },
       {
         to: "/folha-ponto",
-        label: "Folha de Ponto ACT",
-        descricao: "Mapa de tempos de trabalho e geofencing legal",
+        label: "Folha de Ponto",
+        descricao: "Registo de tempos de trabalho, geofencing e conformidade ACT",
         icon: Clock,
         tecla: "h",
       },
       {
         to: "/veiculos",
-        label: "Carrinhas",
-        descricao: "Frota, atribuições e manutenção",
+        label: "Frota & Viaturas",
+        descricao: "Carrinhas, inspeções, manutenção preventiva e atribuições",
         icon: Truck,
         tecla: "c",
       },
@@ -117,41 +122,41 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
   },
   {
     id: "financeiro",
-    titulo: "Financeiro",
+    titulo: "Financeiro & Faturação",
     itens: [
       {
         to: "/custos",
-        label: "Custos",
-        descricao: "Despesas em rota e reembolsos",
+        label: "Custos & Reembolsos",
+        descricao: "Despesas de rota, combustíveis e aprovação de reembolsos",
         icon: Euro,
         contador: "custosPendentes",
         tecla: "d",
       },
       {
-        to: "/conciliacao",
-        label: "Conciliação",
-        descricao: "Auditoria reversa de faturas CTT/DPD/Paack e disputas",
-        icon: FileCheck2,
-        tecla: "f",
-      },
-      {
         to: "/tesouraria",
         label: "Tesouraria",
-        descricao: "Aprovação de fechos e processamento de pagamentos",
+        descricao: "Geração de ciclos, extratos de estafetas e liquidações",
         icon: Wallet,
         tecla: "t",
       },
       {
+        to: "/conciliacao",
+        label: "Conciliação",
+        descricao: "Auditoria reversa de faturas de operadoras (CTT, DPD, Paack)",
+        icon: FileCheck2,
+        tecla: "f",
+      },
+      {
         to: "/saft",
         label: "SAF-T (PT)",
-        descricao: "Ficheiro fiscal AT e autofaturação de estafetas",
+        descricao: "Exportação fiscal AT e autofaturação de prestadores",
         icon: Receipt,
         tecla: "s",
       },
       {
         to: "/relatorios",
-        label: "Relatórios e SLA",
-        descricao: "Produtividade, SLA e proventos",
+        label: "Relatórios & SLA",
+        descricao: "Produtividade de entregas, cumprimento de SLA e margem líquida",
         icon: BarChart3,
         tecla: "l",
       },
@@ -162,34 +167,36 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
     titulo: "Sistema",
     itens: [
       {
-        to: "/god",
-        label: "God Environment",
-        descricao: "Manutenção, Mocks e Permissões Globais",
-        icon: ShieldAlert,
-        papeis: ["god"],
+        to: "/app",
+        label: "Modo Estafeta",
+        descricao: "Alternar para a visualização mobile do motorista",
+        icon: Smartphone,
+        tecla: "a",
+        destaque: true,
       },
       {
         to: "/definicoes",
         label: "Definições",
-        descricao: "Valores, política de custos e pagamentos",
+        descricao: "Configurações da empresa, tarifas e regras de faturação",
         icon: Settings,
         papeis: ["god", "super_admin", "admin"],
         tecla: "x",
       },
       {
         to: "/studio/api",
-        label: "Studio",
-        descricao: "API, eventos, MCP e documentação",
+        label: "Studio & API",
+        descricao: "Documentação OpenAPI, Webhooks e MCP Server",
         icon: Code2,
         papeis: ["god", "super_admin", "admin"],
-        tecla: "s",
+        tecla: "u",
       },
       {
-        to: "/app",
-        label: "Ambiente do estafeta",
-        descricao: "Abrir a app como estafeta",
-        icon: Smartphone,
-        tecla: "a",
+        to: "/god",
+        label: "God Environment",
+        descricao: "Painel de superadministrador e manutenção global",
+        icon: ShieldAlert,
+        papeis: ["god"],
+        tecla: "g",
       },
     ],
   },

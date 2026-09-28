@@ -36,6 +36,7 @@
 11. **Padrão-Ouro de Stack Tecnológica:** Frontend in Next.js + TypeScript + Tailwind CSS; Backend in Python Modular VSA + SQLite WAL + OpenAPI 3.1.
 12. **Anti-Docs Rot & Canonical Ingestion:** Never ingest stale docs. Living docs reside in `docs/protocolos/` and active schemas.
 13. **Todo Portão Deve Provar que Morde:** Every quality gate must prove it blocks invalid inputs with exit 1 in automated tests.
+14. **Lei da Rota Canônica e Padrão Ergonômico de Navegação:** Toda nova rota introduzida na aplicação DEVE estritamente: (a) Ser cadastrada no grupo correto em `GRUPOS_NAVEGACAO` (`src/lib/navegacao.ts`); (b) Renderizar sob `AdminShell` com título, descrição e ações padronizadas; (c) Conter a tríade ergonômica (`FilterBar`, `KpiStrip` e `usePaginacao`); (d) Utilizar obrigatoriamente o motor central `exportarRelatorioPdf` com logo da marca, QR Code de validação, hash SHA-256 e paginação corporativa.
 
 ---
 

@@ -6,8 +6,7 @@ import {
   KpiStrip,
   PeriodoFiltro,
   StatusBadge,
-  abrirPdf,
-  criarPdf,
+  exportarRelatorioPdf,
   hojeISO,
   BotaoExportarPdf,
   type FiltroAtivo,
@@ -184,35 +183,19 @@ function Dashboard() {
   const exportarPdf = async () => {
     setAExportar(true);
     try {
-      const { doc, autoTable } = await criarPdf();
-      doc.setFontSize(18);
-      doc.text("Prime Router — Relatório operacional", 14, 18);
-      doc.setFontSize(10);
-      doc.text(`Período: ${inicio} a ${fim}`, 14, 26);
-      doc.text(`Gerado em: ${new Date().toLocaleString("pt-PT")}`, 14, 32);
-      autoTable(doc, {
-        startY: 39,
-        head: [["Indicador", "Valor"]],
-        body: [
-          ["Rotas", String(rotasFiltradas.length)],
-          ["Paradas", String(lista.length)],
-          ["Concluídas", String(concluidas)],
-          ["Pendentes", String(pendentes)],
-          ["Taxa de conclusão", `${taxaConclusao}%`],
-          ["Insucessos / reversa", String(insucessos)],
-          ["SLA cumprido", `${slaCumprido}%`],
-          ["Permanência média", `${permanenciaMedia} min`],
-          ["Proventos", euro(proventos)],
-          ["Custos", euro(totalCustos)],
-          ["Resultado", euro(proventos - totalCustos)],
+      await exportarRelatorioPdf({
+        titulo: "Painel de Controlo — Indicadores Operacionais e Financeiros",
+        subtitulo: `Período selecionado: ${inicio} a ${fim}`,
+        departamento: "Direção de Operações & Gestão DSP",
+        kpis: [
+          { label: "Rotas Filtradas", valor: rotasFiltradas.length },
+          { label: "Total Paradas", valor: lista.length },
+          { label: "Concluídas", valor: concluidas },
+          { label: "Taxa Conclusão", valor: `${taxaConclusao}%` },
+          { label: "Resultado Líquido", valor: euro(proventos - totalCustos) },
         ],
-        styles: { fontSize: 9 },
-        headStyles: { fillColor: [218, 30, 40] },
-      });
-      autoTable(doc, {
-        startY: 125,
-        head: [["Rota", "Data", "Estado", "Concluídas", "Total"]],
-        body: rotasFiltradas.map((r) => {
+        colunas: ["Rota", "Data", "Estado", "Concluídas", "Total Paradas"],
+        linhas: rotasFiltradas.map((r) => {
           const paradasRota = lista.filter((s) => s.route_id === r.id);
           return [
             r.nome,
@@ -222,10 +205,8 @@ function Dashboard() {
             String(paradasRota.length),
           ];
         }),
-        styles: { fontSize: 8 },
-        headStyles: { fillColor: [21, 53, 87] },
+        nomeArquivo: `prime-router-painel-controlo-${inicio}-${fim}`,
       });
-      abrirPdf(doc, `prime-router-relatorio-${inicio}-${fim}`);
     } finally {
       setAExportar(false);
     }

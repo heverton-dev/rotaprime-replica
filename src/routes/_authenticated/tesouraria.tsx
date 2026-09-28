@@ -213,25 +213,43 @@ function Tesouraria() {
     }
   };
 
-  // Exportar Extrato Individual em PDF
+  // Exportar Extrato Individual em PDF com Padrão Corporativo e Assinaturas
   const exportarExtratoIndividual = async (pagamento: any) => {
     const nome = pagamento.profile?.nome || "Colaborador";
+    const estaLiquidado = Boolean(pagamento.data_pagamento);
+
     await exportarRelatorioPdf({
       titulo: `Extrato de Pagamento — ${nome}`,
       subtitulo: `Período: ${dataCurta(pagamento.periodo_inicio)} a ${dataCurta(pagamento.periodo_fim)} (${pagamento.periodicidade || "semanal"})`,
+      departamento: "Tesouraria & Fechamento DSP",
+      marcaDagua: estaLiquidado ? "LIQUIDADO" : "PENDENTE",
       kpis: [
         { label: "Paradas Executadas", valor: pagamento.paradas_pagas || 0 },
         { label: "Remuneração Paradas", valor: euro(Number(pagamento.valor_paradas || 0)) },
         { label: "Reembolsos Adicionais", valor: euro(Number(pagamento.valor_reembolsos || 0)) },
         { label: "Total Líquido", valor: euro(Number(pagamento.valor_total || 0)) },
       ],
-      colunas: ["Rubrica", "Detalhe", "Valor"],
+      colunas: ["Rubrica", "Detalhe / Referência", "Valor (€)"],
       linhas: [
-        ["Entregas e Paradas", `${pagamento.paradas_pagas || 0} paradas validadas`, euro(Number(pagamento.valor_paradas || 0))],
+        ["Entregas e Paradas", `${pagamento.paradas_pagas || 0} paradas validadas no período`, euro(Number(pagamento.valor_paradas || 0))],
         ["Reembolsos Aprovados", "Despesas operacionais e combustível reembolsável", euro(Number(pagamento.valor_reembolsos || 0))],
         ["IBAN de Liquidação", pagamento.profile?.iban || "Não cadastrado", "—"],
-        ["Estado", pagamento.data_pagamento ? `Liquidado a ${dataCurta(pagamento.data_pagamento)}` : "Pendente de Liquidação", euro(Number(pagamento.valor_total || 0))],
+        ["Estado da Conta", estaLiquidado ? `Liquidado a ${dataCurta(pagamento.data_pagamento)}` : "Pendente de Liquidação Bancária", euro(Number(pagamento.valor_total || 0))],
       ],
+      assinaturas: {
+        declaracao:
+          "Declaro para os devidos efeitos legais e fiscais ter conferido as paradas executadas e valores discriminados neste extrato de prestação de serviços de entrega, confirmando o montante líquido acordado.",
+        titular1: {
+          nome: "Direção de Operações & Frota",
+          cargo: "Prime Router DSP Management",
+          documento: "Certificação Operacional",
+        },
+        titular2: {
+          nome: nome,
+          cargo: "Prestador de Serviços / Estafeta",
+          documento: pagamento.profile?.iban ? `IBAN: ${pagamento.profile.iban}` : "Documento de Identificação",
+        },
+      },
       nomeArquivo: `extrato-${nome.toLowerCase().replace(/\s+/g, "-")}-${pagamento.periodo_inicio}`,
     });
   };

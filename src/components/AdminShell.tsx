@@ -316,7 +316,9 @@ export function AdminShell({
                         "group relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
                         ativo
                           ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-elev-1"
-                          : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                          : item.destaque
+                            ? "border border-sidebar-border/60 bg-sidebar-accent/50 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                            : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                         recolhido && "md:justify-center md:px-0",
                       )}
                     >
