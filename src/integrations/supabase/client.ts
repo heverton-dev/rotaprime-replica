@@ -33,9 +33,20 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
   // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"];
-  const SUPABASE_PUBLISHABLE_KEY =
+  let rawUrl = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"];
+  let rawKey =
     import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || process.env["SUPABASE_PUBLISHABLE_KEY"];
+
+  // Se a URL estiver ausente ou apontar para localhost por engano de build, faz fallback para o Supabase oficial
+  if (!rawUrl || rawUrl.includes("localhost")) {
+    rawUrl = "https://yqsqfkuaardupbtxgwke.supabase.co";
+  }
+  if (!rawKey || rawKey.includes("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlI")) {
+    rawKey = "sb_publishable_7pwVKazOLZrT-bJ3oBtZqA_7uNqjj6N";
+  }
+
+  const SUPABASE_URL = rawUrl;
+  const SUPABASE_PUBLISHABLE_KEY = rawKey;
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     const missing = [
