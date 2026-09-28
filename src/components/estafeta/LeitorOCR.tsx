@@ -14,7 +14,8 @@ export function LeitorOCR({
   onExtraido: (dados: { cliente?: string; morada?: string; codigo?: string }) => void;
 }) {
   const [aProcessar, setAProcessar] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputCameraRef = useRef<HTMLInputElement>(null);
+  const inputGaleriaRef = useRef<HTMLInputElement>(null);
 
   async function onFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -111,21 +112,29 @@ export function LeitorOCR({
           <>
             <p className="text-sm text-muted-foreground mb-4">Escolha a origem da imagem da etiqueta de transporte:</p>
             <div className="grid grid-cols-2 gap-3">
-              <Button onClick={() => inputRef.current?.click()} className="h-24 flex flex-col gap-2" variant="outline">
+              <Button onClick={() => inputCameraRef.current?.click()} className="h-24 flex flex-col gap-2" variant="outline">
                  <Camera className="size-8" />
                  <span>Tirar Foto</span>
               </Button>
-              <Button onClick={() => inputRef.current?.click()} className="h-24 flex flex-col gap-2" variant="outline">
+              <Button onClick={() => inputGaleriaRef.current?.click()} className="h-24 flex flex-col gap-2" variant="outline">
                  <ImageIcon className="size-8" />
                  <span>Anexar Imagem</span>
               </Button>
-              {/* O input aceita camera nativamente no mobile */}
+              {/* Câmara direta — capture força abertura da câmara no mobile */}
               <input
                 type="file"
                 accept="image/*"
                 capture="environment"
                 className="hidden"
-                ref={inputRef}
+                ref={inputCameraRef}
+                onChange={onFileSelected}
+              />
+              {/* Galeria/ficheiro — sem capture para abrir o seletor de ficheiros */}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                ref={inputGaleriaRef}
                 onChange={onFileSelected}
               />
             </div>
