@@ -3,20 +3,24 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Command as CommandIcon,
+  Download,
   LogOut,
   Menu,
   Moon,
   Search,
+  Share,
   Sun,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/domain";
 import { GRUPOS_NAVEGACAO, itemAtivo, type ItemNavegacao } from "@/lib/navegacao";
 import { useTema } from "@/lib/tema";
+import { useInstalarPWA } from "@/lib/pwa";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -30,9 +34,8 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "@/components/ui/command";
-import { PageHeader } from "@/shared";
+import { PageHeader, Modal, Logo } from "@/shared";
 import { cn } from "@/lib/utils";
-import { Logo } from "@/shared";
 
 const CHAVE_RECOLHIDO = "pr.menu-recolhido";
 
@@ -129,8 +132,19 @@ export function AdminShell({
   const [abertoMobile, setAbertoMobile] = useState(false);
   const [recolhido, setRecolhido] = useState(false);
   const [paleta, setPaleta] = useState(false);
+  const [modalPwaAberto, setModalPwaAberto] = useState(false);
+  const pwa = useInstalarPWA();
   const tema = useTema();
   const contadores = useContadores(!!user);
+
+  async function instalarPwa() {
+    if (pwa.disponivel) {
+      const r = await pwa.instalar();
+      if (r === "aceite") toast.success("Aplicação instalada no computador com sucesso!");
+      return;
+    }
+    setModalPwaAberto(true);
+  }
 
   const avatar = useQuery({
     queryKey: ["meu-avatar", user?.id],
@@ -384,6 +398,21 @@ export function AdminShell({
               <p className="truncate text-[11px] text-sidebar-foreground/65">{papel}</p>
             </div>
             <div className={cn("flex shrink-0 items-center gap-0.5", recolhido && "md:flex-col")}>
+              {!pwa.instalada ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => void instalarPwa()}
+                      aria-label="Instalar aplicação no computador (PWA)"
+                      className="flex size-9 items-center justify-center rounded-md text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+                    >
+                      <Download className="size-[18px]" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Instalar app no computador (PWA)</TooltipContent>
+                </Tooltip>
+              ) : null}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
@@ -571,6 +600,120 @@ export function AdminShell({
           </Command>
         </DialogContent>
       </Dialog>
+
+      <Modal
+        aberto={modalPwaAberto}
+        onAbertoChange={setModalPwaAberto}
+        titulo={pwa.desktop ? "Instalar no computador / desktop" : "Instalar aplicação"}
+        descricao="A aplicação funciona em janela própria independente do navegador com acesso rápido e modo offline."
+        largura="sm"
+        rodape={
+          <div className="flex w-full items-center justify-between gap-2">
+            {pwa.disponivel ? (
+              <Button
+                variant="default"
+                size="sm"
+                onClick={async () => {
+                  const r = await pwa.instalar();
+                  if (r === "aceite") {
+                    setModalPwaAberto(false);
+                    toast.success("Aplicação instalada com sucesso!");
+                  }
+                }}
+              >
+                Instalar agora
+              </Button>
+            ) : null}
+            <Button variant="outline" size="sm" onClick={() => setModalPwaAberto(false)} className="ml-auto">
+              Fechar
+            </Button>
+          </div>
+        }
+      >
+        {pwa.desktop ? (
+          <ol className="space-y-3 text-sm">
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                1
+              </span>
+              <span>
+                No Chrome ou Edge, repare no <strong>ícone de instalação (⤓ ou monitor)</strong> à direita na barra de endereços (URL).
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                2
+              </span>
+              <span>
+                Ou clique no menu do navegador (<strong>⋮</strong> ou <strong>⋯</strong>) &gt; <strong>Guardar e partilhar</strong> &gt; <strong>Instalar Prime Router</strong>.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                3
+              </span>
+              <span>
+                Confirme em <strong>Instalar</strong>. A aplicação abrirá como janela nativa no seu ambiente de trabalho com o ícone oficial.
+              </span>
+            </li>
+          </ol>
+        ) : pwa.ios ? (
+          <ol className="space-y-3 text-sm">
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                1
+              </span>
+              <span>
+                Toque no botão <Share className="mx-0.5 inline size-4 align-text-bottom text-primary" />{" "}
+                <strong>Partilhar</strong> na barra do Safari.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                2
+              </span>
+              <span>
+                Selecione <strong>Adicionar ao ecrã principal</strong>.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                3
+              </span>
+              <span>
+                Toque em <strong>Adicionar</strong> para concluir.
+              </span>
+            </li>
+          </ol>
+        ) : (
+          <ol className="space-y-3 text-sm">
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                1
+              </span>
+              <span>
+                Abra o menu do navegador (<strong>⋮</strong>) no topo direito.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                2
+              </span>
+              <span>
+                Selecione <strong>Instalar aplicação</strong> ou <strong>Adicionar ao ecrã principal</strong>.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="numeric-data flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                3
+              </span>
+              <span>
+                Confirme a instalação para criar o atalho com ícone próprio.
+              </span>
+            </li>
+          </ol>
+        )}
+      </Modal>
     </div>
   );
 }

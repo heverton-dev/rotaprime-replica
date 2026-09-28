@@ -10,8 +10,22 @@ import {
   Tooltip,
   useMap,
 } from "react-leaflet";
+import { Maximize2, Minimize2, MapPin } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { MAP_COLORS, resolverCor } from "@/shared/tones";
 import { useVersaoTema } from "@/shared/hooks/useVersaoTema";
+
+function RecalcularTamanhoMap({ expandido }: { expandido: boolean }) {
+  const map = useMap();
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [expandido, map]);
+  return null;
+}
 
 function AjustarLimites({ pontos }: { pontos: MapPonto[] }) {
   const map = useMap();

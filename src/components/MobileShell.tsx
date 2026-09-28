@@ -14,6 +14,7 @@ import {
   WifiOff,
   Moon,
   Sun,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -97,6 +98,7 @@ export function MobileShell({
   const [instrucoesIos, setInstrucoesIos] = useState(false);
   const [online, setOnline] = useState(true);
   const [pendentes, setPendentes] = useState(0);
+  const [bannerDispensado, setBannerDispensado] = useState(false);
 
   useEffect(() => {
     if (!posicao || Date.now() - ultimoEnvio.current < 5000) return;
@@ -227,6 +229,38 @@ export function MobileShell({
             {acoes ? <div className="flex shrink-0 items-center gap-1.5">{acoes}</div> : null}
           </div>
         </div>
+        {mostrarInstalar && !bannerDispensado ? (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm shadow-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <Download className="size-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-xs text-foreground truncate">
+                  {pwa.desktop ? "Instalar Prime Router no computador" : "Instalar a aplicação Prime Router"}
+                </p>
+                <p className="text-[11px] text-muted-foreground truncate">
+                  Ícone próprio, ecrã inteiro e funcionamento offline
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button size="sm" className="h-7 text-xs px-3" onClick={() => void instalar()}>
+                Instalar
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 text-muted-foreground hover:text-foreground"
+                onClick={() => setBannerDispensado(true)}
+                title="Dispensar aviso"
+                aria-label="Dispensar aviso de instalação"
+              >
+                <X className="size-3.5" />
+              </Button>
+            </div>
+          </div>
+        ) : null}
         <ContextoMovel.Provider value={true}>{children}</ContextoMovel.Provider>
       </main>
 
