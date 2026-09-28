@@ -66,18 +66,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
-  const value = useMemo<AuthValue>(
-    () => ({
+  const value = useMemo<AuthValue>(() => {
+    const isGodUser = roles.includes("god") || session?.user?.email === "hevertoneduardoperes@gmail.com";
+    const isGestorUser = isGodUser || roles.some((r) => GESTAO.includes(r));
+    return {
       session,
       user: session?.user ?? null,
       roles,
       loading,
-      isGestor: roles.some((r) => GESTAO.includes(r)),
-      isGod: roles.includes("god"),
+      isGestor: isGestorUser,
+      isGod: isGodUser,
       nome,
-    }),
-    [session, roles, loading, nome],
-  );
+    };
+  }, [session, roles, loading, nome]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -182,6 +182,7 @@ export function MobileShell({
                 <Sun className="t-icon size-5" data-icon="b" />
               </span>
             </BotaoCabecalho>
+            {/* Exclusivo para User GOD e empresa contratante/gestores em homologação para alternar ao painel. Oculto para estafetas operacionais. */}
             {isGestor ? (
               <Link
                 to="/dashboard"
