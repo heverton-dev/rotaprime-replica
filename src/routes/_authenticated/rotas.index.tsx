@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,9 +19,10 @@ import {
   usePaginacao,
   type FiltroAtivo,
 } from "@/shared";
-import { Plus, ScanBarcode, Sparkles } from "lucide-react";
+import { Plus, ScanBarcode, Sparkles, AlertTriangle } from "lucide-react";
 import { LeitorCodigo } from "@/components/estafeta/LeitorCodigo";
 import { RotaManifestoScanModal, type ItemParadaScan } from "@/components/RotaManifestoScanModal";
+import { detectarConflitosRotas } from "@/lib/geo/conflitoRotas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -90,11 +91,17 @@ function Rotas() {
   const contagens = useQuery({
     queryKey: ["contagem-paradas"],
     queryFn: async () => {
-      const { data: d, error } = await supabase.from("stops").select("route_id, estado");
+      const { data: d, error } = await supabase
+        .from("stops")
+        .select("id, route_id, estado, lat, lng");
       if (error) throw error;
       return d;
     },
   });
+
+  const conflitosPorRota = useMemo(() => {
+    return detectarConflitosRotas(rotas.data ?? [], contagens.data ?? []);
+  }, [rotas.data, contagens.data]);
 
   const perfis = useQuery({
     queryKey: ["perfis"],
@@ -530,6 +537,7 @@ function Rotas() {
               const paradas = (contagens.data ?? []).filter((s) => s.route_id === r.id);
               const feitas = paradas.filter((s) => s.estado === "concluida").length;
               const e = ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS];
+              const conflitos = conflitosPorRota.get(r.id);
               return (
                 <Link
                   key={r.id}
@@ -538,10 +546,22 @@ function Rotas() {
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-accent"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{r.nome}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-semibold">{r.nome}</p>
+                      {conflitos?.length ? (
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                          <AlertTriangle className="size-3 shrink-0" /> Conflito Detectado
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {dataCurta(r.data)} · {euro(Number(r.valor_por_parada))} por parada
                     </p>
+                    {conflitos?.length ? (
+                      <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5">
+                        {conflitos[0]?.mensagem}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-3 text-sm">
                     <span className="numeric-data">

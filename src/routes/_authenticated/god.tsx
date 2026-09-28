@@ -1,7 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AdminShell } from "@/components/AdminShell";
+import {
+  FilterBar,
+  FiltroSelect,
+  SearchInput,
+  usePaginacao,
+  Paginacao,
+  type FiltroAtivo,
+} from "@/shared";
 import { useAuth } from "@/lib/auth";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -41,12 +49,21 @@ import {
   Zap,
   FastForward,
   Compass,
+  Trash2,
+  FlaskConical,
+  Loader2,
+  Activity,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { guardarEventoAuditoria } from "@/lib/offline";
 import { gerarDeviceFingerprint } from "@/lib/seguranca";
+import {
+  limparBaseDeDadosCompleta,
+  injetarAmbienteDemonstrativoCompleto,
+  obterStatusBaseDeDados,
+} from "@/lib/godDatabaseService";
 
 interface TenantData {
   id: string;
@@ -108,6 +125,61 @@ function GodEnvironment() {
 
   const [isRestarting, setIsRestarting] = useState(false);
 
+  // Estado do ambiente demonstrativo
+  const [confirmResetTexto, setConfirmResetTexto] = useState("");
+  const [resetDialogAberto, setResetDialogAberto] = useState(false);
+  const [demoDialogAberto, setDemoDialogAberto] = useState(false);
+
+  // Query de contagens do banco para o painel GOD
+  const { data: contagens, refetch: recarregarContagens } = useQuery({
+    queryKey: ["god-db-status"],
+    queryFn: () => obterStatusBaseDeDados(supabase),
+    staleTime: 30000,
+  });
+
+  // Mutation: Limpeza completa da base de dados
+  const resetarBase = useMutation({
+    mutationFn: async () => {
+      return await limparBaseDeDadosCompleta(supabase);
+    },
+    onSuccess: async (resultado) => {
+      if (!resultado.sucesso) {
+        toast.error("Falha na limpeza: " + resultado.erro);
+        return;
+      }
+      const eliminados = Object.values(resultado.detalhes ?? {}).reduce((a, b) => Number(a) + Number(b), 0);
+      toast.success(`Base de dados limpa com sucesso. ${eliminados} registros eliminados.`, {
+        duration: 6000,
+      });
+      setResetDialogAberto(false);
+      setConfirmResetTexto("");
+      await recarregarContagens();
+      void qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error("Erro fatal no reset: " + e.message),
+  });
+
+  // Mutation: Injetar ambiente demonstrativo completo
+  const injetarDemo = useMutation({
+    mutationFn: async () => {
+      return await injetarAmbienteDemonstrativoCompleto(supabase);
+    },
+    onSuccess: async (resultado) => {
+      if (!resultado.sucesso) {
+        toast.error("Falha na injeção MOC: " + resultado.erro);
+        return;
+      }
+      const criados = Object.values(resultado.detalhes ?? {}).reduce((a, b) => Number(a) + Number(b), 0);
+      toast.success(`Ambiente demonstrativo injetado com sucesso! ${criados} registros criados em toda a aplicação.`, {
+        duration: 8000,
+      });
+      setDemoDialogAberto(false);
+      await recarregarContagens();
+      void qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error("Erro na injeção MOC: " + e.message),
+  });
+
   // Consulta do estado real de Mocks persistido no banco
   const { data: mockRoutes, isLoading: isCheckingMocks } = useQuery({
     queryKey: ["god-mock-status"],
@@ -152,6 +224,38 @@ function GodEnvironment() {
     roteirizacao: true,
     appEstafeta: true,
   });
+
+  const [filtroTipoTenant, setFiltroTipoTenant] = useState("todos");
+  const [pesquisaTenant, setPesquisaTenant] = useState("");
+
+  const tenantsFiltrados = useMemo(() => {
+    return tenants.filter((t) => {
+      if (filtroTipoTenant !== "todos" && t.type !== filtroTipoTenant) return false;
+      if (pesquisaTenant.trim()) {
+        const termo = pesquisaTenant.trim().toLowerCase();
+        return t.name.toLowerCase().includes(termo);
+      }
+      return true;
+    });
+  }, [tenants, filtroTipoTenant, pesquisaTenant]);
+
+  const paginacaoTenants = usePaginacao(tenantsFiltrados, 5);
+
+  const filtrosAtivosTenants: FiltroAtivo[] = [];
+  if (filtroTipoTenant !== "todos") {
+    filtrosAtivosTenants.push({
+      id: "tipoTenant",
+      label: `Tipo: ${filtroTipoTenant}`,
+      onRemover: () => setFiltroTipoTenant("todos"),
+    });
+  }
+  if (pesquisaTenant.trim()) {
+    filtrosAtivosTenants.push({
+      id: "pesquisaTenant",
+      label: `Busca: ${pesquisaTenant}`,
+      onRemover: () => setPesquisaTenant(""),
+    });
+  }
 
   useEffect(() => {
     if (!isGod) {
@@ -548,7 +652,179 @@ function GodEnvironment() {
           </CardContent>
         </Card>
 
+        {/* Bloco GOD: Reset & Ambiente Demonstrativo */}
+        <Card className="md:col-span-2 lg:col-span-2 border-rose-500/30">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-rose-600">
+              <Trash2 className="size-5" /> Governança de Dados — Reset & Demonstrativo
+            </CardTitle>
+            <CardDescription>
+              Ações destrutivas irreversíveis. Apenas o utilizador GOD pode executar. Confirme atentamente antes de prosseguir.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-2">
+            {/* Tabela de contagens */}
+            {contagens && contagens.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {contagens.map((c) => (
+                  <div key={c.tabela} className="flex items-center justify-between bg-muted/40 px-3 py-1.5 rounded-md border text-xs">
+                    <span className="font-mono text-muted-foreground truncate max-w-[70%]">{c.tabela}</span>
+                    <Badge variant={c.total === 0 ? "secondary" : "outline"} className="ml-1 text-[10px] h-4">
+                      {c.total}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              {/* Botão: Limpar base */}
+              <AlertDialog open={resetDialogAberto} onOpenChange={setResetDialogAberto}>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-rose-500 text-rose-600 hover:bg-rose-50"
+                    disabled={resetarBase.isPending || injetarDemo.isPending}
+                  >
+                    {resetarBase.isPending ? (
+                      <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="mr-1.5 size-3.5" />
+                    )}
+                    Limpar Base Completa
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2 text-rose-600">
+                      <ShieldAlert className="size-5" /> Apagar TODOS os Dados Operacionais
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className="space-y-2">
+                      <span className="block">Esta ação eliminará permanentemente todos os registros de rotas, paradas, veículos, zonas, alertas, turnos, pagamentos e ocorrências.</span>
+                      <span className="block font-semibold text-foreground">As contas de utilizadores serão preservadas.</span>
+                      <span className="block mt-2">Para confirmar, escreva <strong className="text-rose-600">CONFIRMAR</strong> no campo abaixo:</span>
+                      <Input
+                        value={confirmResetTexto}
+                        onChange={(e) => setConfirmResetTexto(e.target.value)}
+                        placeholder="CONFIRMAR"
+                        className="mt-1 font-mono border-rose-300 focus:ring-rose-500"
+                      />
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel onClick={() => setConfirmResetTexto("")}>Cancelar</AlertDialogCancel>
+                    <Button
+                      variant="destructive"
+                      disabled={confirmResetTexto !== "CONFIRMAR" || resetarBase.isPending}
+                      onClick={() => resetarBase.mutate()}
+                    >
+                      {resetarBase.isPending ? (
+                        <Loader2 className="mr-1.5 size-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="mr-1.5 size-4" />
+                      )}
+                      Apagar Permanentemente
+                    </Button>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+
+              {/* Botão: Injetar ambiente demo */}
+              <AlertDialog open={demoDialogAberto} onOpenChange={setDemoDialogAberto}>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-indigo-500 text-indigo-600 hover:bg-indigo-50"
+                    disabled={injetarDemo.isPending || resetarBase.isPending}
+                  >
+                    {injetarDemo.isPending ? (
+                      <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                    ) : (
+                      <FlaskConical className="mr-1.5 size-3.5" />
+                    )}
+                    Injetar Ambiente Demo (MOC)
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2 text-indigo-600">
+                      <FlaskConical className="size-5" /> Injetar Dados Demonstrativos (MOC)
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Serão criados dados demonstrativos completos para toda a aplicação: zonas georreferenciadas de Lisboa, veículos, rotas, paradas, turnos, alertas e pagamentos. Dados existentes não serão apagados — apenas adicionados. Confirma?
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => injetarDemo.mutate()}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                    >
+                      {injetarDemo.isPending ? (
+                        <Loader2 className="mr-1.5 size-4 animate-spin" />
+                      ) : (
+                        <FlaskConical className="mr-1.5 size-4" />
+                      )}
+                      Injetar Dados Demo
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+
+              {/* Botão combinado: Reset Total + Injetar MOC */}
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={resetarBase.isPending || injetarDemo.isPending}
+                  >
+                    {(resetarBase.isPending || injetarDemo.isPending) ? (
+                      <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                    ) : (
+                      <Activity className="mr-1.5 size-3.5" />
+                    )}
+                    Reset Total + Injetar MOC
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+                      <ShieldAlert className="size-5" /> Operação Máxima: Reset Total + Ambiente Demo
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className="space-y-2">
+                      <span className="block font-semibold text-foreground">Esta é a operação mais destrutiva disponível.</span>
+                      <span className="block">Todos os dados operacionais serão apagados e substituídos pelo ambiente demonstrativo completo (MOC) com dados realistas de Lisboa. Indicado para onboarding de novas empresas ou reinício de testes.</span>
+                      <span className="block text-rose-600 font-medium mt-1">Esta ação não pode ser desfeita.</span>
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={async () => {
+                        const r = await limparBaseDeDadosCompleta(supabase);
+                        if (!r.sucesso) {
+                          toast.error("Falha na limpeza: " + r.erro);
+                          return;
+                        }
+                        injetarDemo.mutate();
+                      }}
+                      className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+                    >
+                      <ShieldAlert className="mr-1.5 size-4" />
+                      Executar Reset Total + Injetar MOC
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Bloco 3: Gestão de Empresas / Módulos */}
+
         <Card className="md:col-span-2 lg:col-span-1">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-amber-600">
@@ -559,40 +835,76 @@ function GodEnvironment() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 pt-2">
-            <div className="space-y-3 max-h-[260px] overflow-y-auto pr-1">
-              {tenants.map((tenant) => (
-                <div 
-                  key={tenant.id} 
-                  className={`flex items-center justify-between p-3 border rounded-md transition-colors ${
-                    tenant.status === "suspenso" ? "opacity-60 bg-muted/40 border-dashed" : "hover:bg-accent/40"
-                  }`}
-                >
-                  <div className="space-y-0.5 max-w-[65%]">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="font-medium text-sm truncate">Tenant: {tenant.name}</p>
-                      <Badge variant={tenant.type === "Produção" ? "default" : tenant.type === "Enterprise" ? "secondary" : "outline"} className="text-[10px] py-0 px-1.5">
-                        {tenant.type}
-                      </Badge>
-                      {tenant.status === "suspenso" && (
-                        <Badge variant="destructive" className="text-[10px] py-0 px-1.5">
-                          Suspenso
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {getModulesSummary(tenant.modules)}
-                    </p>
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => handleOpenAudit(tenant)}
-                  >
-                    Auditar
-                  </Button>
+            <FilterBar
+              ativos={filtrosAtivosTenants}
+              onLimpar={() => {
+                setFiltroTipoTenant("todos");
+                setPesquisaTenant("");
+              }}
+              className="mb-2"
+            >
+              <SearchInput
+                valor={pesquisaTenant}
+                onChange={setPesquisaTenant}
+                placeholder="Pesquisar tenant..."
+                className="w-full text-xs h-8"
+              />
+              <FiltroSelect
+                label="Plano"
+                valor={filtroTipoTenant}
+                onChange={setFiltroTipoTenant}
+                opcoes={[
+                  { valor: "todos", label: "Todos os Planos" },
+                  { valor: "Produção", label: "Produção" },
+                  { valor: "Trial", label: "Trial" },
+                  { valor: "Enterprise", label: "Enterprise" },
+                ]}
+              />
+            </FilterBar>
+
+            <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+              {paginacaoTenants.visiveis.length === 0 ? (
+                <div className="py-6 text-center text-xs text-muted-foreground">
+                  Nenhum tenant encontrado.
                 </div>
-              ))}
+              ) : (
+                paginacaoTenants.visiveis.map((tenant) => (
+                  <div 
+                    key={tenant.id} 
+                    className={`flex items-center justify-between p-3 border rounded-md transition-colors ${
+                      tenant.status === "suspenso" ? "opacity-60 bg-muted/40 border-dashed" : "hover:bg-accent/40"
+                    }`}
+                  >
+                    <div className="space-y-0.5 max-w-[65%]">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <p className="font-medium text-sm truncate">Tenant: {tenant.name}</p>
+                        <Badge variant={tenant.type === "Produção" ? "default" : tenant.type === "Enterprise" ? "secondary" : "outline"} className="text-[10px] py-0 px-1.5">
+                          {tenant.type}
+                        </Badge>
+                        {tenant.status === "suspenso" && (
+                          <Badge variant="destructive" className="text-[10px] py-0 px-1.5">
+                            Suspenso
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {getModulesSummary(tenant.modules)}
+                      </p>
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handleOpenAudit(tenant)}
+                    >
+                      Auditar
+                    </Button>
+                  </div>
+                ))
+              )}
             </div>
+
+            <Paginacao {...paginacaoTenants} />
+
             <Button 
               className="w-full flex items-center justify-center gap-2" 
               variant="secondary"

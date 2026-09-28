@@ -35,9 +35,15 @@ import {
   type Periodo,
 } from "@/shared";
 import { EXPENSE_ESTADOS, EXPENSE_TIPOS, dataCurta, euro } from "@/lib/domain";
+import {
+  FILTROS_CUSTO_ESTAFETA,
+  contarCustosPorFiltro,
+  filtrarCustosPorEstado,
+} from "@/lib/financeiro/filtroCustosEstafeta";
 import { useAuth } from "@/lib/auth";
 import { useMeuPerfil } from "@/lib/useMeuPerfil";
 import { guardarCusto } from "@/lib/offline";
+import { processarComprovativoOcr } from "@/lib/ocr/combustivelParser";
 
 export const Route = createFileRoute("/_authenticated/app/custos")({
   head: () => ({
@@ -125,10 +131,8 @@ function CustosEstafeta() {
   });
 
   const lista = custos.data ?? [];
-  const filtrados = useMemo(
-    () => (filtroEstado === "todos" ? lista : lista.filter((c) => c.estado === filtroEstado)),
-    [lista, filtroEstado],
-  );
+  const filtrados = useMemo(() => filtrarCustosPorEstado(lista, filtroEstado), [lista, filtroEstado]);
+  const contagemPorFiltro = useMemo(() => contarCustosPorFiltro(lista), [lista]);
   const total = lista.reduce((t, c) => t + c.valor, 0);
   const listaPorReembolsar = lista.filter(
     (c) => c.reembolsavel && (c.estado === "pendente" || c.estado === "aprovado"),
@@ -164,7 +168,18 @@ function CustosEstafeta() {
   }
 
   return (
-    <MobileShell titulo="Custos em rota">
+    <MobileShell
+      titulo="Custos em rota"
+      acoes={
+        <Button
+          size="sm"
+          className="touch-target h-9 gap-1.5 px-3 text-xs font-semibold shrink-0"
+          onClick={() => setNovoAberto(true)}
+        >
+          <Plus className="size-4" /> Registar
+        </Button>
+      }
+    >
       <KpiStrip
         ariaLabel="Resumo dos custos"
         itens={[
@@ -190,37 +205,32 @@ function CustosEstafeta() {
           valor={periodo}
           onChange={setPeriodo}
           idPrefixo="custos"
-          className="h-11 w-full sm:w-auto"
         />
         <SegmentedTabs
           ariaLabel="Estado"
           valor={filtroEstado}
           onChange={setFiltroEstado}
-          opcoes={[
-            { valor: "todos", label: "Todos" },
-            ...Object.entries(EXPENSE_ESTADOS).map(([k, v]) => ({ valor: k, label: v.label })),
-          ]}
+          opcoes={FILTROS_CUSTO_ESTAFETA.map((f) => ({
+            valor: f.valor,
+            label: f.label,
+            contagem: contagemPorFiltro[f.valor],
+          }))}
         />
       </FilterBar>
 
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <div className="text-xs text-muted-foreground">
-          <p>
-            <span className="font-semibold text-foreground">Reembolsados:</span>{" "}
-            {reembolsaveis.length
-              ? reembolsaveis.map((t) => EXPENSE_TIPOS[t]).join(", ")
-              : "nenhum"}
+      <div className="mt-3 text-xs text-muted-foreground">
+        <p>
+          <span className="font-semibold text-foreground">Reembolsados:</span>{" "}
+          {reembolsaveis.length
+            ? reembolsaveis.map((t) => EXPENSE_TIPOS[t]).join(", ")
+            : "nenhum"}
+        </p>
+        {naoReembolsaveis.length ? (
+          <p className="mt-0.5">
+            <span className="font-semibold text-foreground">Por sua conta:</span>{" "}
+            {naoReembolsaveis.map((t) => EXPENSE_TIPOS[t]).join(", ")}
           </p>
-          {naoReembolsaveis.length ? (
-            <p>
-              <span className="font-semibold text-foreground">Por sua conta:</span>{" "}
-              {naoReembolsaveis.map((t) => EXPENSE_TIPOS[t]).join(", ")}
-            </p>
-          ) : null}
-        </div>
-        <Button className="touch-target shrink-0" onClick={() => setNovoAberto(true)}>
-          <Plus /> Registar custo
-        </Button>
+        ) : null}
       </div>
 
       <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card">
@@ -386,6 +396,29 @@ function NovoCustoModal({
   const [erro, setErro] = useState<string | null>(null);
   const [aGuardar, setAGuardar] = useState(false);
 
+  const lidarComFoto = async (novaFoto: string | null) => {
+    setFoto(novaFoto);
+    if (novaFoto && tipo === "combustivel") {
+      try {
+        const dados = await processarComprovativoOcr(novaFoto);
+        if (dados.valorTotal && !valor) {
+          setValor(dados.valorTotal.toFixed(2));
+        }
+        if (dados.dataIso) {
+          setData(dados.dataIso);
+        }
+        if (dados.marcaPosto && !descricao) {
+          setDescricao(`Abastecimento ${dados.marcaPosto}${dados.litros ? ` (${dados.litros}L)` : ""}`);
+        }
+        if (dados.confianca > 0.3) {
+          toast.success(`Talão reconhecido: ${dados.marcaPosto ?? "Combustível"}`);
+        }
+      } catch {
+        // Fallback silencioso
+      }
+    }
+  };
+
   function limpar() {
     setTipo("combustivel");
     setValor("");
@@ -548,8 +581,8 @@ function NovoCustoModal({
         </FormField>
         <FotoInput
           valor={foto}
-          onChange={setFoto}
-          label="Comprovativo (recibo ou talão)"
+          onChange={lidarComFoto}
+          label="Comprovativo (recibo ou talão com leitura automática)"
           compacto
         />
         {erro ? <p className="text-sm text-destructive">{erro}</p> : null}

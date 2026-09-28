@@ -5,10 +5,12 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "@/lib/audit";
 import { AdminShell } from "@/components/AdminShell";
-import { Plus } from "lucide-react";
+import { Plus, CheckCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -17,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { EXPENSE_TIPOS, dataCurta, euro } from "@/lib/domain";
+import { EXPENSE_TIPOS, EXPENSE_ESTADOS, dataCurta, euro } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
 import {
   CampoData,
@@ -26,6 +28,8 @@ import {
   FiltroSelect,
   SearchInput,
   Paginacao,
+  StatusBadge,
+  Modal,
   BotaoExportarPdf,
   exportarRelatorioPdf,
   usePaginacao,
@@ -57,13 +61,16 @@ function Custos() {
   const [valor, setValor] = useState("");
   const [descricao, setDescricao] = useState("");
   const [data, setData] = useState(new Date().toISOString().slice(0, 10));
+  const [selecionados, setSelecionados] = useState<string[]>([]);
+  const [modalRejeicaoAberto, setModalRejeicaoAberto] = useState(false);
+  const [motivoRejeicao, setMotivoRejeicao] = useState("");
 
   const custos = useQuery({
     queryKey: ["custos"],
     queryFn: async () => {
       const { data: d, error } = await supabase
         .from("expenses")
-        .select("id, tipo, valor, descricao, data, user_id")
+        .select("id, tipo, valor, descricao, data, user_id, estado, comprovativo_img")
         .order("data", { ascending: false });
       if (error) throw error;
       return d;
@@ -121,6 +128,59 @@ function Custos() {
       });
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["custos"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const aprovarLote = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const { error } = await supabase
+        .from("expenses")
+        .update({ estado: "aprovado" })
+        .in("id", ids);
+      if (error) throw error;
+      for (const id of ids) {
+        void registrarAuditoria({
+          tabela: "expenses",
+          registro_id: id,
+          acao: "UPDATE",
+          dados_novos: { estado: "aprovado" },
+        });
+      }
+    },
+    onSuccess: () => {
+      toast.success(`${selecionados.length} custos aprovados.`);
+      setSelecionados([]);
+      void qc.invalidateQueries({ queryKey: ["custos"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const rejeitarLote = useMutation({
+    mutationFn: async ({ ids, motivo }: { ids: string[]; motivo: string }) => {
+      if (!motivo.trim()) {
+        throw new Error("Justificativa obrigatória para rejeição.");
+      }
+      for (const id of ids) {
+        const { error } = await supabase
+          .from("expenses")
+          .update({ estado: "rejeitado", descricao: motivo.trim() })
+          .eq("id", id);
+        if (error) throw error;
+        void registrarAuditoria({
+          tabela: "expenses",
+          registro_id: id,
+          acao: "UPDATE",
+          dados_novos: { estado: "rejeitado", motivo_rejeicao: motivo.trim() },
+        });
+      }
+    },
+    onSuccess: () => {
+      toast.success(`${selecionados.length} custos rejeitados.`);
+      setSelecionados([]);
+      setModalRejeicaoAberto(false);
+      setMotivoRejeicao("");
+      void qc.invalidateQueries({ queryKey: ["custos"] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -288,39 +348,113 @@ function Custos() {
         </Card>
 
         <Card className="overflow-hidden">
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle className="text-base">Lançamentos</CardTitle>
+          <CardHeader className="flex-row items-center justify-between pb-3">
+            <div>
+              <CardTitle className="text-base">Lançamentos</CardTitle>
+              {selecionados.length > 0 ? (
+                <div className="flex items-center gap-2 pt-2">
+                  <span className="text-xs font-semibold text-primary">{selecionados.length} selecionado(s)</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs border-emerald-500 text-emerald-600 hover:bg-emerald-50"
+                    onClick={() => aprovarLote.mutate(selecionados)}
+                    disabled={aprovarLote.isPending}
+                  >
+                    <CheckCheck className="mr-1 size-3.5" /> Aprovar ({selecionados.length})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs border-destructive text-destructive hover:bg-destructive/10"
+                    onClick={() => setModalRejeicaoAberto(true)}
+                    disabled={rejeitarLote.isPending}
+                  >
+                    <XCircle className="mr-1 size-3.5" /> Rejeitar ({selecionados.length})
+                  </Button>
+                </div>
+              ) : null}
+            </div>
             <span className="text-sm numeric-data font-semibold">{euro(total)}</span>
           </CardHeader>
           <CardContent className="divide-y divide-border p-0">
             {custosFiltrados.length === 0 ? (
               <p className="p-6 text-sm text-muted-foreground">Sem custos encontrados para o filtro.</p>
             ) : (
-              paginacao.visiveis.map((c) => (
-                <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">
-                      {EXPENSE_TIPOS[c.tipo as keyof typeof EXPENSE_TIPOS] ?? c.tipo}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {dataCurta(c.data)} ·{" "}
-                      {(perfis.data ?? []).find((p) => p.id === c.user_id)?.nome ?? "—"}
-                      {c.descricao ? ` · ${c.descricao}` : ""}
-                    </p>
+              paginacao.visiveis.map((c) => {
+                const est = EXPENSE_ESTADOS[(c.estado as keyof typeof EXPENSE_ESTADOS) || "pendente"];
+                return (
+                  <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Checkbox
+                        checked={selecionados.includes(c.id)}
+                        onCheckedChange={(checked) => {
+                          setSelecionados((prev) =>
+                            checked ? [...prev, c.id] : prev.filter((id) => id !== c.id),
+                          );
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold">
+                            {EXPENSE_TIPOS[c.tipo as keyof typeof EXPENSE_TIPOS] ?? c.tipo}
+                          </p>
+                          <StatusBadge label={est?.label ?? c.estado ?? "Pendente"} tone={est?.tone ?? "warning"} />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {dataCurta(c.data)} ·{" "}
+                          {(perfis.data ?? []).find((p) => p.id === c.user_id)?.nome ?? "—"}
+                          {c.descricao ? ` · ${c.descricao}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="text-sm numeric-data font-semibold">{euro(Number(c.valor))}</span>
+                      <Button variant="ghost" size="sm" onClick={() => remover.mutate(c.id)}>
+                        Remover
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="text-sm numeric-data font-semibold">{euro(Number(c.valor))}</span>
-                    <Button variant="ghost" size="sm" onClick={() => remover.mutate(c.id)}>
-                      Remover
-                    </Button>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </CardContent>
           {custosFiltrados.length > 0 && <Paginacao estado={paginacao} />}
         </Card>
       </div>
+
+      <Modal
+        aberto={modalRejeicaoAberto}
+        onAbertoChange={setModalRejeicaoAberto}
+        titulo="Rejeitar Custos Selecionados"
+        descricao={`Informe a justificativa legal ou operacional para recusar os ${selecionados.length} lançamentos.`}
+        largura="sm"
+        rodape={
+          <>
+            <Button variant="outline" onClick={() => setModalRejeicaoAberto(false)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!motivoRejeicao.trim() || rejeitarLote.isPending}
+              onClick={() => rejeitarLote.mutate({ ids: selecionados, motivo: motivoRejeicao })}
+            >
+              Confirmar Rejeição
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Label htmlFor="motivo-rejeicao">Justificativa da Recusa</Label>
+          <Textarea
+            id="motivo-rejeicao"
+            rows={3}
+            value={motivoRejeicao}
+            onChange={(e) => setMotivoRejeicao(e.target.value)}
+            placeholder="Ex.: Comprovativo fiscal ilegível ou despesa não autorizada."
+          />
+        </div>
+      </Modal>
     </AdminShell>
   );
 }

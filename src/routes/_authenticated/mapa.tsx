@@ -1,5 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { DataField, KpiStrip, Modal, Paginacao, StatusBadge, usePaginacao } from "@/shared";
+import {
+  DataField,
+  KpiStrip,
+  Modal,
+  Paginacao,
+  StatusBadge,
+  usePaginacao,
+  FilterBar,
+  FiltroSelect,
+  SearchInput,
+  BotaoExportarPdf,
+  exportarRelatorioPdf,
+  type FiltroAtivo,
+} from "@/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -48,6 +61,8 @@ function MapaAoVivo() {
   const qc = useQueryClient();
   const [estafetaSelecionado, setEstafetaSelecionado] = useState<string | null>(null);
   const [alertaAviso, setAlertaAviso] = useState<string | null>(null);
+  const [filtroEstadoFrota, setFiltroEstadoFrota] = useState("todos");
+  const [buscaEstafeta, setBuscaEstafeta] = useState("");
   const hoje = new Date().toISOString().slice(0, 10);
 
   const dados = useQuery({
@@ -238,7 +253,22 @@ function MapaAoVivo() {
     return Array.from(mapa.values());
   }, [d]);
 
-  const paginacaoEstafetas = usePaginacao(estafetasUnicos, 10);
+  const estafetasUnicosFiltrados = useMemo(() => {
+    return estafetasUnicos.filter((e) => {
+      if (filtroEstadoFrota === "alerta" && !emAlerta.has(e.estafeta_id)) return false;
+      if (filtroEstadoFrota === "ativo" && e.minutos != null && e.minutos > 15) return false;
+      if (buscaEstafeta.trim()) {
+        const termo = buscaEstafeta.trim().toLowerCase();
+        return (
+          e.nomeEstafeta.toLowerCase().includes(termo) ||
+          (e.rotaPrincipal?.nome && e.rotaPrincipal.nome.toLowerCase().includes(termo))
+        );
+      }
+      return true;
+    });
+  }, [estafetasUnicos, filtroEstadoFrota, buscaEstafeta, emAlerta]);
+
+  const paginacaoEstafetas = usePaginacao(estafetasUnicosFiltrados, 10);
 
   // Informações do estafeta ativo
   const estafetaAtivo = useMemo(() => {
@@ -486,12 +516,54 @@ function MapaAoVivo() {
     };
   }, [estafetaAtivo, d]);
 
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (filtroEstadoFrota !== "todos") {
+    filtrosAtivos.push({
+      id: "estadoFrota",
+      label: `Estado: ${filtroEstadoFrota === "alerta" ? "Com Alerta" : "Ativos Recentes"}`,
+      onRemover: () => setFiltroEstadoFrota("todos"),
+    });
+  }
+  if (buscaEstafeta.trim()) {
+    filtrosAtivos.push({
+      id: "buscaEstafeta",
+      label: `Busca: ${buscaEstafeta}`,
+      onRemover: () => setBuscaEstafeta(""),
+    });
+  }
+
+  async function exportarSnapshotFrotaPdf() {
+    await exportarRelatorioPdf({
+      titulo: `Relatório de Posição da Frota — ${hoje}`,
+      subtitulo: "Snapshot em tempo real dos estafetas e veículos em operação",
+      kpis: [
+        { label: "Estafetas na Frota", valor: String(estafetasUnicos.length) },
+        { label: "Estafetas Filtrados", valor: String(estafetasUnicosFiltrados.length) },
+        { label: "Alertas Ativos", valor: String(d?.alertas?.length ?? 0) },
+      ],
+      tabelas: [
+        {
+          titulo: "Estafetas em Campo",
+          colunas: ["Estafeta", "Rota", "Entregas", "Sinal GPS", "Status"],
+          linhas: estafetasUnicosFiltrados.map((e) => [
+            e.nomeEstafeta,
+            e.rotaPrincipal?.nome ?? "Sem rota",
+            `${e.concluidas}/${e.stops.length}`,
+            e.minutos == null ? "Sem sinal" : `Há ${e.minutos}m`,
+            emAlerta.has(e.estafeta_id) ? "ALERTA" : "Normal",
+          ]),
+        },
+      ],
+    });
+  }
+
   return (
     <AdminShell
       titulo="Mapa ao vivo"
       descricao="Posição dos estafetas e estado das entregas de hoje, atualizado em tempo real."
       acoes={
         <div className="flex items-center gap-2">
+          <BotaoExportarPdf onExportar={exportarSnapshotFrotaPdf} />
           <Button
             variant="outline"
             size="sm"
@@ -507,6 +579,32 @@ function MapaAoVivo() {
         </div>
       }
     >
+      {/* Barra de Filtros Padronizada */}
+      <FilterBar
+        ativos={filtrosAtivos}
+        onLimpar={() => {
+          setFiltroEstadoFrota("todos");
+          setBuscaEstafeta("");
+        }}
+        className="mb-4"
+      >
+        <SearchInput
+          valor={buscaEstafeta}
+          onChange={setBuscaEstafeta}
+          placeholder="Pesquisar por estafeta ou rota..."
+          className="w-64"
+        />
+        <FiltroSelect
+          label="Estado da Frota"
+          valor={filtroEstadoFrota}
+          onChange={setFiltroEstadoFrota}
+          opcoes={[
+            { valor: "todos", label: "Toda a Frota" },
+            { valor: "ativo", label: "Com Sinal Recente (<= 15m)" },
+            { valor: "alerta", label: "Em Alerta / SOS" },
+          ]}
+        />
+      </FilterBar>
       {(d?.alertas?.length ?? 0) > 0 ? (
         <div role="alert" className="mb-4 space-y-2">
           {(d?.alertas ?? []).map((a) => (

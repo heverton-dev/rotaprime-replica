@@ -65,16 +65,16 @@ export function KpiStrip({
         {itens.map((k) => (
           <div
             key={k.label}
-            className={cn("min-w-0 bg-card", compacto ? "px-3 py-2.5" : "px-4 py-3.5")}
+            className={cn("min-w-0 bg-card", compacto ? "px-2 sm:px-3 py-2 sm:py-2.5" : "px-4 py-3.5")}
           >
             <dt className="truncate text-xs text-muted-foreground">{k.label}</dt>
-            <dd className={cn("numeric-data mt-0.5 truncate", compacto ? "text-lg" : "text-2xl")}>
+            <dd className={cn("numeric-data mt-0.5 truncate font-semibold", compacto ? "text-base sm:text-lg" : "text-2xl font-normal")}>
               {k.valor}
             </dd>
             {k.contexto ? (
               <dd
                 className={cn(
-                  "mt-0.5 truncate text-xs",
+                  "mt-0.5 truncate text-[11px] sm:text-xs",
                   k.tone ? toneText[k.tone] : "text-muted-foreground",
                 )}
               >

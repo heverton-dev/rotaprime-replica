@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarRotaDoDiaComFallback } from "@/lib/estafetaRota";
 import { MobileShell } from "@/components/MobileShell";
 import { LeitorCodigo, suportaLeitor } from "@/components/estafeta/LeitorCodigo";
 import { LeitorOCR } from "@/components/estafeta/LeitorOCR";
@@ -94,14 +95,7 @@ function CargaDoDia() {
     queryKey: ["minha-rota", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("delivery_routes")
-        .select("id, nome, data, estado, valor_por_parada")
-        .eq("estafeta_id", user!.id)
-        .eq("data", hoje)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return await buscarRotaDoDiaComFallback(supabase, user?.id);
     },
   });
 
@@ -204,7 +198,32 @@ function CargaDoDia() {
     : undefined;
 
   return (
-    <MobileShell titulo="Carga do dia">
+    <MobileShell
+      titulo="Carga do dia"
+      acoes={
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-9 touch-target"
+            onClick={() => setLeitorExclusivoAberto(true)}
+            title="Ler código de barras / QR"
+            aria-label="Ler código de barras / QR"
+          >
+            <ScanBarcode className="size-4" />
+          </Button>
+          {podeAcrescentar ? (
+            <Button
+              size="sm"
+              className="touch-target h-9 gap-1.5 px-3 text-xs font-semibold"
+              onClick={() => setMenuCriarAberto(true)}
+            >
+              <Plus className="size-4" /> Criar
+            </Button>
+          ) : null}
+        </div>
+      }
+    >
       {rota.isLoading ? null : !rota.data ? (
         <EmptyState
           titulo="Sem rota para hoje"
@@ -264,15 +283,14 @@ function CargaDoDia() {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <SegmentedTabs
               ariaLabel="Filtrar paradas"
-              tamanho="sm"
               valor={filtro}
               onChange={setFiltro}
               className="flex-1"
               opcoes={[
-                { valor: "todas", label: `Todas (${lista.length})` },
-                { valor: "por_conferir", label: `Por conferir (${lista.length - conferidas})` },
-                { valor: "entregas", label: "Entregas" },
-                { valor: "recolhas", label: "Recolhas" },
+                { valor: "todas", label: "Todas", contagem: lista.length },
+                { valor: "por_conferir", label: "Por conferir", contagem: lista.length - conferidas },
+                { valor: "entregas", label: "Entregas", contagem: entregas.length },
+                { valor: "recolhas", label: "Recolhas", contagem: recolhas.length },
               ]}
             />
           </div>

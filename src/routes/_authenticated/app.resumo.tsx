@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { dataCurta, euro } from "@/lib/domain";
 import { KpiStrip } from "@/shared";
 import { useAuth } from "@/lib/auth";
@@ -10,12 +13,12 @@ import { useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/_authenticated/app/resumo")({
   head: () => ({
     meta: [
-      { title: "Resumo e proventos — Estafeta CTT" },
+      { title: "Resumo e proventos — Prime Router" },
       {
         name: "description",
         content: "Paradas atendidas, insucessos e proventos acumulados por rota.",
       },
-      { property: "og:title", content: "Resumo e proventos — Estafeta CTT" },
+      { property: "og:title", content: "Resumo e proventos — Prime Router" },
       {
         property: "og:description",
         content: "Paradas atendidas, insucessos e proventos acumulados.",
@@ -81,8 +84,27 @@ function Resumo() {
   const totalParadas = porRota.reduce((t, r) => t + r.total, 0);
   const pct = (n: number) => `${Math.round((n / totalParadas) * 100)}% das paradas`;
 
+  const carregando = rotas.isFetching || paradas.isFetching;
+
   return (
-    <MobileShell titulo="Resumo">
+    <MobileShell
+      titulo="Resumo"
+      acoes={
+        <Button
+          variant="outline"
+          size="icon"
+          className="size-9 touch-target"
+          onClick={() => {
+            void rotas.refetch();
+            void paradas.refetch();
+          }}
+          title="Atualizar dados do resumo"
+          aria-label="Atualizar dados do resumo"
+        >
+          <RefreshCw className={cn("size-4", carregando && "animate-spin text-primary")} />
+        </Button>
+      }
+    >
       <KpiStrip
         compacto
         ariaLabel="Totais das últimas rotas"

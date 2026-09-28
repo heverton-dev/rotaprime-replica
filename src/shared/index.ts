@@ -33,6 +33,7 @@ export {
 } from "./ui/FilterBar";
 export { CampoData, isoLocal, dataDeIso, dataCurta } from "./ui/CampoData";
 export { SegmentedTabs, type OpcaoSegmento } from "./ui/SegmentedTabs";
+export { ContextoMovel, useContextoMovel } from "./ui/contextoMovel";
 export { AnimatedNumber } from "./ui/AnimatedNumber";
 export { SuccessCheck } from "./ui/SuccessCheck";
 export { FotoInput } from "./ui/FotoInput";

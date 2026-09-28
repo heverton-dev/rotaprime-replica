@@ -34,7 +34,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VEHICLE_ESTADOS } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
-import { Eye, Plus, Wrench, ReceiptEuro, FileText, Calendar, Fuel } from "lucide-react";
+import { Eye, Plus, Wrench, ReceiptEuro, FileText, Calendar, Fuel, AlertTriangle } from "lucide-react";
+import { calcularStatusManutencaoVeiculo } from "@/lib/frota/manutencaoPreventiva";
 
 export const Route = createFileRoute("/_authenticated/veiculos")({
   head: () => ({
@@ -283,6 +284,9 @@ function Veiculos() {
   const ativas = (veiculos.data ?? []).filter((v) => v.estado === "ativa").length;
   const emOficina = (veiculos.data ?? []).filter((v) => v.estado === "oficina" || v.estado === "inativa").length;
   const comCondutor = (veiculos.data ?? []).filter((v) => !!v.estafeta_id).length;
+  const comAlertaManutencao = (veiculos.data ?? []).filter(
+    (v) => calcularStatusManutencaoVeiculo(v).nivelAlerta !== "normal",
+  ).length;
 
   const filtrosAtivos: FiltroAtivo[] = [];
   if (pesquisa.trim()) {
@@ -507,6 +511,11 @@ function Veiculos() {
             { label: "Total Carrinhas", valor: String(totalVeiculos) },
             { label: "Operacionais", valor: String(ativas), tone: "success" },
             { label: "Oficina / Inativas", valor: String(emOficina), tone: emOficina > 0 ? "warning" : "muted" },
+            {
+              label: "Alertas Manutenção",
+              valor: String(comAlertaManutencao),
+              tone: comAlertaManutencao > 0 ? "warning" : "success",
+            },
             { label: "Com Condutor", valor: String(comCondutor), tone: "info" },
           ]}
         />
@@ -529,10 +538,26 @@ function Veiculos() {
             {paginacao.visiveis.map((v) => {
               const e = VEHICLE_ESTADOS[v.estado as keyof typeof VEHICLE_ESTADOS];
               const est = (estafetas.data ?? []).find((p) => p.id === v.estafeta_id);
+              const manStatus = calcularStatusManutencaoVeiculo(v);
               return (
                 <TableRow key={v.id} className="cursor-pointer hover:bg-accent/50" onClick={() => setSelecionadoId(v.id)}>
                   <TableCell>
-                    <p className="font-semibold text-base">{v.matricula}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-base">{v.matricula}</p>
+                      {manStatus.nivelAlerta !== "normal" ? (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            manStatus.nivelAlerta === "critico"
+                              ? "bg-destructive/10 text-destructive"
+                              : "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                          }`}
+                          title={manStatus.motivosAlerta.join(" · ")}
+                        >
+                          <AlertTriangle className="size-3" />
+                          {manStatus.motivosAlerta[0]}
+                        </span>
+                      ) : null}
+                    </div>
                     <p className="text-xs text-muted-foreground">{v.marca ? `${v.marca} ` : ""}{v.modelo || "Sem modelo"}</p>
                   </TableCell>
                   <TableCell>

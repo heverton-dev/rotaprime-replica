@@ -22,6 +22,7 @@ import { euro, dataCurta } from "@/lib/domain";
 import { toast } from "sonner";
 import { GerarCicloModal } from "@/components/tesouraria/GerarCicloModal";
 import { CalendarRange, FileDown, CheckCircle2 } from "lucide-react";
+import { gerarSepaXml, descarregarArquivoXml } from "@/lib/banco/sepaXmlGenerator";
 
 export const Route = createFileRoute("/_authenticated/tesouraria")({
   head: () => ({
@@ -254,6 +255,32 @@ function Tesouraria() {
     });
   };
 
+  const exportarLoteSepa = () => {
+    const pendentesComIban = pagamentosFiltrados
+      .filter((p: any) => !p.data_pagamento && p.profile?.iban && Number(p.valor_total) > 0)
+      .map((p: any) => ({
+        id: p.id,
+        nome: p.profile?.nome || "Estafeta",
+        iban: p.profile.iban,
+        valor: Number(p.valor_total),
+        referencia: `PrimeRouter ${dataCurta(p.periodo_inicio)}-${dataCurta(p.periodo_fim)}`,
+      }));
+
+    if (!pendentesComIban.length) {
+      toast.warning("Nenhum pagamento pendente com IBAN válido encontrado no filtro atual.");
+      return;
+    }
+
+    const { xml, totalRegistos, valorTotal } = gerarSepaXml(pendentesComIban, {
+      nomeEmpresa: "PRIME ROUTER LOGISTICA LDA",
+      nifEmpresa: "512345678",
+      ibanOrdenante: "PT50003500000000000000001",
+    });
+
+    descarregarArquivoXml(xml, `remessa-sepa-${new Date().toISOString().slice(0, 10)}`);
+    toast.success(`Remessa SEPA gerada: ${totalRegistos} transferências (${euro(valorTotal)}).`);
+  };
+
   return (
     <AdminShell
       titulo="Tesouraria e Finanças"
@@ -261,6 +288,16 @@ function Tesouraria() {
       acoes={
         <div className="flex items-center gap-2">
           <BotaoExportarPdf onExportar={exportarPdfGeral} />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={exportarLoteSepa}
+            disabled={!pagamentosFiltrados.length}
+            className="gap-1.5"
+          >
+            <FileDown className="h-4 w-4" />
+            Remessa SEPA (XML)
+          </Button>
           <Button
             size="sm"
             onClick={() => setModalCicloAberto(true)}

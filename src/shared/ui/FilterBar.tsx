@@ -14,12 +14,15 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { dataCurta, dataDeIso, isoLocal } from "./CampoData";
+import { useContextoMovel } from "./contextoMovel";
 
 export type FiltroAtivo = { id: string; label: string; onRemover: () => void };
 
 /**
  * Barra de filtros padrão: controlos em linha, ações à direita e,
  * por baixo, os filtros ativos como chips removíveis com "Limpar filtros".
+ * No telemóvel (`ContextoMovel`) os controlos empilham-se a toda a largura, com 44px
+ * de altura, para nada quebrar a linha nem ficar cortado.
  */
 export function FilterBar({
   children,
@@ -34,12 +37,27 @@ export function FilterBar({
   onLimpar?: () => void;
   className?: string;
 }) {
+  const movel = useContextoMovel();
   const temAtivos = Boolean(ativos && ativos.length);
   return (
     <section aria-label="Filtros" className={cn("mb-4 space-y-2 print:hidden", className)}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className={cn(
+          "flex gap-2",
+          movel ? "flex-col items-stretch" : "flex-wrap items-center",
+        )}
+      >
         {children}
-        {acoes ? <div className="ml-auto flex flex-wrap items-center gap-2">{acoes}</div> : null}
+        {acoes ? (
+          <div
+            className={cn(
+              "flex items-center gap-2",
+              movel ? "[&>*]:flex-1" : "ml-auto flex-wrap",
+            )}
+          >
+            {acoes}
+          </div>
+        ) : null}
       </div>
       {temAtivos ? (
         <div className="flex flex-wrap items-center gap-1.5">
@@ -49,7 +67,10 @@ export function FilterBar({
               type="button"
               onClick={f.onRemover}
               aria-label={`Remover filtro ${f.label}`}
-              className="inline-flex h-7 items-center gap-1 rounded-full bg-accent px-2.5 text-xs font-medium text-accent-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full bg-accent font-medium text-accent-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                movel ? "h-9 px-3 text-sm" : "h-7 px-2.5 text-xs",
+              )}
             >
               {f.label}
               <X className="size-3.5 text-muted-foreground" />
@@ -60,7 +81,7 @@ export function FilterBar({
               type="button"
               variant="link"
               size="sm"
-              className="h-7 px-1.5 text-primary-text"
+              className={cn("px-1.5 text-primary-text", movel ? "h-9" : "h-7")}
               onClick={onLimpar}
             >
               Limpar filtros
@@ -86,14 +107,15 @@ export function FiltroSelect({
   opcoes: { valor: string; label: string }[];
   className?: string;
 }) {
+  const movel = useContextoMovel();
   return (
     <Select value={valor} onValueChange={onChange}>
       <SelectTrigger
         aria-label={rotulo}
-        className={cn("w-auto max-w-full gap-1.5 bg-card", className)}
+        className={cn("w-auto max-w-full gap-1.5 bg-card", movel && "h-11 w-full", className)}
       >
-        <span className="text-muted-foreground">{rotulo}:</span>
-        <span className="truncate font-medium">
+        <span className="shrink-0 text-muted-foreground">{rotulo}:</span>
+        <span className={cn("truncate font-medium", movel && "mr-auto")}>
           <SelectValue />
         </span>
       </SelectTrigger>
@@ -152,6 +174,7 @@ export function textoPeriodo(p: Periodo): string {
 /**
  * Botão de período: abre um calendário de intervalo com atalhos
  * (Hoje, 7 dias, 30 dias, Este mês, Mês anterior).
+ * No telemóvel (`ContextoMovel`) os atalhos saem, para o calendário ter o ecrã todo.
  */
 export function PeriodoFiltro({
   valor,
@@ -164,6 +187,7 @@ export function PeriodoFiltro({
   idPrefixo?: string;
   className?: string;
 }) {
+  const movel = useContextoMovel();
   const [aberto, setAberto] = useState(false);
   const [rascunho, setRascunho] = useState<DateRange | undefined>();
   const ativo = PERIODOS_RAPIDOS.find((p) => {
@@ -200,14 +224,19 @@ export function PeriodoFiltro({
           type="button"
           variant="outline"
           aria-label={`Período: ${textoPeriodo(valor)}`}
-          className={cn("justify-between gap-2 bg-card font-medium numeric-data", className)}
+          className={cn(
+            "justify-between gap-2 bg-card font-medium numeric-data",
+            movel && "h-11 w-full",
+            className,
+          )}
         >
           <CalendarDays className="text-muted-foreground" />
-          {textoPeriodo(valor)}
+          <span className={cn("truncate", movel && "mr-auto")}>{textoPeriodo(valor)}</span>
           <ChevronDown className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="flex w-auto flex-col p-0 sm:flex-row" align="start">
+        {movel ? null : (
         <div className="flex gap-1 overflow-x-auto border-b border-border p-2 sm:flex-col sm:border-r sm:border-b-0">
           {PERIODOS_RAPIDOS.map((p) => (
             <Button
@@ -228,6 +257,7 @@ export function PeriodoFiltro({
             </Button>
           ))}
         </div>
+        )}
         <Calendar
           mode="range"
           locale={pt}

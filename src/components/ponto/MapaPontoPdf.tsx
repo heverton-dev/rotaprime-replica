@@ -10,6 +10,7 @@ export interface RegistoPontoExportacao {
   horasExtras: number;
   geofenceValido: boolean;
   distanciaArmazemMetros: number;
+  alertaDescanso?: boolean;
 }
 
 export async function exportarMapaPontoACT({

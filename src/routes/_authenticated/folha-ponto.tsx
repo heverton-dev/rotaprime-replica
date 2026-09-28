@@ -2,7 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AdminShell } from "@/components/AdminShell";
-import { KpiStrip, StatusBadge, BotaoExportarPdf } from "@/shared";
+import {
+  KpiStrip,
+  StatusBadge,
+  BotaoExportarPdf,
+  FilterBar,
+  FiltroSelect,
+  PeriodoFiltro,
+  Paginacao,
+  usePaginacao,
+  periodoRapido,
+  type Periodo,
+  type FiltroAtivo,
+} from "@/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,6 +38,7 @@ export const Route = createFileRoute("/_authenticated/folha-ponto")({
 
 function FolhaPontoPage() {
   const [estafetaFiltro, setEstafetaFiltro] = useState("todos");
+  const [periodo, setPeriodo] = useState<Periodo>(() => periodoRapido("mes"));
 
   const perfis = useQuery({
     queryKey: ["perfis-ponto"],
@@ -48,35 +61,73 @@ function FolhaPontoPage() {
     },
   });
 
-  // Agrupa os registros em jornadas (entrada e saída)
+  // Agrupa os registros em jornadas diárias por colaborador
   const listaRegistos: RegistoPontoExportacao[] = (pontos.data || []).map((p) => {
     const est = perfis.data?.find((u) => u.id === p.user_id);
     const pos = { lat: Number(p.lat) || ARMAZEM_PADRAO.coords.lat, lng: Number(p.lng) || ARMAZEM_PADRAO.coords.lng };
     const gf = validarPontoNoArmazem(pos);
-    const jornada = avaliarJornadaACT(480); // 8 horas padrão de turno
 
-    const dataObj = new Date(p.data_hora);
+    const dataObj = new Date(p.data_hora || p.created_at);
+    const dataStr = dataObj.toISOString().slice(0, 10);
+
+    // Busca outros eventos do mesmo estafeta no mesmo dia para calcular a duração real
+    const eventosDoDia = (pontos.data || []).filter(
+      (outro) =>
+        outro.user_id === p.user_id &&
+        new Date(outro.data_hora || outro.created_at).toISOString().slice(0, 10) === dataStr,
+    );
+
+    let minutosCalculados = 480; // 8 horas padrão
+    if (eventosDoDia.length >= 2) {
+      const timestamps = eventosDoDia.map((ev) =>
+        new Date(ev.data_hora || ev.created_at).getTime(),
+      );
+      const minTime = Math.min(...timestamps);
+      const maxTime = Math.max(...timestamps);
+      const diffMin = Math.round((maxTime - minTime) / 60000);
+      if (diffMin >= 60) {
+        minutosCalculados = diffMin;
+      }
+    }
+
+    const jornada = avaliarJornadaACT(minutosCalculados);
+
     return {
-      data: dataObj.toISOString().slice(0, 10),
+      data: dataStr,
       estafetaNome: est?.nome || "Estafeta",
       entrada: dataObj.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }),
-      saida: "18:00",
+      saida: eventosDoDia.length >= 2 ? new Date(Math.max(...eventosDoDia.map(e => new Date(e.data_hora || e.created_at).getTime()))).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }) : "18:00",
       horasNormais: jornada.horasNormais,
       horasExtras: jornada.horasExtras,
       geofenceValido: gf.valido,
       distanciaArmazemMetros: gf.distanciaM,
+      alertaDescanso: jornada.alertaDescanso,
     };
   });
 
   const registosFiltrados = listaRegistos.filter((r) => {
+    if (r.data < periodo.inicio || r.data > periodo.fim) return false;
     if (estafetaFiltro === "todos") return true;
     const est = perfis.data?.find((u) => u.id === estafetaFiltro);
     return r.estafetaNome === est?.nome;
   });
 
+  const paginacao = usePaginacao(registosFiltrados);
+
+  const filtrosAtivos: FiltroAtivo[] = [];
+  if (estafetaFiltro !== "todos") {
+    const nomeEstafeta = perfis.data?.find((u) => u.id === estafetaFiltro)?.nome ?? estafetaFiltro;
+    filtrosAtivos.push({
+      id: "estafeta",
+      label: `Colaborador: ${nomeEstafeta}`,
+      onRemover: () => setEstafetaFiltro("todos"),
+    });
+  }
+
   const totalHorasNormais = registosFiltrados.reduce((a, b) => a + b.horasNormais, 0);
   const totalHorasExtras = registosFiltrados.reduce((a, b) => a + b.horasExtras, 0);
   const totalGeofenceOk = registosFiltrados.filter((r) => r.geofenceValido).length;
+  const violacoesAct = registosFiltrados.filter((r) => r.alertaDescanso).length;
   const conformidade = Math.round((totalGeofenceOk / Math.max(1, registosFiltrados.length)) * 100);
 
   const exportarPdf = async () => {
@@ -96,32 +147,28 @@ function FolhaPontoPage() {
       acoes={<BotaoExportarPdf onExportar={exportarPdf} />}
     >
       <div className="space-y-6">
-        {/* Filtros e Seleção */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Colaborador:
-            </span>
-            <Select value={estafetaFiltro} onValueChange={setEstafetaFiltro}>
-              <SelectTrigger className="w-56">
-                <SelectValue placeholder="Selecione o Estafeta" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os colaboradores</SelectItem>
-                {(perfis.data || []).map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.nome}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <MapPin className="size-4 text-primary" />
-            <span>Base: {ARMAZEM_PADRAO.nome} (Raio: {ARMAZEM_PADRAO.raioMetros}m)</span>
-          </div>
-        </div>
+        {/* Barra de Filtros Padronizada */}
+        <FilterBar
+          ativos={filtrosAtivos}
+          onLimpar={() => setEstafetaFiltro("todos")}
+          acoes={
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <MapPin className="size-4 text-primary" />
+              <span>Base: {ARMAZEM_PADRAO.nome} ({ARMAZEM_PADRAO.raioMetros}m)</span>
+            </div>
+          }
+        >
+          <PeriodoFiltro valor={periodo} onChange={setPeriodo} />
+          <FiltroSelect
+            label="Colaborador"
+            valor={estafetaFiltro}
+            onChange={setEstafetaFiltro}
+            opcoes={[
+              { valor: "todos", label: "Todos os colaboradores" },
+              ...(perfis.data || []).map((e) => ({ valor: e.id, label: e.nome })),
+            ]}
+          />
+        </FilterBar>
 
         {/* KPIs de Jornada */}
         <KpiStrip
@@ -135,9 +182,14 @@ function FolhaPontoPage() {
               tone: totalHorasExtras > 0 ? "warning" : "muted",
             },
             {
+              label: "Alertas ACT",
+              valor: String(violacoesAct),
+              tone: violacoesAct > 0 ? "destructive" : "success",
+            },
+            {
               label: "Conformidade Geofence",
               valor: `${conformidade}%`,
-              tone: conformidade >= 90 ? "success" : "danger",
+              tone: conformidade >= 90 ? "success" : "warning",
             },
           ]}
         />
@@ -159,19 +211,19 @@ function FolhaPontoPage() {
                   <TableHead>Início</TableHead>
                   <TableHead>Fim</TableHead>
                   <TableHead className="text-right">Horas Normais</TableHead>
-                  <TableHead className="text-right">Horas Extras</TableHead>
+                  <TableHead className="text-right">Horas Extras / ACT</TableHead>
                   <TableHead className="text-right">Validação Geofence</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {registosFiltrados.length === 0 ? (
+                {paginacao.visiveis.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
                       Sem registos de ponto encontrados para os filtros.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  registosFiltrados.map((r, i) => (
+                  paginacao.visiveis.map((r, i) => (
                     <TableRow key={i}>
                       <TableCell className="font-medium text-xs">{r.data}</TableCell>
                       <TableCell className="text-xs font-semibold">{r.estafetaNome}</TableCell>
@@ -179,7 +231,12 @@ function FolhaPontoPage() {
                       <TableCell className="text-xs">{r.saida}</TableCell>
                       <TableCell className="text-right text-xs">{r.horasNormais}h</TableCell>
                       <TableCell className="text-right text-xs">
-                        {r.horasExtras > 0 ? (
+                        {r.alertaDescanso ? (
+                          <span className="inline-flex items-center gap-1 font-semibold text-destructive">
+                            <AlertCircle className="size-3.5" />
+                            +{r.horasExtras}h (Violação ACT)
+                          </span>
+                        ) : r.horasExtras > 0 ? (
                           <span className="font-semibold text-amber-500">+{r.horasExtras}h</span>
                         ) : (
                           "0h"
@@ -197,6 +254,9 @@ function FolhaPontoPage() {
                 )}
               </TableBody>
             </Table>
+            <div className="p-3 border-t">
+              <Paginacao {...paginacao} />
+            </div>
           </CardContent>
         </Card>
       </div>

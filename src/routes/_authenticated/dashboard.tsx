@@ -21,6 +21,7 @@ import { AdminShell } from "@/components/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { euro, minutosEntre, ROUTE_ESTADOS, SLA_PARADA_MIN, STOP_ESTADOS } from "@/lib/domain";
+import { IncidentesTicker, type IncidenteOperacional } from "@/components/dashboard/IncidentesTicker";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -149,6 +150,35 @@ function Dashboard() {
     total ? Math.round((parte / total) * 100) : 0;
   const carrinhasAtivas = (veiculos.data ?? []).filter((v) => v.estado === "ativa").length;
 
+  const incidentes: IncidenteOperacional[] = useMemo(() => {
+    const itens: IncidenteOperacional[] = [];
+    for (const s of lista) {
+      if (s.estado === "insucesso") {
+        itens.push({
+          id: `ins-${s.id}`,
+          tipo: "insucesso",
+          titulo: `Insucesso: #${s.ordem} ${s.cliente}`,
+          detalhe: s.morada,
+          horaIso: s.concluida_em,
+          rotaId: s.route_id,
+          paradaId: s.id,
+        });
+      }
+    }
+    for (const s of emAtraso) {
+      itens.push({
+        id: `sla-${s.id}`,
+        tipo: "sla_atraso",
+        titulo: `Atraso SLA: #${s.ordem} ${s.cliente}`,
+        detalhe: `${minutosEntre(s.iniciada_em, s.concluida_em)} min no local (limite ${SLA_PARADA_MIN} min)`,
+        horaIso: s.iniciada_em,
+        rotaId: s.route_id,
+        paradaId: s.id,
+      });
+    }
+    return itens;
+  }, [lista, emAtraso]);
+
   const opcoesEstado = [
     { valor: "todos", label: "Todos" },
     ...Object.entries(ROUTE_ESTADOS).map(([valor, item]) => ({ valor, label: item.label })),
@@ -240,6 +270,10 @@ function Dashboard() {
           <p className="text-sm text-muted-foreground">
             Período de {inicio} a {fim}
           </p>
+        </div>
+
+        <div className="mb-4">
+          <IncidentesTicker incidentes={incidentes} />
         </div>
 
         <KpiStrip

@@ -3,17 +3,28 @@ import { useState, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, Sparkles, ChevronUp, ChevronDown, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "@/lib/audit";
 import { RotaManifestoScanModal, type ItemParadaScan } from "@/components/RotaManifestoScanModal";
 import { RotasMargemLiquidaCard } from "@/components/RotasMargemLiquidaCard";
+import { ParadaDetalheSheet } from "@/components/rotas/ParadaDetalheSheet";
 import { analisarUnitEconomicsRota } from "@/lib/routing/unit-economics";
+import {
+  alteracoesOrdem,
+  descreverOrigem,
+  escolherOrigem,
+  paradaFechada,
+  podeMoverParada,
+  reotimizarRota,
+  type PosicaoEstafeta,
+} from "@/lib/routing/reotimizacao";
 import { geocodificar } from "@/lib/geocode";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { corDoEstado } from "@/shared/tones";
-import { StatusBadge, Modal } from "@/shared";
+import { StatusBadge, Modal, BotaoExportarPdf, exportarRelatorioPdf } from "@/shared";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -120,39 +131,28 @@ function DetalheRota() {
 
   const otimizar = useMutation({
     mutationFn: async () => {
-      const lista = (paradas.data ?? []).filter((s) => s.lat != null && s.lng != null);
-      if (lista.length < 3)
-        throw new Error("A rota precisa de pelo menos três paradas localizadas.");
-      const restantes = [...lista];
-      const ordenadas = [restantes.shift()!];
-      while (restantes.length) {
-        const atual = ordenadas[ordenadas.length - 1]!;
-        let melhor = 0;
-        let melhorDist = Infinity;
-        restantes.forEach((cand, i) => {
-          const d = distanciaM(
-            { lat: atual.lat as number, lng: atual.lng as number },
-            { lat: cand.lat as number, lng: cand.lng as number },
-          );
-          if (d < melhorDist) {
-            melhorDist = d;
-            melhor = i;
-          }
-        });
-        ordenadas.push(restantes.splice(melhor, 1)[0]!);
+      const atuais = paradas.data ?? [];
+      if (atuais.filter((s) => !paradaFechada(s.estado) && s.lat != null && s.lng != null).length < 2)
+        throw new Error("São precisas pelo menos duas paradas abertas localizadas para re-otimizar.");
+      let posicao: PosicaoEstafeta | null = null;
+      if (rota.data?.estafeta_id) {
+        const { data } = await supabase
+          .from("courier_locations")
+          .select("lat, lng, updated_at")
+          .eq("user_id", rota.data.estafeta_id)
+          .maybeSingle();
+        posicao = data ?? null;
       }
-      const semCoords = (paradas.data ?? []).filter((s) => s.lat == null || s.lng == null);
-      const finais = [...ordenadas, ...semCoords];
-      for (let i = 0; i < finais.length; i++) {
-        const { error } = await supabase
-          .from("stops")
-          .update({ ordem: i + 1 })
-          .eq("id", finais[i]!.id);
+      const origem = escolherOrigem(atuais, posicao);
+      const alteracoes = alteracoesOrdem(reotimizarRota(atuais, origem.ponto));
+      for (const a of alteracoes) {
+        const { error } = await supabase.from("stops").update({ ordem: a.ordem }).eq("id", a.id);
         if (error) throw error;
       }
+      return origem;
     },
-    onSuccess: () => {
-      toast.success("Ordem otimizada por proximidade.");
+    onSuccess: (origem) => {
+      toast.success(`Paradas em aberto re-otimizadas ${descreverOrigem(origem)}.`);
       void qc.invalidateQueries({ queryKey: ["paradas", id] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -200,6 +200,8 @@ function DetalheRota() {
   const [modalScanAberto, setModalScanAberto] = useState(false);
   const [estafetaDestino, setEstafetaDestino] = useState("nenhum");
   const [carrinhaDestino, setCarrinhaDestino] = useState("nenhum");
+  const [paradaAbertaId, setParadaAbertaId] = useState<string | null>(null);
+  const paradaAberta = lista.find((s) => s.id === paradaAbertaId) ?? null;
 
   async function onParadasScanAdicionadas(itens: ItemParadaScan[]) {
     if (!itens.length) return;
@@ -248,7 +250,7 @@ function DetalheRota() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, nome, veiculo_fixo_id")
+        .select("id, nome")
         .eq("ativo", true);
       if (error) throw error;
       return data;
@@ -338,7 +340,8 @@ function DetalheRota() {
 
   const reordenarManual = useMutation({
     mutationFn: async ({ de, para }: { de: number; para: number }) => {
-      if (de === para) return;
+      if (!podeMoverParada(lista, de, para))
+        throw new Error("Paradas já executadas (concluídas ou com insucesso) não podem ser reordenadas.");
       const nova = Array.from(lista);
       const [removido] = nova.splice(de, 1);
       nova.splice(para, 0, removido!);
@@ -353,6 +356,51 @@ function DetalheRota() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const exportarManifestoPdf = async () => {
+    if (!rota.data || !lista.length) return;
+    const estafetaObj = perfis.data?.find((p) => p.id === rota.data?.estafeta_id);
+    const veiculoObj = veiculos.data?.find((v) => v.id === rota.data?.vehicle_id);
+    const totalVolumes = lista.reduce((acc, s) => acc + (Number(s.objetos) || 1), 0);
+
+    await exportarRelatorioPdf({
+      titulo: `Manifesto de Carga e Transporte — ${rota.data.nome}`,
+      subtitulo: `Data: ${dataCurta(rota.data.data)} · Estafeta: ${estafetaObj?.nome || "Sem atribuição"} · Viatura: ${veiculoObj?.matricula || "Pendente"}`,
+      departamento: "Logística & Despacho Rodoviário",
+      emissor: "Prime Router Operações",
+      kpis: [
+        { label: "Total de Paradas", valor: lista.length },
+        { label: "Volumes Físicos", valor: totalVolumes },
+        { label: "Concluídas", valor: `${concluidas}/${lista.length}` },
+        { label: "Valor Previsto", valor: euro(lista.length * Number(rota.data.valor_por_parada || 0)) },
+      ],
+      colunas: ["#", "Destinatário", "Morada", "C. Postal", "Qtd", "Tipo", "Rubrica / Conferência"],
+      linhas: lista.map((s) => [
+        String(s.ordem),
+        s.cliente,
+        s.morada,
+        s.codigo_postal || "—",
+        String(s.objetos || 1),
+        s.tipo === "recolha" ? "Recolha" : "Entrega",
+        "__________________",
+      ]),
+      assinaturas: {
+        declaracao:
+          "Certifico para os devidos efeitos que os volumes discriminados neste manifesto foram conferidos e entregues ao motorista sob condições adequadas de transporte rodoviário.",
+        titular1: {
+          nome: "Operador de Carga / Hub",
+          cargo: "Conferente de Despacho",
+          documento: "Prime Router Hub",
+        },
+        titular2: {
+          nome: estafetaObj?.nome || "Motorista Designado",
+          cargo: "Estafeta de Distribuição",
+          documento: veiculoObj?.matricula ? `Viatura: ${veiculoObj.matricula}` : "Assinatura do Motorista",
+        },
+      },
+      nomeArquivo: `manifesto-carga-${rota.data.nome.toLowerCase().replace(/\s+/g, "-")}`,
+    });
+  };
 
   return (
     <AdminShell
@@ -369,11 +417,12 @@ function DetalheRota() {
               <ArrowLeft className="mr-2 size-4" /> Voltar
             </Link>
           </Button>
+          <BotaoExportarPdf onExportar={exportarManifestoPdf} label="Manifesto (PDF)" />
           <Button variant="outline" onClick={() => setModalScanAberto(true)}>
             <Sparkles className="mr-2 size-4 text-primary" /> Scan / OCR Paradas
           </Button>
           <Button onClick={() => otimizar.mutate()} disabled={otimizar.isPending}>
-            Otimizar Distâncias
+            {otimizar.isPending ? "A re-otimizar…" : "Re-otimizar Distâncias"}
           </Button>
         </>
       }
@@ -389,6 +438,9 @@ function DetalheRota() {
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
                 <Label>Estafeta</Label>
+                {rota.data?.estafeta_id ? (
+                  <CampoBloqueado valor={perfis.data?.find((p) => p.id === rota.data?.estafeta_id)?.nome || "Sem nome"} />
+                ) : (
                 <Select
                   value={rota.data?.estafeta_id ?? "nenhum"}
                   onValueChange={(v) => atualizarRota.mutate({ estafeta_id: v === "nenhum" ? null : v })}
@@ -401,9 +453,13 @@ function DetalheRota() {
                     ))}
                   </SelectContent>
                 </Select>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label>Carrinha</Label>
+                {rota.data?.vehicle_id ? (
+                  <CampoBloqueado valor={veiculos.data?.find((v) => v.id === rota.data?.vehicle_id)?.matricula || "—"} />
+                ) : (
                 <Select
                   value={rota.data?.vehicle_id ?? "nenhum"}
                   onValueChange={(v) => atualizarRota.mutate({ vehicle_id: v === "nenhum" ? null : v })}
@@ -416,7 +472,13 @@ function DetalheRota() {
                     ))}
                   </SelectContent>
                 </Select>
+                )}
               </div>
+              {rota.data?.estafeta_id || rota.data?.vehicle_id ? (
+                <p className="text-xs text-muted-foreground">
+                  Estafeta e carrinha só mudam via transferência: selecione as paradas abaixo e use «Transferir».
+                </p>
+              ) : null}
               <div className="space-y-1.5">
                 <Label>Estado</Label>
                 <Select
@@ -450,25 +512,35 @@ function DetalheRota() {
                 const e = STOP_ESTADOS[s.estado as keyof typeof STOP_ESTADOS];
                 const permanencia = minutosEntre(s.iniciada_em, s.concluida_em);
                 const excedeu = permanencia != null && permanencia > SLA_PARADA_MIN;
+                const fechada = paradaFechada(s.estado);
+                const ocupado = reordenarManual.isPending || otimizar.isPending;
                 return (
                   <div
                     key={s.id}
-                    draggable={!reordenarManual.isPending && !otimizar.isPending}
+                    draggable={!fechada && !ocupado}
                     onDragStart={(ev) => {
                       ev.dataTransfer.setData("text/plain", index.toString());
                       ev.dataTransfer.effectAllowed = "move";
                     }}
-                    onDragOver={(ev) => { ev.preventDefault(); ev.dataTransfer.dropEffect = "move"; }}
+                    onDragOver={(ev) => {
+                      if (fechada) return;
+                      ev.preventDefault();
+                      ev.dataTransfer.dropEffect = "move";
+                    }}
                     onDrop={(ev) => {
                       ev.preventDefault();
                       const fromIdx = parseInt(ev.dataTransfer.getData("text/plain"), 10);
-                      if (!isNaN(fromIdx) && fromIdx !== index) {
+                      if (!isNaN(fromIdx) && podeMoverParada(lista, fromIdx, index)) {
                          reordenarManual.mutate({ de: fromIdx, para: index });
                       }
                     }}
-                    className="flex items-start gap-3 px-4 py-4 cursor-move hover:bg-accent/30 active:cursor-grabbing transition-colors"
+                    onClick={() => setParadaAbertaId(s.id)}
+                    className={cn(
+                      "flex items-start gap-3 px-4 py-4 cursor-pointer hover:bg-accent/30 transition-colors",
+                      !fechada && "active:cursor-grabbing",
+                    )}
                   >
-                    <div className="pt-1">
+                    <div className="pt-1" onClick={(ev) => ev.stopPropagation()}>
                       <Checkbox 
                         disabled={s.estado === "concluida" || !isGod}
                         checked={selecionadas.includes(s.id)}
@@ -495,7 +567,7 @@ function DetalheRota() {
                       ) : null}
                       {s.foto_url || s.assinatura_img ? (
                         <div className="mt-2 flex gap-2 pointer-events-auto">
-                          {s.foto_url && <a href={s.foto_url} target="_blank" rel="noreferrer"><img src={s.foto_url} alt="Comprovativo" className="h-16 w-16 rounded border border-border object-cover" /></a>}
+                          {s.foto_url && <a href={s.foto_url} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()}><img src={s.foto_url} alt="Comprovativo" className="h-16 w-16 rounded border border-border object-cover" /></a>}
                           {s.assinatura_img && <img src={s.assinatura_img} alt="Assinatura" className="h-16 w-32 rounded border border-border bg-card object-contain" />}
                         </div>
                       ) : null}
@@ -507,6 +579,40 @@ function DetalheRota() {
                           {permanencia} min {excedeu && "(excedeu SLA)"}
                         </span>
                       ) : null}
+                      {fechada ? (
+                        <span className="mt-1 inline-flex items-center gap-1 text-[10px] text-muted-foreground" title="Parada executada: ordem fixa">
+                          <Lock className="size-3" /> Ordem fixa
+                        </span>
+                      ) : (
+                      <div className="flex items-center gap-0.5 mt-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-6 text-muted-foreground hover:text-foreground"
+                          disabled={!podeMoverParada(lista, index, index - 1) || ocupado}
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            reordenarManual.mutate({ de: index, para: index - 1 });
+                          }}
+                          title="Subir na ordem"
+                        >
+                          <ChevronUp className="size-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-6 text-muted-foreground hover:text-foreground"
+                          disabled={!podeMoverParada(lista, index, index + 1) || ocupado}
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            reordenarManual.mutate({ de: index, para: index + 1 });
+                          }}
+                          title="Descer na ordem"
+                        >
+                          <ChevronDown className="size-3.5" />
+                        </Button>
+                      </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -547,9 +653,6 @@ function DetalheRota() {
             <Label>Estafeta Destino</Label>
             <Select value={estafetaDestino} onValueChange={(v) => {
                setEstafetaDestino(v);
-               // Pre-seleciona a carrinha do estafeta, se houver
-               const e = estafetasDisponiveis.data?.find(x => x.id === v);
-               if (e?.veiculo_fixo_id) setCarrinhaDestino(e.veiculo_fixo_id);
             }}>
               <SelectTrigger><SelectValue placeholder="Selecione o Estafeta que assumirá" /></SelectTrigger>
               <SelectContent>
@@ -576,11 +679,25 @@ function DetalheRota() {
         </div>
       </Modal>
 
+      <ParadaDetalheSheet parada={paradaAberta} onFechar={() => setParadaAbertaId(null)} />
+
       <RotaManifestoScanModal
         aberto={modalScanAberto}
         onAbertoChange={setModalScanAberto}
         onConcluido={onParadasScanAdicionadas}
       />
     </AdminShell>
+  );
+}
+
+function CampoBloqueado({ valor }: { valor: string }) {
+  return (
+    <div
+      className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-muted/50 px-3 text-sm"
+      title="Alteração apenas via transferência"
+    >
+      <span className="truncate">{valor}</span>
+      <Lock className="size-3.5 text-muted-foreground" />
+    </div>
   );
 }

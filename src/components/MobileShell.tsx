@@ -25,7 +25,7 @@ import { useAuth } from "@/lib/auth";
 import { useMeuPerfil } from "@/lib/useMeuPerfil";
 import { useInstalarPWA } from "@/lib/pwa";
 import { useTema } from "@/lib/tema";
-import { ConfirmDialog, Modal } from "@/shared";
+import { ConfirmDialog, ContextoMovel, Modal } from "@/shared";
 import { AlertaModal } from "@/components/estafeta/AlertaModal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -35,6 +35,7 @@ const tabs = [
   { to: "/app/ponto", label: "Ponto", icon: Clock, exact: false },
   { to: "/app/carga", label: "Carga", icon: PackageOpen, exact: false },
   { to: "/app", label: "Rota", icon: MapPin, exact: true },
+  { to: "/app/custos", label: "Custos", icon: Euro, exact: false },
   { to: "/app/resumo", label: "Resumo", icon: BarChart3, exact: false },
   { to: "/app/recibos", label: "Recibos", icon: ReceiptText, exact: false },
 ] as const;
@@ -59,7 +60,7 @@ function BotaoCabecalho({
       aria-label={label}
       title={label}
       className={cn(
-        "flex size-11 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
+        "flex size-9 sm:size-10 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
         tom === "perigo"
           ? "bg-destructive text-destructive-foreground shadow-elev-1 hover:bg-destructive/90"
           : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-foreground",
@@ -152,15 +153,15 @@ export function MobileShell({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="header-floating bg-sidebar text-sidebar-foreground border-b border-sidebar-border">
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1 px-2 py-1.5">
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1.5 px-3 py-1.5">
           <Link
             to="/app"
             aria-label="Prime Router — Rota do dia"
-            className="flex size-11 shrink-0 items-center justify-center"
+            className="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-md hover:bg-sidebar-accent/50 transition-colors"
           >
             <Logo size="sm" iconOnly variant="inverso" />
           </Link>
-          <nav className="flex items-center gap-0.5" aria-label="Ações rápidas">
+          <nav className="flex items-center gap-1" aria-label="Ações rápidas">
             <BotaoCabecalho
               label="Enviar alerta à empresa"
               onClick={() => setAlertaAberto(true)}
@@ -168,17 +169,6 @@ export function MobileShell({
             >
               <Siren className="size-5" />
             </BotaoCabecalho>
-            <Link
-              to="/app/custos"
-              aria-label="Custos em rota"
-              title="Custos em rota"
-              className={cn(
-                "flex size-11 items-center justify-center rounded-md text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
-                pathname.startsWith("/app/custos") && "bg-sidebar-accent text-sidebar-foreground",
-              )}
-            >
-              <Euro className="size-5" />
-            </Link>
             {mostrarInstalar ? (
               <BotaoCabecalho label="Instalar a app no telemóvel" onClick={() => void instalar()}>
                 <Download className="size-5" />
@@ -198,7 +188,7 @@ export function MobileShell({
                 to="/dashboard"
                 aria-label="Painel de gestão"
                 title="Painel de gestão"
-                className="flex size-11 items-center justify-center rounded-md text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+                className="flex size-9 sm:size-10 items-center justify-center rounded-md text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
               >
                 <LayoutDashboard className="size-5" />
               </Link>
@@ -210,36 +200,38 @@ export function MobileShell({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-3 pb-28">
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="truncate text-xl leading-tight">{titulo}</h1>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-              {!online ? (
-                <>
-                  <WifiOff className="size-3.5 text-warning-foreground dark:text-warning" /> Sem
-                  rede — os registos ficam guardados no telemóvel
-                </>
-              ) : pendentes > 0 ? (
-                <>
-                  <span className="size-2 rounded-full bg-warning" aria-hidden="true" /> {pendentes}{" "}
-                  registo(s) por sincronizar
-                </>
-              ) : (
-                (perfil.data?.perfil?.nome ?? "Estafeta")
-              )}
-            </p>
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-20">
+        <div className="sticky top-[47px] sm:top-[51px] z-20 -mx-4 mb-3 border-b border-border/60 bg-background/95 px-4 py-2.5 backdrop-blur-md transition-shadow">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-lg sm:text-xl font-bold leading-tight">{titulo}</h1>
+              <p className="mt-0.5 flex items-center gap-1 text-[11px] sm:text-xs text-muted-foreground">
+                {!online ? (
+                  <>
+                    <WifiOff className="size-3.5 text-warning-foreground dark:text-warning" /> Sem
+                    rede — os registos ficam guardados no telemóvel
+                  </>
+                ) : pendentes > 0 ? (
+                  <>
+                    <span className="size-2 rounded-full bg-warning" aria-hidden="true" /> {pendentes}{" "}
+                    registo(s) por sincronizar
+                  </>
+                ) : (
+                  (perfil.data?.perfil?.nome ?? "Estafeta")
+                )}
+              </p>
+            </div>
+            {acoes ? <div className="flex shrink-0 items-center gap-1.5">{acoes}</div> : null}
           </div>
-          {acoes ? <div className="flex shrink-0 items-center gap-2">{acoes}</div> : null}
         </div>
-        {children}
+        <ContextoMovel.Provider value={true}>{children}</ContextoMovel.Provider>
       </main>
 
       <nav
         className="fixed right-0 bottom-0 left-0 z-30 border-t border-border bg-card/95 backdrop-blur-md print:hidden"
         aria-label="Navegação da app"
       >
-        <div className="pb-safe mx-auto flex w-full max-w-2xl">
+        <div className="pb-safe mx-auto flex w-full max-w-2xl items-center justify-around px-1 py-1">
           {tabs.map((t) => {
             const ativo = t.exact ? pathname === t.to : pathname.startsWith(t.to);
             const central = t.to === "/app";
@@ -247,15 +239,17 @@ export function MobileShell({
               <Link
                 key={t.to}
                 to={t.to}
+                aria-label={t.label}
+                title={t.label}
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
-                  "touch-target relative flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  ativo ? "text-primary-text" : "text-muted-foreground hover:text-foreground",
+                  "touch-target relative flex flex-1 items-center justify-center py-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  ativo ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <span
                   className={cn(
-                    "absolute top-0 h-0.5 w-8 rounded-b-full bg-primary transition-transform duration-200",
+                    "absolute top-0 h-0.5 w-6 rounded-b-full bg-primary transition-transform duration-200",
                     ativo ? "scale-x-100" : "scale-x-0",
                   )}
                   aria-hidden="true"
@@ -263,18 +257,25 @@ export function MobileShell({
                 {central ? (
                   <span
                     className={cn(
-                      "flex size-9 items-center justify-center rounded-full transition-colors",
+                      "flex size-10 items-center justify-center rounded-full transition-colors shadow-elev-1",
                       ativo
-                        ? "bg-primary text-primary-foreground shadow-elev-1"
-                        : "bg-muted text-foreground",
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-foreground hover:bg-muted/80",
                     )}
                   >
                     <t.icon className="size-5" />
                   </span>
                 ) : (
-                  <t.icon className="size-5" />
+                  <span
+                    className={cn(
+                      "flex size-9 items-center justify-center rounded-lg transition-colors",
+                      ativo ? "bg-primary/10 text-primary" : "hover:bg-muted/50",
+                    )}
+                  >
+                    <t.icon className="size-5" />
+                  </span>
                 )}
-                {t.label}
+                <span className="sr-only">{t.label}</span>
               </Link>
             );
           })}

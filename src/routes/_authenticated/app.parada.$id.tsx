@@ -2,10 +2,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Camera, Navigation } from "lucide-react";
+import { ArrowLeft, Camera, Navigation, PhoneCall } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
-import { StatusBadge } from "@/shared";
+import { StatusBadge, FotoInput, SuccessCheck } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,17 +19,19 @@ import { guardarParada, guardarEventoAuditoria } from "@/lib/offline";
 import { SignaturePad } from "@/components/SignaturePad";
 import { gerarDeviceFingerprint, verificarDesvioRelogio } from "@/lib/seguranca";
 import { Badge } from "@/components/ui/badge";
+import { abrirNavegacao } from "@/lib/geo/navegacaoAssistida";
+import { aplicarCarimboCriptografico } from "@/lib/imagem/carimboCripto";
 
 export const Route = createFileRoute("/_authenticated/app/parada/$id")({
   head: () => ({
     meta: [
-      { title: "Parada — Estafeta CTT" },
+      { title: "Parada — Prime Router" },
       {
         name: "description",
         content:
           "Execução da parada: checklist, prova de entrega assinada, fotografia e motivo de insucesso.",
       },
-      { property: "og:title", content: "Parada — Estafeta CTT" },
+      { property: "og:title", content: "Parada — Prime Router" },
       {
         property: "og:description",
         content: "Checklist, prova de entrega assinada, fotografia e insucessos.",
@@ -235,18 +237,31 @@ function Parada() {
     void navigate({ to: "/app" });
   }
 
-  function lerFoto(file: File) {
+  async function lerFoto(file: File) {
     const img = new Image();
     const reader = new FileReader();
     reader.onload = () => {
-      img.onload = () => {
+      img.onload = async () => {
         const escala = Math.min(1, 800 / Math.max(img.width, img.height));
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(img.width * escala);
         canvas.height = Math.round(img.height * escala);
         canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-        setFoto(canvas.toDataURL("image/jpeg", 0.6));
-        toast.success("Fotografia anexada.");
+        const base64 = canvas.toDataURL("image/jpeg", 0.7);
+        try {
+          const comCarimbo = await aplicarCarimboCriptografico(base64, {
+            lat: posicao?.lat,
+            lng: posicao?.lng,
+            precisaoM: posicao?.precisao,
+            autorId: user?.id,
+            paradaId: id,
+          });
+          setFoto(comCarimbo.dataUrl);
+          toast.success("Fotografia anexada com carimbo criptográfico.");
+        } catch {
+          setFoto(base64);
+          toast.success("Fotografia anexada.");
+        }
       };
       img.src = reader.result as string;
     };
@@ -257,7 +272,47 @@ function Parada() {
   const destino = temCoords ? `${p!.lat},${p!.lng}` : encodeURIComponent(p?.morada ?? "");
 
   return (
-    <MobileShell titulo={p ? `#${p.ordem} ${p.cliente}` : "Parada"}>
+    <MobileShell
+      titulo={p ? `#${p.ordem} ${p.cliente}` : "Parada"}
+      acoes={
+        p ? (
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-9 touch-target"
+              onClick={() =>
+                abrirNavegacao(
+                  {
+                    lat: p.lat,
+                    lng: p.lng,
+                    morada: p.morada,
+                    cliente: p.cliente,
+                  },
+                  "waze",
+                )
+              }
+              title="Navegar com Waze"
+              aria-label="Navegar com Waze"
+            >
+              <Navigation className="size-4 text-primary" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-9 touch-target"
+              asChild
+              title="Ligar para destinatário"
+              aria-label="Ligar para destinatário"
+            >
+              <a href={`tel:${(p as any)?.telefone || "+351910000000"}`}>
+                <PhoneCall className="size-4 text-primary" />
+              </a>
+            </Button>
+          </div>
+        ) : null
+      }
+    >
       <Button variant="ghost" size="sm" asChild className="mb-3 -ml-2">
         <Link to="/app">
           <ArrowLeft className="size-4" /> Rota do dia
@@ -282,25 +337,51 @@ function Parada() {
               : (erro ?? "A obter localização…")}
           </p>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" className="touch-target" asChild>
-              <a
-                href={`https://waze.com/ul?ll=${destino}&navigate=yes`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Navigation className="size-4" /> Waze
-              </a>
+            <Button
+              variant="outline"
+              className="touch-target"
+              onClick={() =>
+                abrirNavegacao(
+                  {
+                    lat: p?.lat,
+                    lng: p?.lng,
+                    morada: p?.morada,
+                    cliente: p?.cliente,
+                  },
+                  "waze",
+                )
+              }
+            >
+              <Navigation className="mr-1.5 size-4 text-primary" /> Waze
             </Button>
-            <Button variant="outline" className="touch-target" asChild>
-              <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${destino}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Navigation className="size-4" /> Maps
-              </a>
+            <Button
+              variant="outline"
+              className="touch-target"
+              onClick={() =>
+                abrirNavegacao(
+                  {
+                    lat: p?.lat,
+                    lng: p?.lng,
+                    morada: p?.morada,
+                    cliente: p?.cliente,
+                  },
+                  "google_maps",
+                )
+              }
+            >
+              <Navigation className="mr-1.5 size-4 text-success" /> Maps
             </Button>
           </div>
+
+          <Button
+            variant="outline"
+            className="w-full touch-target text-xs border-dashed"
+            asChild
+          >
+            <a href={`tel:${(p as any)?.telefone || "+351910000000"}`}>
+              <PhoneCall className="mr-2 size-4 text-primary" /> Contactar Destinatário
+            </a>
+          </Button>
           {p?.estado === "pendente" ? (
             <Button
               className="w-full touch-target"
@@ -317,6 +398,18 @@ function Parada() {
           )}
         </CardContent>
       </Card>
+
+      {p?.estado === "concluida" ? (
+        <Card className="mt-4 border-success/40 bg-success/5">
+          <CardContent className="flex flex-col items-center py-6 text-center space-y-2">
+            <SuccessCheck tamanho={48} />
+            <h3 className="font-semibold text-base text-success">Parada Concluída com Sucesso</h3>
+            <p className="text-xs text-muted-foreground">
+              Recebido por {p?.assinatura_nome || "Destinatário"} às {hora(p?.concluida_em)}
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card className="mt-4">
         <CardHeader>
@@ -352,28 +445,14 @@ function Parada() {
             O comprovativo guarda a data, a hora e a localização
             {posicao ? ` (${posicao.lat.toFixed(5)}, ${posicao.lng.toFixed(5)})` : " atual"}.
           </p>
-          <div className="space-y-1.5">
-            <Label htmlFor="foto">Fotografia do comprovativo</Label>
-            <Input
-              id="foto"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="touch-target"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) lerFoto(f);
-              }}
-            />
-            {foto ? (
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Camera className="size-3.5" /> Fotografia pronta a enviar
-              </p>
-            ) : null}
-          </div>
+          <FotoInput
+            label="Fotografia do comprovativo"
+            valor={foto}
+            onChange={(f) => setFoto(f)}
+          />
           {isGod && !dentroDoRaio && temCoords ? (
-            <div className="flex items-center gap-2 p-2 bg-amber-500/10 border border-amber-500/30 rounded text-xs text-amber-600 font-mono">
-              <Badge variant="outline" className="border-amber-500 text-amber-600 uppercase text-[10px]">
+            <div className="flex items-center gap-2 p-2 bg-warning/10 border border-warning/30 rounded text-xs text-warning-foreground font-mono">
+              <Badge variant="outline" className="border-warning text-warning-foreground uppercase text-[10px]">
                 God Mode
               </Badge>
               <span>[GOD MODE ACTIVE: GEOFENCE BYPASS]</span>

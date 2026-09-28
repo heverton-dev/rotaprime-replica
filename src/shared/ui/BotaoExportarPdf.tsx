@@ -1,19 +1,28 @@
 import { useState } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export function BotaoExportarPdf({
   onExportar,
   disabled,
   rotulo = "Exportar PDF",
+  label,
   className,
+  iconOnly = false,
+  carregando,
 }: {
   onExportar: () => void | Promise<void>;
   disabled?: boolean;
   rotulo?: string;
+  label?: string;
   className?: string;
+  iconOnly?: boolean;
+  carregando?: boolean;
 }) {
   const [aCarregar, setACarregar] = useState(false);
+  const texto = label || rotulo;
+  const emProgresso = carregando || aCarregar;
 
   const handleClick = async () => {
     try {
@@ -28,18 +37,22 @@ export function BotaoExportarPdf({
     <Button
       type="button"
       variant="outline"
-      size="sm"
-      disabled={disabled || aCarregar}
+      size={iconOnly ? "icon" : "sm"}
+      disabled={disabled || emProgresso}
       onClick={() => void handleClick()}
-      title="Pré-visualizar, imprimir ou guardar relatório em PDF"
-      className={className}
-    >
-      {aCarregar ? (
-        <Loader2 className="mr-1.5 size-4 animate-spin" />
-      ) : (
-        <FileDown className="mr-1.5 size-4 text-primary" />
+      title={texto}
+      aria-label={texto}
+      className={cn(
+        iconOnly && "size-9 sm:size-10 touch-target shrink-0",
+        className,
       )}
-      {rotulo}
+    >
+      {emProgresso ? (
+        <Loader2 className={cn("size-4 animate-spin", !iconOnly && "mr-1.5")} />
+      ) : (
+        <FileDown className={cn("size-4 text-primary", !iconOnly && "mr-1.5")} />
+      )}
+      {!iconOnly ? texto : null}
     </Button>
   );
 }

@@ -1,29 +1,38 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, RefreshCw, MapPin } from "lucide-react";
+import { ChevronRight, RefreshCw, MapPin, Navigation, ReceiptText, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarRotaDoDiaComFallback } from "@/lib/estafetaRota";
 import { MobileShell } from "@/components/MobileShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { corDoEstado } from "@/shared/tones";
-import { KpiStrip, StatusBadge } from "@/shared";
+import { KpiStrip, SegmentedTabs, StatusBadge, SearchInput } from "@/shared";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { STOP_ESTADOS, euro, distanciaM } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
-import { sincronizarFila, tamanhoFila } from "@/lib/offline";
+import { enviarPosicao, guardarParada, sincronizarFila, tamanhoFila } from "@/lib/offline";
+import {
+  alteracoesOrdem,
+  descreverOrigem,
+  escolherOrigem,
+  paradaFechada,
+  reotimizarRota,
+} from "@/lib/routing/reotimizacao";
+import { abrirNavegacao } from "@/lib/geo/navegacaoAssistida";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({
     meta: [
-      { title: "Rota do dia — Estafeta CTT" },
+      { title: "Rota do dia — Prime Router" },
       {
         name: "description",
         content: "Sequência de paradas do dia, com estado, objetos e navegação assistida.",
       },
-      { property: "og:title", content: "Rota do dia — Estafeta CTT" },
+      { property: "og:title", content: "Rota do dia — Prime Router" },
       {
         property: "og:description",
         content: "Sequência de paradas do dia, com estado e navegação assistida.",
@@ -37,6 +46,8 @@ function RotaDoDia() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [pendentes, setPendentes] = useState(0);
+  const [abaParadas, setAbaParadas] = useState<string>("pendentes");
+  const [pesquisa, setPesquisa] = useState("");
 
   useEffect(() => {
     const ler = () => setPendentes(tamanhoFila());
@@ -53,15 +64,7 @@ function RotaDoDia() {
     queryKey: ["minha-rota", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const hoje = new Date().toISOString().slice(0, 10);
-      const { data, error } = await supabase
-        .from("delivery_routes")
-        .select("id, nome, data, estado, valor_por_parada")
-        .eq("estafeta_id", user!.id)
-        .eq("data", hoje)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return await buscarRotaDoDiaComFallback(supabase, user?.id);
     },
   });
 
@@ -96,6 +99,18 @@ function RotaDoDia() {
   const lista = paradas.data ?? [];
   const concluidas = lista.filter((s) => s.estado === "concluida").length;
   const ganho = concluidas * Number(rota.data?.valor_por_parada ?? 0);
+  const proximaParada = lista.find((s) => s.estado === "pendente");
+
+  const listaFiltrada = useMemo(() => {
+    const termo = pesquisa.trim().toLowerCase();
+    if (!termo) return lista;
+    return lista.filter(
+      (s) =>
+        s.cliente.toLowerCase().includes(termo) ||
+        s.morada.toLowerCase().includes(termo) ||
+        (s.codigo_postal && s.codigo_postal.toLowerCase().includes(termo)),
+    );
+  }, [lista, pesquisa]);
   const pontos: MapPonto[] = lista
     .filter((s) => s.lat != null && s.lng != null)
     .map((s) => ({
@@ -121,46 +136,80 @@ function RotaDoDia() {
 
   const otimizar = useMutation({
     mutationFn: async () => {
-      const listas = (paradas.data ?? []).filter((s) => s.lat != null && s.lng != null);
-      if (listas.length < 3)
-        throw new Error("A rota precisa de pelo menos três paradas localizadas.");
-      const restantes = [...listas];
-      const ordenadas = [restantes.shift()!];
-      while (restantes.length) {
-        const atual = ordenadas[ordenadas.length - 1]!;
-        let melhor = 0;
-        let melhorDist = Infinity;
-        restantes.forEach((cand, i) => {
-          const d = distanciaM(
-            { lat: atual.lat as number, lng: atual.lng as number },
-            { lat: cand.lat as number, lng: cand.lng as number },
-          );
-          if (d < melhorDist) {
-            melhorDist = d;
-            melhor = i;
-          }
-        });
-        ordenadas.push(restantes.splice(melhor, 1)[0]!);
+      const atuais = paradas.data ?? [];
+      if (atuais.filter((s) => !paradaFechada(s.estado) && s.lat != null && s.lng != null).length < 2)
+        throw new Error("São precisas pelo menos duas paradas abertas localizadas para re-otimizar.");
+      // O GPS funciona sem rede; só a gravação depende de sinal (fica em fila offline).
+      const gps = await lerPosicaoAtual();
+      if (gps) void enviarPosicao(gps.lat, gps.lng, gps.precisao);
+      const origem = escolherOrigem(atuais, gps ? { ...gps, updated_at: new Date().toISOString() } : null);
+      const nova = reotimizarRota(atuais, origem.ponto);
+      let emFila = 0;
+      for (const a of alteracoesOrdem(nova)) {
+        const r = await guardarParada(a.id, { ordem: a.ordem });
+        if (!r.sincronizado) emFila++;
       }
-      const semCoords = (paradas.data ?? []).filter((s) => s.lat == null || s.lng == null);
-      const finais = [...ordenadas, ...semCoords];
-      for (let i = 0; i < finais.length; i++) {
-        const { error } = await supabase
-          .from("stops")
-          .update({ ordem: i + 1 })
-          .eq("id", finais[i]!.id);
-        if (error) throw error;
-      }
+      qc.setQueryData(
+        ["minhas-paradas", rota.data?.id],
+        nova.map((s, i) => ({ ...s, ordem: i + 1 })),
+      );
+      setPendentes(tamanhoFila());
+      return { origem, emFila };
     },
-    onSuccess: () => {
-      toast.success("Rota otimizada para o percurso mais curto.");
+    onSuccess: ({ origem, emFila }) => {
+      if (emFila) {
+        toast.info(`Rota re-otimizada ${descreverOrigem(origem)}. Sem rede: a nova ordem é enviada quando houver sinal.`);
+        return;
+      }
+      toast.success(`Rota re-otimizada ${descreverOrigem(origem)}.`);
       void qc.invalidateQueries({ queryKey: ["minhas-paradas", rota.data?.id] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   return (
-    <MobileShell titulo={rota.data?.nome ?? "Sem rota atribuída"}>
+    <MobileShell
+      titulo={rota.data?.nome ?? "Sem rota atribuída"}
+      acoes={
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-9 touch-target"
+            onClick={() => void sincronizar()}
+            title="Sincronizar rota"
+            aria-label="Sincronizar rota"
+          >
+            <RefreshCw className={cn("size-4", pendentes > 0 && "text-warning animate-spin")} />
+          </Button>
+          {perfil.data?.pode_otimizar ? (
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-9 touch-target"
+              onClick={() => otimizar.mutate()}
+              disabled={otimizar.isPending || lista.filter((s) => !paradaFechada(s.estado)).length < 2}
+              title="Re-otimizar paradas"
+              aria-label="Re-otimizar paradas"
+            >
+              <MapPin className="size-4" />
+            </Button>
+          ) : null}
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-9 touch-target"
+            asChild
+            title="Fecho operacional de caixa"
+            aria-label="Fecho operacional de caixa"
+          >
+            <Link to="/app/fecho">
+              <ReceiptText className="size-4" />
+            </Link>
+          </Button>
+        </div>
+      }
+    >
       {pendentes > 0 ? (
         <Card className="mb-4 border-warning/40">
           <CardContent className="flex items-center justify-between gap-3 py-4">
@@ -185,6 +234,18 @@ function RotaDoDia() {
         </Card>
       ) : (
         <>
+          {rota.data.isDemoFallback ? (
+            <div className="mb-3 px-3 py-2 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-lg flex items-center justify-between text-xs text-indigo-700 dark:text-indigo-300">
+              <span className="flex items-center gap-1.5 font-medium">
+                <FlaskConical className="size-3.5" />
+                Modo Demonstração — A interagir com Rota Showcase
+              </span>
+              <span className="text-[10px] bg-indigo-100 dark:bg-indigo-900/60 px-1.5 py-0.5 rounded font-mono">
+                MOC Interativo
+              </span>
+            </div>
+          ) : null}
+
           <KpiStrip
             compacto
             ariaLabel="Resumo do dia"
@@ -217,10 +278,10 @@ function RotaDoDia() {
                   variant="outline"
                   className="w-full"
                   onClick={() => otimizar.mutate()}
-                  disabled={otimizar.isPending || lista.length < 3}
+                  disabled={otimizar.isPending || lista.filter((s) => !paradaFechada(s.estado)).length < 2}
                 >
                   <MapPin className="mr-2 size-4" />
-                  {otimizar.isPending ? "A otimizar..." : "Otimizar ordem (Mais Próximo)"}
+                  {otimizar.isPending ? "A re-otimizar…" : "Re-otimizar a partir da minha posição"}
                 </Button>
               ) : null}
               <Link to="/app/fecho" className="block w-full">
@@ -231,23 +292,96 @@ function RotaDoDia() {
             </div>
           ) : null}
 
-          <Tabs defaultValue="pendentes" className="space-y-4">
-            <TabsList className="w-full h-auto grid grid-cols-3">
-              <TabsTrigger value="pendentes" className="py-2 text-xs">Pendentes ({lista.filter(s => s.estado === "pendente").length})</TabsTrigger>
-              <TabsTrigger value="concluidas" className="py-2 text-xs">Concluídas ({concluidas})</TabsTrigger>
-              <TabsTrigger value="devolucoes" className="py-2 text-xs">Devoluções ({lista.filter(s => s.estado === "insucesso").length})</TabsTrigger>
-            </TabsList>
+          {proximaParada ? (
+            <Card className="mb-4 border-primary/30 bg-primary/5">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                      #{proximaParada.ordem}
+                    </span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                      Próxima Parada
+                    </span>
+                  </div>
+                  <Link
+                    to="/app/parada/$id"
+                    params={{ id: proximaParada.id }}
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Ver detalhes →
+                  </Link>
+                </div>
+                <div>
+                  <h4 className="font-semibold text-sm line-clamp-1">{proximaParada.cliente}</h4>
+                  <p className="text-xs text-muted-foreground line-clamp-1">{proximaParada.morada}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs bg-background"
+                    onClick={() =>
+                      abrirNavegacao(
+                        {
+                          lat: proximaParada.lat,
+                          lng: proximaParada.lng,
+                          morada: proximaParada.morada,
+                          cliente: proximaParada.cliente,
+                        },
+                        "waze",
+                      )
+                    }
+                  >
+                    <Navigation className="mr-1.5 size-3.5 text-primary" /> Waze
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs bg-background"
+                    onClick={() =>
+                      abrirNavegacao(
+                        {
+                          lat: proximaParada.lat,
+                          lng: proximaParada.lng,
+                          morada: proximaParada.morada,
+                          cliente: proximaParada.cliente,
+                        },
+                        "google_maps",
+                      )
+                    }
+                  >
+                    <Navigation className="mr-1.5 size-3.5 text-success" /> Maps
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
 
-            {["pendentes", "concluidas", "devolucoes"].map((tab) => {
-              const filtradas = lista.filter(s => {
-                 if (tab === "pendentes") return s.estado === "pendente";
-                 if (tab === "concluidas") return s.estado === "concluida";
-                 if (tab === "devolucoes") return s.estado === "insucesso";
-                 return false;
-              });
+          <SearchInput
+            valor={pesquisa}
+            onChange={setPesquisa}
+            placeholder="Filtrar por morada, cliente ou código postal..."
+            className="mb-3"
+          />
+
+          <div className="space-y-4">
+            <SegmentedTabs
+              ariaLabel="Estado das paradas"
+              valor={abaParadas}
+              onChange={setAbaParadas}
+              opcoes={ABAS_PARADAS.map((aba) => ({
+                valor: aba.valor,
+                label: aba.label,
+                contagem: listaFiltrada.filter((s) => s.estado === aba.estado).length,
+              }))}
+            />
+
+            {ABAS_PARADAS.filter((aba) => aba.valor === abaParadas).map((aba) => {
+              const filtradas = listaFiltrada.filter((s) => s.estado === aba.estado);
 
               return (
-                <TabsContent key={tab} value={tab} className="space-y-2 mt-0">
+                <div key={aba.valor} role="tabpanel" aria-label={aba.label} className="space-y-2">
                   {filtradas.map((s) => {
                     const e = STOP_ESTADOS[s.estado as keyof typeof STOP_ESTADOS];
                     const isRecolha = s.tipo === "recolha";
@@ -256,7 +390,7 @@ function RotaDoDia() {
                         key={s.id}
                         to="/app/parada/$id"
                         params={{ id: s.id }}
-                        className={`block rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-accent ${isRecolha ? 'border-l-4 border-l-orange-500 border-y-border border-r-border' : 'border-l-4 border-l-blue-500 border-y-border border-r-border'}`}
+                        className="block rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
@@ -266,8 +400,12 @@ function RotaDoDia() {
                             <p className="truncate text-xs text-muted-foreground">
                               {s.morada} {s.codigo_postal ? `· ${s.codigo_postal}` : ""}
                             </p>
-                            <p className={`mt-1 text-xs font-medium ${isRecolha ? 'text-orange-600' : 'text-blue-600'}`}>
-                              {isRecolha ? "📦 Logística Inversa (Recolha)" : "🚚 Entrega Normal"} · {s.objetos} objeto(s)
+                            <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                              <span className={cn("eyebrow", isRecolha ? "text-warning-foreground" : "text-primary")}>
+                                {isRecolha ? "Recolha" : "Entrega"}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{s.objetos} objeto(s)</span>
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
@@ -283,12 +421,30 @@ function RotaDoDia() {
                         Sem encomendas nesta aba.
                      </div>
                   )}
-                </TabsContent>
+                </div>
               );
             })}
-          </Tabs>
+          </div>
         </>
       )}
     </MobileShell>
   );
+}
+
+const ABAS_PARADAS = [
+  { valor: "pendentes", label: "Pendentes", estado: "pendente" },
+  { valor: "concluidas", label: "Concluídas", estado: "concluida" },
+  { valor: "devolucoes", label: "Devoluções", estado: "insucesso" },
+] as const;
+
+/** Posição GPS do dispositivo (não requer rede); null se negada, indisponível ou sem fix em 8 s. */
+function lerPosicaoAtual(): Promise<{ lat: number; lng: number; precisao: number | null } | null> {
+  if (typeof navigator === "undefined" || !navigator.geolocation) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, precisao: pos.coords.accuracy ?? null }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+    );
+  });
 }

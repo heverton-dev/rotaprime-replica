@@ -13,13 +13,19 @@ import {
   usePaginacao,
   type FiltroAtivo,
 } from "@/shared";
-import { useRef, useState } from "react";
+import { useRef, useState, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Loader2, RefreshCw, Eye, MapPin, Truck, BadgeEuro, ShieldCheck } from "lucide-react";
+import { Camera, Loader2, RefreshCw, Eye, MapPin, Truck, BadgeEuro, ShieldCheck, FileText, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "@/lib/audit";
 import { AdminShell } from "@/components/AdminShell";
+import {
+  avaliarConformidadeEstafeta,
+  extrairValidadesPerfil,
+  LABELS_DOCUMENTOS,
+  type TipoDocumentoEstafeta,
+} from "@/lib/estafetas/validadeDocumentos";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,8 +81,8 @@ function Estafetas() {
   const zonas = useQuery({
     queryKey: ["zonas-estafeta-select"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("delivery_zones").select("id, nome, codigo").order("nome");
-      if (error) throw error;
+      const { data, error } = await supabase.from("zones").select("id, nome").order("nome");
+      if (error) return [];
       return data ?? [];
     },
   });
@@ -153,9 +159,30 @@ function Estafetas() {
   const [pesquisa, setPesquisa] = useState("");
   const [filtroAtivo, setFiltroAtivo] = useState("todos");
   const [filtroPapel, setFiltroPapel] = useState("todos");
+  const [filtroDocs, setFiltroDocs] = useState("todos");
+
+  const conformidades = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof avaliarConformidadeEstafeta>>();
+    (perfis.data ?? []).forEach((p) => {
+      map.set(
+        p.id,
+        avaliarConformidadeEstafeta(
+          p.id,
+          p.nome || "Estafeta",
+          extrairValidadesPerfil(p as Record<string, unknown>)
+        )
+      );
+    });
+    return map;
+  }, [perfis.data]);
+
+  const totalComAlertaDocs = Array.from(conformidades.values()).filter(
+    (c) => c.alertaCritico || c.totalAExpirar > 0
+  ).length;
 
   const perfisFiltrados = (perfis.data ?? []).filter((p) => {
     const roles = (papeis.data ?? []).filter((r) => r.user_id === p.id).map((r) => r.role);
+    const conf = conformidades.get(p.id);
     const matchTexto =
       !pesquisa.trim() ||
       (p.nome && p.nome.toLowerCase().includes(pesquisa.toLowerCase().trim())) ||
@@ -166,7 +193,11 @@ function Estafetas() {
       (filtroAtivo === "ativo" && p.ativo) ||
       (filtroAtivo === "inativo" && !p.ativo);
     const matchPapel = filtroPapel === "todos" || roles.includes(filtroPapel);
-    return matchTexto && matchAtivo && matchPapel;
+    const matchDocs =
+      filtroDocs === "todos" ||
+      (filtroDocs === "conforme" && conf?.conforme) ||
+      (filtroDocs === "alerta" && (conf?.alertaCritico || (conf?.totalAExpirar ?? 0) > 0));
+    return matchTexto && matchAtivo && matchPapel && matchDocs;
   });
 
   const paginacao = usePaginacao(perfisFiltrados, 10);
@@ -199,35 +230,46 @@ function Estafetas() {
       onRemover: () => setFiltroPapel("todos"),
     });
   }
+  if (filtroDocs !== "todos") {
+    filtrosAtivos.push({
+      id: "docs",
+      label: `Documentos: ${filtroDocs === "conforme" ? "100% Conformes" : "Com Alertas/Vencidos"}`,
+      onRemover: () => setFiltroDocs("todos"),
+    });
+  }
 
   const limparFiltros = () => {
     setPesquisa("");
     setFiltroAtivo("todos");
     setFiltroPapel("todos");
+    setFiltroDocs("todos");
   };
 
   const exportarPdf = async () => {
     await exportarRelatorioPdf({
       titulo: "Relatório de Colaboradores e Estafetas",
-      subtitulo: `Total: ${perfisFiltrados.length} colaboradores filtrados`,
+      subtitulo: `Total: ${perfisFiltrados.length} colaboradores filtrados (com auditoria de conformidade documental)`,
       kpis: [
         { label: "Total Registados", valor: totalEquipa },
         { label: "Ativos", valor: ativos },
-        { label: "Inativos", valor: inativos },
+        { label: "Alertas Documentos", valor: totalComAlertaDocs },
         { label: "Ponto Registado Hoje", valor: comPontoHoje },
       ],
-      colunas: ["Nome", "Níveis / Perfis", "Base Operacional", "Telefone", "Último Ponto", "Estado"],
+      colunas: ["Nome", "Níveis / Perfis", "Base Operacional", "Telefone", "Validade Docs", "Último Ponto", "Estado"],
       linhas: perfisFiltrados.map((p) => {
         const roles = (papeis.data ?? []).filter((r) => r.user_id === p.id);
         const registos = (pontos.data ?? []).filter((t) => t.user_id === p.id);
+        const conf = conformidades.get(p.id);
         const ultimo = registos[registos.length - 1];
         const papelStr = roles.map((r) => ROLE_LABELS[r.role as keyof typeof ROLE_LABELS]).join(", ") || "Sem nível";
         const pontoStr = ultimo ? `${TIME_TIPOS[ultimo.tipo as keyof typeof TIME_TIPOS] ?? ultimo.tipo} às ${hora(ultimo.created_at)}` : "Sem registo";
+        const docsStr = conf?.alertaCritico ? "Alerta Crítico" : conf?.totalAExpirar ? "A Expirar (<30d)" : "Conforme";
         return [
           p.nome || "Sem nome",
           papelStr,
           p.base || "Base não definida",
           p.telefone || "—",
+          docsStr,
           pontoStr,
           p.ativo ? "Ativo" : "Inativo",
         ];
@@ -314,6 +356,16 @@ function Estafetas() {
             ...Object.entries(ROLE_LABELS).map(([val, label]) => ({ valor: val, label })),
           ]}
         />
+        <FiltroSelect
+          rotulo="Documentação"
+          valor={filtroDocs}
+          onChange={setFiltroDocs}
+          opcoes={[
+            { valor: "todos", label: "Todos os estafetas" },
+            { valor: "conforme", label: "100% Conforme" },
+            { valor: "alerta", label: "Alertas / Expirados" },
+          ]}
+        />
       </FilterBar>
 
       {/* 2. Cards de KPI */}
@@ -323,7 +375,11 @@ function Estafetas() {
           itens={[
             { label: "Total Registados", valor: String(totalEquipa) },
             { label: "Ativos", valor: String(ativos), tone: "success" },
-            { label: "Inativos", valor: String(inativos), tone: inativos > 0 ? "warning" : "muted" },
+            {
+              label: "Docs a Expirar (<30d)",
+              valor: String(totalComAlertaDocs),
+              tone: totalComAlertaDocs > 0 ? "warning" : "success",
+            },
             { label: "Ponto Registado Hoje", valor: String(comPontoHoje), tone: "info" },
           ]}
         />
@@ -337,6 +393,7 @@ function Estafetas() {
               <TableHead className="w-16">Foto</TableHead>
               <TableHead>Estafeta e Permissões</TableHead>
               <TableHead>Base / Contacto</TableHead>
+              <TableHead>Documentos</TableHead>
               <TableHead>Ponto Atual</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead className="text-right">Ação</TableHead>
@@ -346,6 +403,7 @@ function Estafetas() {
             {paginacao.visiveis.map((p) => {
               const roles = (papeis.data ?? []).filter((r) => r.user_id === p.id);
               const registos = (pontos.data ?? []).filter((t) => t.user_id === p.id);
+              const conf = conformidades.get(p.id);
               const ultimo = registos[registos.length - 1];
               
               const iniciais = (p.nome || "E").split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
@@ -369,6 +427,15 @@ function Estafetas() {
                      <p className="text-xs text-muted-foreground">{p.telefone || "Sem telefone"}</p>
                   </TableCell>
                   <TableCell>
+                    {conf?.alertaCritico ? (
+                      <StatusBadge label="Alerta Crítico" tone="destructive" />
+                    ) : conf && conf.totalAExpirar > 0 ? (
+                      <StatusBadge label={`${conf.totalAExpirar} a expirar`} tone="warning" />
+                    ) : (
+                      <StatusBadge label="Conforme" tone="success" />
+                    )}
+                  </TableCell>
+                  <TableCell>
                     <span className="text-sm text-muted-foreground">
                       {ultimo
                         ? `${TIME_TIPOS[ultimo.tipo as keyof typeof TIME_TIPOS] ?? ultimo.tipo} às ${hora(ultimo.created_at)}`
@@ -388,7 +455,7 @@ function Estafetas() {
             })}
             {perfisFiltrados.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
+                <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
                   Nenhum colaborador encontrado para os filtros selecionados.
                 </TableCell>
               </TableRow>
@@ -420,6 +487,86 @@ function Estafetas() {
                   <InlineEditField label="Telefone" valor={selecionado.telefone ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { telefone: v } })} />
                   <InlineEditField label="Carta de condução (Nº)" valor={selecionado.carta_conducao ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { carta_conducao: v } })} />
                   <InlineEditField label="NIF" valor={selecionado.nif ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { nif: v } })} />
+                </div>
+
+                <Separator />
+
+                {/* —— CONFORMIDADE DOCUMENTAL & IMT —— */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <FileText className="size-3.5" /> Conformidade Documental (IMT & Segurança)
+                  </p>
+                  {(() => {
+                    const conf = conformidades.get(selecionado.id);
+                    const validades = extrairValidadesPerfil(selecionado as Record<string, unknown>);
+                    const docsList: TipoDocumentoEstafeta[] = [
+                      "carta_conducao",
+                      "seguro_trabalho",
+                      "comprovativo_morada",
+                      "registo_criminal",
+                    ];
+
+                    return (
+                      <div className="space-y-2 rounded-lg border border-border p-3 bg-muted/20">
+                        {docsList.map((tipo) => {
+                          const status = conf?.documentos.find((d) => d.tipo === tipo);
+                          const rotulo = LABELS_DOCUMENTOS[tipo];
+                          const valorAtual = validades[tipo] ?? "";
+
+                          return (
+                            <div key={tipo} className="flex items-center justify-between text-xs py-1.5 border-b border-border/50 last:border-0">
+                              <div className="space-y-0.5 max-w-[200px]">
+                                <span className="font-semibold text-foreground">{rotulo}</span>
+                                <p className="text-[11px] text-muted-foreground leading-tight">
+                                  {status?.mensagem || "Não verificado"}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <StatusBadge
+                                  label={
+                                    status?.estado === "valido"
+                                      ? "Válido"
+                                      : status?.estado === "a_expirar"
+                                      ? "A Expirar"
+                                      : status?.estado === "expirado"
+                                      ? "Expirado"
+                                      : "Pendente"
+                                  }
+                                  tone={
+                                    status?.estado === "valido"
+                                      ? "success"
+                                      : status?.estado === "a_expirar"
+                                      ? "warning"
+                                      : "destructive"
+                                  }
+                                />
+                                <input
+                                  type="date"
+                                  value={valorAtual}
+                                  onChange={(e) => {
+                                    const custosAtuais = ((selecionado.custos_reembolsaveis as Record<string, unknown>) || {});
+                                    const validadesAtuais = ((custosAtuais.validades as Record<string, unknown>) || {});
+                                    const novosCustos = {
+                                      ...custosAtuais,
+                                      validades: {
+                                        ...validadesAtuais,
+                                        [tipo]: e.target.value || null,
+                                      },
+                                    };
+                                    guardar.mutate({
+                                      id: selecionado.id,
+                                      campos: { custos_reembolsaveis: novosCustos },
+                                    });
+                                  }}
+                                  className="rounded border border-input bg-background px-1.5 py-0.5 text-xs font-mono"
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <Separator />

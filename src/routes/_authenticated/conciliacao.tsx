@@ -18,6 +18,7 @@ import {
   type DivergenciaItem,
   type PacoteBipadoSistema,
 } from "@/lib/financeiro/conciliador";
+import { calcularMetricasCapitalDivergencias } from "@/lib/financeiro/metricasCapital";
 import { DivergenciasTable } from "@/components/financeiro/DivergenciasTable";
 import { GeradorDisputaModal } from "@/components/financeiro/GeradorDisputaModal";
 
@@ -187,43 +188,54 @@ function ConciliacaoPage() {
         </Card>
 
         {/* Indicadores de Auditoria */}
-        {resultado && (
-          <div className="space-y-4">
-            <KpiStrip
-              ariaLabel="Indicadores de conciliação"
-              itens={[
-                { label: "Pacotes no Sistema", valor: String(resultado.totalPacotesSistema) },
-                { label: "Pacotes Faturados", valor: String(resultado.totalPacotesFatura) },
-                {
-                  label: "Prejuízo / Glosas",
-                  valor: euro(resultado.prejuizoDetectado),
-                  tone: resultado.prejuizoDetectado > 0 ? "danger" : "success",
-                },
-                {
-                  label: "Conformidade",
-                  valor: `${resultado.conformidadePercentual}%`,
-                  tone: resultado.conformidadePercentual >= 95 ? "success" : "warning",
-                },
-              ]}
-            />
+        {resultado && (() => {
+          const metricas = calcularMetricasCapitalDivergencias(
+            resultado.divergencias,
+            resultado.totalEsperado,
+          );
+          return (
+            <div className="space-y-4">
+              <KpiStrip
+                ariaLabel="Indicadores de conciliação e capital"
+                itens={[
+                  { label: "Pacotes Sistema", valor: String(resultado.totalPacotesSistema) },
+                  { label: "Pacotes Faturados", valor: String(resultado.totalPacotesFatura) },
+                  {
+                    label: "Capital Retido / Glosas",
+                    valor: euro(metricas.capitalRetido),
+                    tone: metricas.capitalRetido > 0 ? "danger" : "success",
+                  },
+                  {
+                    label: "Eficiência de Cobrança",
+                    valor: `${metricas.eficienciaCobrancaPercentual}%`,
+                    tone: metricas.eficienciaCobrancaPercentual >= 90 ? "success" : "warning",
+                  },
+                  {
+                    label: "Maior Discrepância",
+                    valor: metricas.maiorDiscrepancia ? euro(metricas.maiorDiscrepancia.diferenca) : "0,00 €",
+                    tone: metricas.maiorDiscrepancia ? "warning" : "muted",
+                  },
+                ]}
+              />
 
-            {/* Tabela de Divergências */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <AlertTriangle className="size-4 text-destructive" />
-                  <span>Divergências Detectadas ({resultado.divergencias.length})</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <DivergenciasTable
-                  divergencias={resultado.divergencias}
-                  onDisputar={abrirDisputa}
-                />
-              </CardContent>
-            </Card>
-          </div>
-        )}
+              {/* Tabela de Divergências */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <AlertTriangle className="size-4 text-destructive" />
+                    <span>Divergências Detectadas ({resultado.divergencias.length})</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <DivergenciasTable
+                    divergencias={resultado.divergencias}
+                    onDisputar={abrirDisputa}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+          );
+        })()}
       </div>
 
       <GeradorDisputaModal
