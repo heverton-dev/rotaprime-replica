@@ -31,12 +31,12 @@ import {
 export const Route = createFileRoute("/_authenticated/relatorios")({
   head: () => ({
     meta: [
-      { title: "Relatórios e SLA — Prime Router" },
+      { title: "Relatórios e SLA" },
       {
         name: "description",
         content: "Produtividade por rota, taxa de insucesso, tempos de permanência e proventos.",
       },
-      { property: "og:title", content: "Relatórios e SLA — Prime Router" },
+      { property: "og:title", content: "Relatórios e SLA" },
       {
         property: "og:description",
         content: "Produtividade, taxa de insucesso, tempos de permanência e proventos.",
@@ -272,7 +272,6 @@ function Relatorios() {
           placeholder="Pesquisar rota por nome…"
           valor={pesquisa}
           onChange={setPesquisa}
-          className="w-full sm:w-64"
         />
         <FiltroSelect
           rotulo={abaVisualizacao === "sla" ? "Desempenho da Rota" : "Rentabilidade"}

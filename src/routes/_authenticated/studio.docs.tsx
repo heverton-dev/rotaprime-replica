@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated/studio/docs")({
   head: () => ({
     meta: [
-      { title: "Studio Doc — Prime Router" },
+      { title: "Studio Doc" },
       { name: "description", content: "Documentação completa da plataforma e design system." },
     ],
   }),

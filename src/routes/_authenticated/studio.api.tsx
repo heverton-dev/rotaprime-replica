@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated/studio/api")({
   head: () => ({
     meta: [
-      { title: "Studio API — Prime Router" },
+      { title: "Studio API" },
       { name: "description", content: "OpenAPI / Swagger com todas as rotas de dados." },
     ],
   }),

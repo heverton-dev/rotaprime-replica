@@ -154,7 +154,7 @@ export function DivergenciasTable({
           </TableBody>
         </Table>
         <div className="p-3 border-t">
-          <Paginacao {...paginacao} />
+          <Paginacao estado={paginacao} />
         </div>
       </div>
     </div>

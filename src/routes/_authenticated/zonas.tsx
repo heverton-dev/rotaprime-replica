@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, MapPinned, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { Loader2, MapPinned, Pencil, Plus, Trash2, TriangleAlert, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
@@ -29,6 +29,7 @@ import {
   IconButton,
   BotaoExportarPdf,
   exportarRelatorioPdf,
+  AcoesCabecalho,
   type FiltroAtivo,
 } from "@/shared";
 import { Button } from "@/components/ui/button";
@@ -46,12 +47,12 @@ import {
 export const Route = createFileRoute("/_authenticated/zonas")({
   head: () => ({
     meta: [
-      { title: "Zonas — Prime Router" },
+      { title: "Zonas" },
       {
         name: "description",
         content: "Zonas geográficas de atuação, códigos postais, carrinhas e estafetas atribuídos.",
       },
-      { property: "og:title", content: "Zonas — Prime Router" },
+      { property: "og:title", content: "Zonas" },
       {
         property: "og:description",
         content: "Zonas de atuação com carrinha e estafeta fixos ou dinâmicos.",
@@ -291,12 +292,20 @@ function Zonas() {
       titulo="Zonas"
       descricao="Porções geográficas de atuação, cada uma com carrinha e estafeta fixos ou dinâmicos."
       acoes={
-        <div className="flex items-center gap-2">
-          <BotaoExportarPdf onExportar={exportarPdf} />
-          <Button size="sm" onClick={() => setRascunho(vazio())}>
-            <Plus className="mr-1.5 size-4" /> Nova zona
-          </Button>
-        </div>
+        <AcoesCabecalho
+          principal={{
+            label: "Nova zona",
+            icone: <Plus className="size-4" />,
+            onClick: () => setRascunho(vazio()),
+          }}
+          secundarias={[
+            {
+              label: "Exportar PDF",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarPdf(),
+            },
+          ]}
+        />
       }
     >
       {/* 1. Filtros no topo */}
@@ -305,7 +314,6 @@ function Zonas() {
           placeholder="Pesquisar por nome de zona ou código postal…"
           valor={pesquisa}
           onChange={setPesquisa}
-          className="w-full sm:w-64"
         />
         <FiltroSelect
           rotulo="Estado da Zona"

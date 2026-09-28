@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Camera, Navigation, PhoneCall } from "lucide-react";
+import { ArrowLeft, Camera, Navigation, PhoneCall, PenTool, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
 import { StatusBadge, FotoInput, SuccessCheck } from "@/shared";
@@ -17,21 +17,23 @@ import { useAuth } from "@/lib/auth";
 import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
 import { guardarParada, guardarEventoAuditoria } from "@/lib/offline";
 import { SignaturePad } from "@/components/SignaturePad";
+import { SignatureFullScreenModal } from "@/components/SignatureFullScreenModal";
 import { gerarDeviceFingerprint, verificarDesvioRelogio } from "@/lib/seguranca";
 import { Badge } from "@/components/ui/badge";
 import { abrirNavegacao } from "@/lib/geo/navegacaoAssistida";
 import { aplicarCarimboCriptografico } from "@/lib/imagem/carimboCripto";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/app/parada/$id")({
   head: () => ({
     meta: [
-      { title: "Parada — Prime Router" },
+      { title: "Parada" },
       {
         name: "description",
         content:
           "Execução da parada: checklist, prova de entrega assinada, fotografia e motivo de insucesso.",
       },
-      { property: "og:title", content: "Parada — Prime Router" },
+      { property: "og:title", content: "Parada" },
       {
         property: "og:description",
         content: "Checklist, prova de entrega assinada, fotografia e insucessos.",
@@ -59,6 +61,7 @@ function Parada() {
   const [motivo, setMotivo] = useState("");
   const [foto, setFoto] = useState<string | null>(null);
   const [assinaturaImg, setAssinaturaImg] = useState<string | null>(null);
+  const [modalAssinaturaAberto, setModalAssinaturaAberto] = useState(false);
   const [aGuardar, setAGuardar] = useState(false);
 
   const parada = useQuery({
@@ -74,6 +77,7 @@ function Parada() {
     const c = parada.data?.checklist;
     if (c && typeof c === "object") setItens(c as Record<string, boolean>);
     if (parada.data?.assinatura_nome) setAssinatura(parada.data.assinatura_nome);
+    if (parada.data?.assinatura_img) setAssinaturaImg(parada.data.assinatura_img);
   }, [parada.data]);
 
   const p = parada.data;
@@ -128,22 +132,44 @@ function Parada() {
       toast.error(`Aproxime-se do local: está a ${distancia} m (tolerância ${GEOFENCE_RAIO_M} m).`);
       return;
     }
+    // Checklist é essencial e obrigatório em toda entrega
     if (!checklistOk) {
       toast.error("Complete o checklist antes de concluir.");
       return;
     }
-    if (!assinatura.trim()) {
+
+    // Obrigações como recebedor, assinatura e foto são opcionais,
+    // podendo ser exigidas por entrega específica ou rota
+    const notasStr = typeof p?.notas === "string" ? p.notas : "";
+    const exigeRecebedor = Boolean(
+      (p as any)?.requer_recebedor ||
+      (p as any)?.exige_recebedor ||
+      notasStr.includes("EXIGE_RECEBEDOR")
+    );
+    const exigeAssinatura = Boolean(
+      (p as any)?.requer_assinatura ||
+      (p as any)?.exige_assinatura ||
+      notasStr.includes("EXIGE_ASSINATURA")
+    );
+    const exigeFoto = Boolean(
+      (p as any)?.requer_foto ||
+      (p as any)?.exige_foto ||
+      notasStr.includes("EXIGE_FOTO")
+    );
+
+    if (exigeRecebedor && !assinatura.trim()) {
       toast.error("Indique quem recebeu para a prova de entrega.");
       return;
     }
-    if (!assinaturaImg) {
+    if (exigeAssinatura && !assinaturaImg) {
       toast.error("Recolha a assinatura do destinatário.");
       return;
     }
-    if (!foto) {
+    if (exigeFoto && !foto) {
       toast.error("Anexe a fotografia do comprovativo.");
       return;
     }
+
     setAGuardar(true);
     const agora = new Date().toISOString();
     const isBypass = isGod && (!dentroDoRaio && temCoords);
@@ -152,9 +178,9 @@ function Parada() {
       estado: "concluida",
       concluida_em: agora,
       checklist: itens,
-      assinatura_nome: assinatura.trim(),
-      assinatura_img: assinaturaImg,
-      foto_url: foto,
+      assinatura_nome: assinatura.trim() || null,
+      assinatura_img: assinaturaImg || null,
+      foto_url: foto || null,
       prova_em: agora,
       prova_lat: posicao?.lat ?? null,
       prova_lng: posicao?.lng ?? null,
@@ -277,6 +303,26 @@ function Parada() {
       acoes={
         p ? (
           <div className="flex items-center gap-1.5">
+            <Button
+              variant={assinaturaImg ? "default" : "outline"}
+              size="icon"
+              className={cn(
+                "size-9 touch-target relative transition-all",
+                assinaturaImg
+                  ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-xs"
+                  : "text-foreground"
+              )}
+              onClick={() => setModalAssinaturaAberto(true)}
+              title={assinaturaImg ? "Assinatura recolhida (clique para rever ou refazer em tela cheia)" : "Recolher assinatura do cliente em tela cheia"}
+              aria-label="Recolher Assinatura em tela cheia"
+            >
+              <PenTool className="size-4" />
+              {assinaturaImg ? (
+                <span className="absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-full bg-emerald-500 text-[8px] text-white font-bold ring-2 ring-background">
+                  ✓
+                </span>
+              ) : null}
+            </Button>
             <Button
               variant="outline"
               size="icon"
@@ -438,8 +484,56 @@ function Parada() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Assinatura do destinatário</Label>
-            <SignaturePad onChange={setAssinaturaImg} />
+            <div className="flex items-center justify-between">
+              <Label>Assinatura do destinatário</Label>
+              <span className="text-[11px] text-muted-foreground font-normal">Opcional</span>
+            </div>
+            {!assinaturaImg ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalAssinaturaAberto(true)}
+                className="w-full flex items-center justify-center gap-2 py-5 border-dashed touch-target text-xs font-medium hover:border-primary/50 hover:bg-primary/5"
+              >
+                <PenTool className="size-4 text-primary" />
+                Recolher assinatura em tela cheia
+              </Button>
+            ) : (
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    <CheckCircle2 className="size-3.5" /> Assinatura digital recolhida
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalAssinaturaAberto(true)}
+                      className="text-xs text-primary underline hover:text-primary/80"
+                    >
+                      Ver / Refazer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAssinaturaImg(null)}
+                      className="text-xs text-destructive hover:underline"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </div>
+                <div
+                  onClick={() => setModalAssinaturaAberto(true)}
+                  className="cursor-pointer rounded-md border border-border bg-white p-2 flex items-center justify-center hover:border-primary transition-colors"
+                  title="Clique para rever ou refazer em tela cheia"
+                >
+                  <img
+                    src={assinaturaImg}
+                    alt="Assinatura manuscrita recolhida"
+                    className="h-16 max-w-full object-contain"
+                  />
+                </div>
+              </div>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">
             O comprovativo guarda a data, a hora e a localização
@@ -504,6 +598,23 @@ function Parada() {
           </div>
         </CardContent>
       </Card>
+
+      <SignatureFullScreenModal
+        aberto={modalAssinaturaAberto}
+        onFechar={() => setModalAssinaturaAberto(false)}
+        onSalvar={(png, nome) => {
+          setAssinaturaImg(png);
+          if (nome && !assinatura.trim()) {
+            setAssinatura(nome);
+          }
+          toast.success("Assinatura recolhida com sucesso.");
+        }}
+        assinaturaAtual={assinaturaImg}
+        nomeRecebedor={assinatura}
+        onNomeRecebedorChange={setAssinatura}
+        titulo="Coleta de Assinatura"
+        subtitulo={p ? `#${p.ordem} · ${p.cliente} (${p.morada})` : undefined}
+      />
     </MobileShell>
   );
 }

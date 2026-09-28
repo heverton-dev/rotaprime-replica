@@ -26,7 +26,7 @@ import { exportarMapaPontoACT, type RegistoPontoExportacao } from "@/components/
 export const Route = createFileRoute("/_authenticated/folha-ponto")({
   head: () => ({
     meta: [
-      { title: "Folha de Ponto & Geofencing ACT — Prime Router" },
+      { title: "Folha de Ponto & Geofencing ACT" },
       {
         name: "description",
         content: "Controlo legal de tempos de trabalho e geofencing de armazém em conformidade com ACT Portugal.",
@@ -255,7 +255,7 @@ function FolhaPontoPage() {
               </TableBody>
             </Table>
             <div className="p-3 border-t">
-              <Paginacao {...paginacao} />
+              <Paginacao estado={paginacao} />
             </div>
           </CardContent>
         </Card>

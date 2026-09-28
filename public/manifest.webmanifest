@@ -10,13 +10,13 @@
   "background_color": "#0f1b33",
   "theme_color": "#E30613",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/favicon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "Rota do dia", "url": "/app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Registo de ponto", "url": "/app/ponto", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Painel de gestão", "url": "/dashboard", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Rota do dia", "url": "/app", "icons": [{ "src": "/favicon-192x192.png", "sizes": "192x192" }] },
+    { "name": "Registo de ponto", "url": "/app/ponto", "icons": [{ "src": "/favicon-192x192.png", "sizes": "192x192" }] },
+    { "name": "Painel de gestão", "url": "/dashboard", "icons": [{ "src": "/favicon-192x192.png", "sizes": "192x192" }] }
   ]
 }

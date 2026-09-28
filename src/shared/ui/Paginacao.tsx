@@ -14,14 +14,26 @@ import {
   type TamanhoPagina,
 } from "../hooks/usePaginacao";
 
+export type PaginacaoProps =
+  | { estado: EstadoPaginacao; className?: string }
+  | (Partial<EstadoPaginacao> & { estado?: EstadoPaginacao; className?: string });
+
 /** Barra de paginação padrão: intervalo visível, itens por página (10/25/50) e navegação. */
-export function Paginacao({ estado, className }: { estado: EstadoPaginacao; className?: string }) {
+export function Paginacao(props: PaginacaoProps) {
+  const estado: EstadoPaginacao | undefined =
+    props.estado ||
+    (typeof (props as EstadoPaginacao).pagina === "number"
+      ? (props as EstadoPaginacao)
+      : undefined);
+
+  if (!estado) return null;
+
   const { pagina, totalPaginas, total, inicio, fim, tamanho } = estado;
   return (
     <div
       className={cn(
         "@container flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap border-t border-border px-4 py-3 text-xs text-muted-foreground",
-        className,
+        props.className,
       )}
     >
       <div className="flex shrink-0 items-center gap-2">

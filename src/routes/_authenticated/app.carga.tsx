@@ -44,13 +44,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/app/carga")({
   head: () => ({
     meta: [
-      { title: "Carga do dia — Prime Router" },
+      { title: "Carga do dia" },
       {
         name: "description",
         content:
           "Confira os objetos a carregar na carrinha, leia etiquetas e acrescente paradas autorizadas.",
       },
-      { property: "og:title", content: "Carga do dia — Prime Router" },
+      { property: "og:title", content: "Carga do dia" },
       {
         property: "og:description",
         content: "Conferência da carga, leitura de etiquetas e paradas autorizadas.",

@@ -111,7 +111,7 @@ const DEFAULT_TENANTS: TenantData[] = [
 export const Route = createFileRoute("/_authenticated/god")({
   head: () => ({
     meta: [
-      { title: "GOD Environment — Prime Router" },
+      { title: "GOD Environment" },
       { name: "description", content: "Manutenção Global, Gestão de Instâncias e Mocks." },
     ],
   }),
@@ -119,7 +119,7 @@ export const Route = createFileRoute("/_authenticated/god")({
 });
 
 function GodEnvironment() {
-  const { isGod } = useAuth();
+  const { isGod, loading, roles } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -258,10 +258,10 @@ function GodEnvironment() {
   }
 
   useEffect(() => {
-    if (!isGod) {
+    if (!loading && roles.length > 0 && !isGod) {
       void navigate({ to: "/dashboard", replace: true });
     }
-  }, [isGod, navigate]);
+  }, [isGod, loading, roles.length, navigate]);
 
   const { data: companySettings, isLoading: isCheckingMaintenance } = useQuery({
     queryKey: ["god-maintenance-status"],
@@ -587,6 +587,19 @@ function GodEnvironment() {
     toast.success(`Avanço rápido: ${paradasPendentes.length} parada(s) concluída(s) com bypass.`);
   };
 
+  if (loading) {
+    return (
+      <AdminShell
+        titulo="GOD Environment"
+        descricao="A carregar privilégios e instâncias..."
+      >
+        <div className="flex h-64 items-center justify-center">
+          <Loader2 className="size-8 animate-spin text-primary" />
+        </div>
+      </AdminShell>
+    );
+  }
+
   if (!isGod) return null;
 
   return (
@@ -903,7 +916,7 @@ function GodEnvironment() {
               )}
             </div>
 
-            <Paginacao {...paginacaoTenants} />
+            <Paginacao estado={paginacaoTenants} />
 
             <Button 
               className="w-full flex items-center justify-center gap-2" 

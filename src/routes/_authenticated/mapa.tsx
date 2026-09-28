@@ -11,6 +11,7 @@ import {
   SearchInput,
   BotaoExportarPdf,
   exportarRelatorioPdf,
+  AcoesCabecalho,
   type FiltroAtivo,
 } from "@/shared";
 import { useEffect, useMemo, useState } from "react";
@@ -20,11 +21,11 @@ import {
   Clock,
   Coffee,
   Play,
-  Plus,
   RefreshCw,
   Route as RouteIcon,
   Siren,
   Truck,
+  FileDown,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
@@ -39,12 +40,12 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/mapa")({
   head: () => ({
     meta: [
-      { title: "Mapa ao vivo — Prime Router" },
+      { title: "Mapa ao vivo" },
       {
         name: "description",
         content: "Localização em tempo real dos estafetas e estado das entregas do dia.",
       },
-      { property: "og:title", content: "Mapa ao vivo — Prime Router" },
+      { property: "og:title", content: "Mapa ao vivo" },
       { property: "og:description", content: "Acompanhe estafetas e entregas em tempo real." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -562,21 +563,20 @@ function MapaAoVivo() {
       titulo="Mapa ao vivo"
       descricao="Posição dos estafetas e estado das entregas de hoje, atualizado em tempo real."
       acoes={
-        <div className="flex items-center gap-2">
-          <BotaoExportarPdf onExportar={exportarSnapshotFrotaPdf} />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void qc.invalidateQueries({ queryKey: ["mapa-tempo-real"] })}
-          >
-            <RefreshCw className="mr-1.5 size-4" /> Atualizar
-          </Button>
-          <Button asChild size="sm">
-            <Link to="/rotas">
-              <Plus className="mr-1.5 size-4" /> Nova rota
-            </Link>
-          </Button>
-        </div>
+        <AcoesCabecalho
+          principal={{
+            label: "Atualizar",
+            icone: <RefreshCw className="size-4" />,
+            onClick: () => void qc.invalidateQueries({ queryKey: ["mapa-tempo-real"] }),
+          }}
+          secundarias={[
+            {
+              label: "Exportar PDF",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarSnapshotFrotaPdf(),
+            },
+          ]}
+        />
       }
     >
       {/* Barra de Filtros Padronizada */}
@@ -592,7 +592,6 @@ function MapaAoVivo() {
           valor={buscaEstafeta}
           onChange={setBuscaEstafeta}
           placeholder="Pesquisar por estafeta ou rota..."
-          className="w-64"
         />
         <FiltroSelect
           label="Estado da Frota"

@@ -17,7 +17,7 @@ import { buscarRotaDoDiaComFallback } from "@/lib/estafetaRota";
 
 export const Route = createFileRoute("/_authenticated/app/fecho")({
   head: () => ({
-    meta: [{ title: "Fecho Cego — Prime Router" }],
+    meta: [{ title: "Fecho Cego" }],
   }),
   component: FechoCego,
 });

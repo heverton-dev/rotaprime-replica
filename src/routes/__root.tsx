@@ -88,13 +88,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Prime Router — Gestão de Entregas" },
+      { title: "Gestão de Entregas" },
       {
         name: "description",
         content:
           "Plataforma de gestão de frota, roteirização e entregas para estafetas em Portugal.",
       },
-      { property: "og:title", content: "Prime Router — Gestão de Entregas" },
+      { property: "og:title", content: "Gestão de Entregas" },
       {
         property: "og:description",
         content:
@@ -114,18 +114,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest?v=20260928" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=20260928" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap",
       },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "icon", href: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
-      { rel: "icon", href: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
-      { rel: "shortcut icon", href: "/favicon.ico" },
+      { rel: "icon", href: "/favicon.svg?v=20260928", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon-32x32.png?v=20260928", type: "image/png", sizes: "32x32" },
+      { rel: "icon", href: "/favicon-16x16.png?v=20260928", type: "image/png", sizes: "16x16" },
+      { rel: "shortcut icon", href: "/favicon.ico?v=20260928" },
     ],
   }),
   shellComponent: RootShell,

@@ -6,10 +6,17 @@ import { MobileShell } from "@/components/MobileShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RefreshCw, Clock, Euro, ReceiptText, Truck, Download, Calendar, MapPin, Eye } from "lucide-react";
+import { RefreshCw, Clock, Euro, ReceiptText, Truck, Download, Calendar, MapPin, Eye, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dataCurta, euro, hora } from "@/lib/domain";
-import { KpiStrip, SegmentedTabs, StatusBadge, Modal, exportarRelatorioPdf } from "@/shared";
+import {
+  KpiStrip,
+  SegmentedTabs,
+  StatusBadge,
+  Modal,
+  MobilePagedCardList,
+  exportarRelatorioPdf,
+} from "@/shared";
 import { useAuth } from "@/lib/auth";
 import {
   ABAS_RESUMO,
@@ -31,7 +38,7 @@ import {
 export const Route = createFileRoute("/_authenticated/app/resumo")({
   head: () => ({
     meta: [
-      { title: "Resumo e proventos — Prime Router" },
+      { title: "Resumo e proventos" },
       {
         name: "description",
         content: "Cockpit consolidado do estafeta: histórico de rotas, assiduidade de ponto, reembolsos e recibos de pagamento.",
@@ -62,6 +69,8 @@ function Resumo() {
 
   const [abaAtiva, setAbaAtiva] = useState<AbaResumo>(getAbaInicial);
   const [filtroRota, setFiltroRota] = useState("todas");
+  const [filtroPonto, setFiltroPonto] = useState("todos");
+  const [filtroCusto, setFiltroCusto] = useState("todos");
   const [filtroReciboMes, setFiltroReciboMes] = useState("todos");
   const [filtroReciboEstado, setFiltroReciboEstado] = useState("todos");
   const [itemDetalhe, setItemDetalhe] = useState<ItemDetalhe | null>(null);
@@ -214,10 +223,35 @@ function Resumo() {
     [pontoQuery.data],
   );
 
+  const pontosFiltrados = useMemo(() => {
+    const lista = pontoQuery.data ?? [];
+    if (filtroPonto === "turnos") {
+      return lista.filter((p) => p.tipo === "checkin" || p.tipo === "checkout");
+    }
+    if (filtroPonto === "pausas") {
+      return lista.filter((p) => p.tipo === "pausa_inicio" || p.tipo === "pausa_fim");
+    }
+    return lista;
+  }, [pontoQuery.data, filtroPonto]);
+
   const agregadosCustos = useMemo(
     () => agregarCustos(custosQuery.data ?? []),
     [custosQuery.data],
   );
+
+  const custosFiltrados = useMemo(() => {
+    const lista = custosQuery.data ?? [];
+    if (filtroCusto === "aberto") {
+      return lista.filter((c) => c.estado === "pendente" || c.estado === "aprovado");
+    }
+    if (filtroCusto === "pago") {
+      return lista.filter((c) => c.estado === "pago");
+    }
+    if (filtroCusto === "rejeitado") {
+      return lista.filter((c) => c.estado === "rejeitado");
+    }
+    return lista;
+  }, [custosQuery.data, filtroCusto]);
 
   const listaRecibos = recibosQuery.data ?? [];
   const mesesRecibos = useMemo(() => mesesDisponiveis(listaRecibos), [listaRecibos]);
@@ -372,8 +406,11 @@ function Resumo() {
     >
       {/* 4 Separadores Principais */}
       <SegmentedTabs
-        options={ABAS_RESUMO as unknown as { valor: string; label: string }[]}
-        value={abaAtiva}
+        opcoes={ABAS_RESUMO.map((a) => ({
+          valor: a.valor,
+          label: a.label,
+        }))}
+        valor={abaAtiva}
         onChange={(v) => mudarAba(v as AbaResumo)}
         className="mb-4"
       />
@@ -410,62 +447,71 @@ function Resumo() {
             ]}
           />
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {FILTROS_ROTA.map((f) => (
-              <Button
-                key={f.valor}
-                variant={filtroRota === f.valor ? "default" : "outline"}
-                size="sm"
-                className="h-8 text-xs flex-1 sm:flex-initial"
-                onClick={() => setFiltroRota(f.valor)}
-              >
-                {f.label}
-              </Button>
-            ))}
-          </div>
+          <SegmentedTabs
+            opcoes={FILTROS_ROTA.map((f) => ({
+              valor: f.valor,
+              label: f.label,
+              contagem:
+                f.valor === "todas"
+                  ? agregadosRotas.porRota.length
+                  : f.valor === "concluidas"
+                    ? agregadosRotas.porRota.filter((r) => r.total > 0 && r.concluidas === r.total).length
+                    : agregadosRotas.porRota.filter((r) => r.insucessos > 0).length,
+            }))}
+            valor={filtroRota}
+            onChange={setFiltroRota}
+            ariaLabel="Filtro de rotas"
+          />
 
-          <Card>
-            <CardHeader className="pb-2 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                <Truck className="size-4 text-primary" /> Histórico de Rotas
-              </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Toque para ver detalhe</span>
-            </CardHeader>
-            <CardContent className="divide-y divide-border p-0">
-              {rotasFiltradas.length === 0 ? (
-                <p className="p-5 text-sm text-muted-foreground text-center">Nenhuma rota encontrada.</p>
-              ) : (
-                rotasFiltradas.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() =>
-                      setItemDetalhe({
-                        tipo: "rota",
-                        id: r.id,
-                        nome: r.nome,
-                        data: r.data,
-                        total: r.total,
-                        concluidas: r.concluidas,
-                        insucessos: r.insucessos,
-                        valor: r.valor,
-                      })
-                    }
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/40"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{r.nome}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {dataCurta(r.data)} · {r.concluidas}/{r.total} atendidas
-                        {r.insucessos ? ` · ${r.insucessos} insucesso(s)` : ""}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm font-bold numeric-data">{euro(r.valor)}</span>
-                  </button>
-                ))
-              )}
-            </CardContent>
-          </Card>
+          <MobilePagedCardList
+            titulo="Histórico de Rotas"
+            icone={<Truck className="size-4" />}
+            dica="Toque p/ detalhe"
+            itens={rotasFiltradas}
+            chave={(r) => r.id}
+            tamanhoInicial={5}
+            vazioMensagem="Nenhuma rota encontrada."
+            renderItem={(r) => (
+              <button
+                type="button"
+                onClick={() =>
+                  setItemDetalhe({
+                    tipo: "rota",
+                    id: r.id,
+                    nome: r.nome,
+                    data: r.data,
+                    total: r.total,
+                    concluidas: r.concluidas,
+                    insucessos: r.insucessos,
+                    valor: r.valor,
+                  })
+                }
+                className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-accent/40 active:bg-accent/60"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground mb-0.5">
+                    {r.nome}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground/80">{dataCurta(r.data)}</span>
+                    <span>·</span>
+                    <span className="tabular-nums font-medium text-foreground">
+                      {r.concluidas}/{r.total} atendidas
+                    </span>
+                    {r.insucessos > 0 && (
+                      <span className="rounded bg-destructive/10 px-1.5 py-0.2 text-[10px] font-bold text-destructive">
+                        {r.insucessos} falha(s)
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <span className="text-sm font-bold text-foreground numeric-data">{euro(r.valor)}</span>
+                  <ChevronRight className="size-4 text-muted-foreground/60" />
+                </div>
+              </button>
+            )}
+          />
         </div>
       )}
 
@@ -494,50 +540,77 @@ function Resumo() {
             ]}
           />
 
-          <Card>
-            <CardHeader className="pb-2 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                <Clock className="size-4 text-primary" /> Histórico de Marcações
-              </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Toque para ver detalhe</span>
-            </CardHeader>
-            <CardContent className="divide-y divide-border p-0">
-              {(pontoQuery.data ?? []).length === 0 ? (
-                <p className="p-5 text-sm text-muted-foreground text-center">Nenhum registo de ponto localizado.</p>
-              ) : (
-                (pontoQuery.data ?? []).map((p) => {
-                  const dataObj = new Date(p.created_at);
-                  const horaStr = dataObj.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
-                  const dataStr = dataCurta(p.created_at.slice(0, 10));
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() =>
-                        setItemDetalhe({
-                          tipo: "ponto",
-                          id: p.id,
-                          tipoEvento: p.tipo,
-                          dataHora: p.created_at,
-                          lat: p.lat ?? null,
-                          lng: p.lng ?? null,
-                        })
-                      }
-                      className="flex w-full items-center justify-between px-4 py-2.5 text-xs text-left transition-colors hover:bg-accent/40"
-                    >
-                      <div>
-                        <span className="font-semibold capitalize text-sm">{p.tipo.replace("_", " ")}</span>
-                        <p className="text-[11px] text-muted-foreground">{dataStr}</p>
-                      </div>
-                      <Badge variant="outline" className="font-mono text-xs">
-                        {horaStr}
-                      </Badge>
-                    </button>
-                  );
-                })
-              )}
-            </CardContent>
-          </Card>
+          <SegmentedTabs
+            opcoes={[
+              {
+                valor: "todos",
+                label: "Todos",
+                contagem: (pontoQuery.data ?? []).length,
+              },
+              {
+                valor: "turnos",
+                label: "Turnos",
+                contagem: (pontoQuery.data ?? []).filter(
+                  (p) => p.tipo === "checkin" || p.tipo === "checkout",
+                ).length,
+              },
+              {
+                valor: "pausas",
+                label: "Pausas",
+                contagem: (pontoQuery.data ?? []).filter(
+                  (p) => p.tipo === "pausa_inicio" || p.tipo === "pausa_fim",
+                ).length,
+              },
+            ]}
+            valor={filtroPonto}
+            onChange={setFiltroPonto}
+            ariaLabel="Filtro de marcações de ponto"
+          />
+
+          <MobilePagedCardList
+            titulo="Histórico de Marcações"
+            icone={<Clock className="size-4" />}
+            dica="Toque p/ detalhe"
+            itens={pontosFiltrados}
+            chave={(p) => p.id}
+            tamanhoInicial={5}
+            vazioMensagem="Nenhum registo de ponto localizado."
+            renderItem={(p) => {
+              const dataObj = new Date(p.created_at);
+              const horaStr = dataObj.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+              const dataStr = dataCurta(p.created_at.slice(0, 10));
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() =>
+                    setItemDetalhe({
+                      tipo: "ponto",
+                      id: p.id,
+                      tipoEvento: p.tipo,
+                      dataHora: p.created_at,
+                      lat: p.lat ?? null,
+                      lng: p.lng ?? null,
+                    })
+                  }
+                  className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-accent/40 active:bg-accent/60"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold capitalize text-sm text-foreground mb-0.5">
+                      {p.tipo.replace("_", " ")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{dataStr}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge variant="outline" className="font-mono text-xs tabular-nums px-2 py-0.5">
+                      {horaStr}
+                    </Badge>
+                    <ChevronRight className="size-4 text-muted-foreground/60" />
+                  </div>
+                </button>
+              );
+            }}
+          />
         </div>
       )}
 
@@ -567,53 +640,83 @@ function Resumo() {
             ]}
           />
 
-          <Card>
-            <CardHeader className="pb-2 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                <Euro className="size-4 text-primary" /> Lançamentos Históricos de Custos
-              </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Toque para ver detalhe</span>
-            </CardHeader>
-            <CardContent className="divide-y divide-border p-0">
-              {(custosQuery.data ?? []).length === 0 ? (
-                <p className="p-5 text-sm text-muted-foreground text-center">Sem custos registados.</p>
-              ) : (
-                (custosQuery.data ?? []).map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() =>
-                      setItemDetalhe({
-                        tipo: "custo",
-                        id: c.id,
-                        categoria: c.categoria || c.tipo || "Geral",
-                        descricao: c.descricao,
-                        valor: Number(c.valor),
-                        data: c.data,
-                        estado: c.estado,
-                        reembolsavel: c.reembolsavel,
-                      })
-                    }
-                    className="flex w-full items-center justify-between px-4 py-3 text-xs text-left transition-colors hover:bg-accent/40"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-sm capitalize truncate">{c.categoria || c.tipo || "Geral"}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {dataCurta(c.data)} · {c.descricao || "Sem observações"}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-bold text-sm numeric-data">{euro(c.valor)}</p>
-                      <StatusBadge
-                        label={c.estado || "pendente"}
-                        tone={c.estado === "pago" ? "success" : c.estado === "rejeitado" ? "danger" : "warning"}
-                      />
-                    </div>
-                  </button>
-                ))
-              )}
-            </CardContent>
-          </Card>
+          <SegmentedTabs
+            opcoes={[
+              {
+                valor: "todos",
+                label: "Todos",
+                contagem: (custosQuery.data ?? []).length,
+              },
+              {
+                valor: "aberto",
+                label: "Em aberto",
+                contagem: (custosQuery.data ?? []).filter(
+                  (c) => c.estado === "pendente" || c.estado === "aprovado",
+                ).length,
+              },
+              {
+                valor: "pago",
+                label: "Pagos",
+                contagem: (custosQuery.data ?? []).filter((c) => c.estado === "pago").length,
+              },
+              {
+                valor: "rejeitado",
+                label: "Rejeitados",
+                contagem: (custosQuery.data ?? []).filter((c) => c.estado === "rejeitado").length,
+              },
+            ]}
+            valor={filtroCusto}
+            onChange={setFiltroCusto}
+            ariaLabel="Filtro de despesas"
+          />
+
+          <MobilePagedCardList
+            titulo="Lançamentos Históricos de Custos"
+            icone={<Euro className="size-4" />}
+            dica="Toque p/ detalhe"
+            itens={custosFiltrados}
+            chave={(c) => c.id}
+            tamanhoInicial={5}
+            vazioMensagem="Sem custos registados."
+            renderItem={(c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() =>
+                  setItemDetalhe({
+                    tipo: "custo",
+                    id: c.id,
+                    categoria: c.categoria || c.tipo || "Geral",
+                    descricao: c.descricao,
+                    valor: Number(c.valor),
+                    data: c.data,
+                    estado: c.estado,
+                    reembolsavel: c.reembolsavel,
+                  })
+                }
+                className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-xs text-left transition-colors hover:bg-accent/40 active:bg-accent/60"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-sm capitalize truncate text-foreground mb-0.5">
+                    {c.categoria || c.tipo || "Geral"}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {dataCurta(c.data)} · {c.descricao || "Sem observações"}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 text-right">
+                  <div>
+                    <p className="font-bold text-sm numeric-data text-foreground">{euro(c.valor)}</p>
+                    <StatusBadge
+                      label={c.estado || "pendente"}
+                      tone={c.estado === "pago" ? "success" : c.estado === "rejeitado" ? "danger" : "warning"}
+                    />
+                  </div>
+                  <ChevronRight className="size-4 text-muted-foreground/60" />
+                </div>
+              </button>
+            )}
+          />
         </div>
       )}
 
@@ -635,7 +738,7 @@ function Resumo() {
                 contexto: `${agregadosRecibos.nPagos} pagamentos`,
               },
               {
-                label: "Em Processamento",
+                label: "Pendentes",
                 valor: euro(agregadosRecibos.pendente),
                 contexto: "Previsão quinzenal",
                 tone: agregadosRecibos.pendente ? "warning" : "muted",
@@ -643,24 +746,26 @@ function Resumo() {
             ]}
           />
 
-          <div className="flex gap-2 flex-wrap pb-1">
-            <div className="flex gap-1 flex-1">
-              {FILTROS_RECIBO.map((f) => (
-                <Button
-                  key={f.valor}
-                  variant={filtroReciboEstado === f.valor ? "default" : "outline"}
-                  size="sm"
-                  className="h-8 text-xs flex-1"
-                  onClick={() => setFiltroReciboEstado(f.valor)}
-                >
-                  {f.label}
-                </Button>
-              ))}
-            </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pb-1">
+            <SegmentedTabs
+              opcoes={FILTROS_RECIBO.map((f) => ({
+                valor: f.valor,
+                label: f.label,
+                contagem:
+                  f.valor === "todos"
+                    ? (recibosQuery.data ?? []).length
+                    : f.valor === "pagos"
+                      ? (recibosQuery.data ?? []).filter((r) => !!r.data_pagamento).length
+                      : (recibosQuery.data ?? []).filter((r) => !r.data_pagamento).length,
+              }))}
+              valor={filtroReciboEstado}
+              onChange={(v) => setFiltroReciboEstado(v as "todos" | "pagos" | "pendentes")}
+              ariaLabel="Filtro de recibos"
+            />
 
             {mesesRecibos.length > 1 && (
               <select
-                className="h-8 text-xs border rounded px-2 bg-background"
+                className="h-8 text-xs border rounded-md px-2.5 bg-background shrink-0 font-medium"
                 value={filtroReciboMes}
                 onChange={(e) => setFiltroReciboMes(e.target.value)}
               >
@@ -674,54 +779,52 @@ function Resumo() {
             )}
           </div>
 
-          <Card>
-            <CardHeader className="pb-2 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                <ReceiptText className="size-4 text-primary" /> Recibos e Extratos Quinzenais
-              </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Toque para ver detalhe</span>
-            </CardHeader>
-            <CardContent className="divide-y divide-border p-0">
-              {recibosFiltrados.length === 0 ? (
-                <p className="p-5 text-sm text-muted-foreground text-center">Nenhum recibo no período selecionado.</p>
-              ) : (
-                recibosFiltrados.map((rec) => (
-                  <button
-                    key={rec.id}
-                    type="button"
-                    onClick={() =>
-                      setItemDetalhe({
-                        tipo: "recibo",
-                        id: rec.id,
-                        ciclo: `${dataCurta(rec.periodo_inicio)} a ${dataCurta(rec.periodo_fim)}`,
-                        total: Number(rec.valor_total),
-                        estado: rec.data_pagamento ? "Pago" : "Em processamento",
-                        ref: rec.referencia ?? null,
-                      })
-                    }
-                    className="flex w-full items-center justify-between px-4 py-3 text-xs text-left transition-colors hover:bg-accent/40"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-sm">
-                        Ciclo {dataCurta(rec.periodo_inicio)} a {dataCurta(rec.periodo_fim)}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {rec.referencia ? `Ref: ${rec.referencia} · ` : ""}
-                        {rec.periodicidade || "quinzenal"}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-bold text-sm numeric-data">{euro(rec.valor_total)}</p>
-                      <StatusBadge
-                        label={rec.data_pagamento ? "Pago" : "Pendente"}
-                        tone={rec.data_pagamento ? "success" : "warning"}
-                      />
-                    </div>
-                  </button>
-                ))
-              )}
-            </CardContent>
-          </Card>
+          <MobilePagedCardList
+            titulo="Recibos e Extratos"
+            icone={<ReceiptText className="size-4" />}
+            dica="Toque p/ detalhe"
+            itens={recibosFiltrados}
+            chave={(rec) => rec.id}
+            tamanhoInicial={5}
+            vazioMensagem="Nenhum recibo no período selecionado."
+            renderItem={(rec) => (
+              <button
+                key={rec.id}
+                type="button"
+                onClick={() =>
+                  setItemDetalhe({
+                    tipo: "recibo",
+                    id: rec.id,
+                    ciclo: `${dataCurta(rec.periodo_inicio)} a ${dataCurta(rec.periodo_fim)}`,
+                    total: Number(rec.valor_total),
+                    estado: rec.data_pagamento ? "Pago" : "Em processamento",
+                    ref: rec.referencia ?? null,
+                  })
+                }
+                className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-xs text-left transition-colors hover:bg-accent/40 active:bg-accent/60"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-sm text-foreground mb-0.5">
+                    Ciclo {dataCurta(rec.periodo_inicio)} a {dataCurta(rec.periodo_fim)}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {rec.referencia ? `Ref: ${rec.referencia} · ` : ""}
+                    {rec.periodicidade || "quinzenal"}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 text-right">
+                  <div>
+                    <p className="font-bold text-sm numeric-data text-foreground">{euro(rec.valor_total)}</p>
+                    <StatusBadge
+                      label={rec.data_pagamento ? "Pago" : "Pendente"}
+                      tone={rec.data_pagamento ? "success" : "warning"}
+                    />
+                  </div>
+                  <ChevronRight className="size-4 text-muted-foreground/60" />
+                </div>
+              </button>
+            )}
+          />
         </div>
       )}
 

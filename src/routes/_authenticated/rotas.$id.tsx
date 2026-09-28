@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Sparkles, ChevronUp, ChevronDown, Lock } from "lucide-react";
+import { ArrowLeft, Sparkles, ChevronUp, ChevronDown, Lock, FileDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "@/lib/audit";
 import { RotaManifestoScanModal, type ItemParadaScan } from "@/components/RotaManifestoScanModal";
@@ -23,7 +23,7 @@ import { geocodificar } from "@/lib/geocode";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { corDoEstado } from "@/shared/tones";
-import { StatusBadge, Modal, BotaoExportarPdf, exportarRelatorioPdf } from "@/shared";
+import { StatusBadge, Modal, BotaoExportarPdf, exportarRelatorioPdf, AcoesCabecalho } from "@/shared";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -50,12 +50,12 @@ import {
 export const Route = createFileRoute("/_authenticated/rotas/$id")({
   head: () => ({
     meta: [
-      { title: "Auditoria de rota — Prime Router" },
+      { title: "Auditoria de rota" },
       {
         name: "description",
         content: "Detalhe da rota: paradas, tempos de permanência, insucessos e comprovativos.",
       },
-      { property: "og:title", content: "Auditoria de rota — Prime Router" },
+      { property: "og:title", content: "Auditoria de rota" },
       {
         property: "og:description",
         content: "Paradas, tempos de permanência, insucessos e comprovativos.",
@@ -411,20 +411,26 @@ function DetalheRota() {
           : "A carregar…"
       }
       acoes={
-        <>
-          <Button variant="outline" asChild>
-            <Link to="/rotas">
-              <ArrowLeft className="mr-2 size-4" /> Voltar
-            </Link>
-          </Button>
-          <BotaoExportarPdf onExportar={exportarManifestoPdf} label="Manifesto (PDF)" />
-          <Button variant="outline" onClick={() => setModalScanAberto(true)}>
-            <Sparkles className="mr-2 size-4 text-primary" /> Scan / OCR Paradas
-          </Button>
-          <Button onClick={() => otimizar.mutate()} disabled={otimizar.isPending}>
-            {otimizar.isPending ? "A re-otimizar…" : "Re-otimizar Distâncias"}
-          </Button>
-        </>
+        <AcoesCabecalho
+          voltar={{ href: "/rotas", label: "Voltar" }}
+          principal={{
+            label: otimizar.isPending ? "A re-otimizar…" : "Re-otimizar Distâncias",
+            onClick: () => otimizar.mutate(),
+            disabled: otimizar.isPending,
+          }}
+          secundarias={[
+            {
+              label: "Scan / OCR Paradas",
+              icone: <Sparkles className="size-4 text-primary" />,
+              onClick: () => setModalScanAberto(true),
+            },
+            {
+              label: "Manifesto (PDF)",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarManifestoPdf(),
+            },
+          ]}
+        />
       }
     >
       <div className="flex flex-col lg:flex-row gap-4 h-[calc(100vh-140px)]">

@@ -152,7 +152,7 @@ export type ReciboResumo = {
 export const FILTROS_RECIBO = [
   { valor: "todos", label: "Todos" },
   { valor: "pago", label: "Pagos" },
-  { valor: "processamento", label: "Em processamento" },
+  { valor: "processamento", label: "Pendentes" },
 ] as const;
 
 /** Mês de referência de um recibo (AAAA-MM do fim do ciclo). */

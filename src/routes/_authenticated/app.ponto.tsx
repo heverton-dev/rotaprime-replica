@@ -1,29 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, MapPin } from "lucide-react";
+import { Clock, History } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { TIME_TIPOS, hora, minutosEntre } from "@/lib/domain";
+import { TIME_TIPOS, dataCurta, hora, minutosEntre } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
 import { useMeuPerfil } from "@/lib/useMeuPerfil";
 import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
 import { guardarPonto } from "@/lib/offline";
-import {
-  BotaoExportarPdf,
-  FilterBar,
-  FiltroSelect,
-  KpiStrip,
-  PagedList,
-  PeriodoFiltro,
-  StatusBadge,
-  exportarRelatorioPdf,
-  periodoRapido,
-  type Periodo,
-} from "@/shared";
+import { KpiStrip } from "@/shared";
 import { gerarDeviceFingerprint, verificarDesvioRelogio } from "@/lib/seguranca";
 import { RadarArmazem } from "@/components/estafeta/RadarArmazem";
 
@@ -40,12 +29,12 @@ const METADADOS_PONTO: Record<
 export const Route = createFileRoute("/_authenticated/app/ponto")({
   head: () => ({
     meta: [
-      { title: "Registo de ponto — Prime Router" },
+      { title: "Registo de ponto" },
       {
         name: "description",
         content: "Início de dia, pausas e fim de expediente com registo de localização.",
       },
-      { property: "og:title", content: "Registo de ponto — Prime Router" },
+      { property: "og:title", content: "Registo de ponto" },
       {
         property: "og:description",
         content: "Início de dia, pausas e fim de expediente com localização.",
@@ -61,9 +50,6 @@ function Ponto() {
   const qc = useQueryClient();
   const { posicao, telemetria, erro } = useGeolocalizacao();
 
-  const [periodo, setPeriodo] = useState<Periodo>(() => periodoRapido("mes"));
-  const [tipoFiltro, setTipoFiltro] = useState<string>("todos");
-
   const registos = useQuery({
     queryKey: ["meu-ponto", user?.id],
     enabled: !!user,
@@ -72,7 +58,7 @@ function Ponto() {
       inicio.setHours(0, 0, 0, 0);
       const { data, error } = await supabase
         .from("time_entries")
-        .select("id, tipo, created_at")
+        .select("id, tipo, created_at, lat, lng")
         .eq("user_id", user!.id)
         .gte("created_at", inicio.toISOString())
         .order("created_at");
@@ -80,30 +66,6 @@ function Ponto() {
       return data;
     },
   });
-
-  const historicoQuery = useQuery({
-    queryKey: ["meu-historico-ponto", user?.id, periodo.inicio, periodo.fim],
-    enabled: !!user,
-    queryFn: async () => {
-      const inicioIso = new Date(`${periodo.inicio}T00:00:00`).toISOString();
-      const fimIso = new Date(`${periodo.fim}T23:59:59.999`).toISOString();
-      const { data, error } = await supabase
-        .from("time_entries")
-        .select("id, tipo, created_at, lat, lng")
-        .eq("user_id", user!.id)
-        .gte("created_at", inicioIso)
-        .lte("created_at", fimIso)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const historicoFiltrado = useMemo(() => {
-    const dados = historicoQuery.data ?? [];
-    if (tipoFiltro === "todos") return dados;
-    return dados.filter((p) => p.tipo === tipoFiltro);
-  }, [historicoQuery.data, tipoFiltro]);
 
   const lista = registos.data ?? [];
   const ultimo = lista[lista.length - 1];
@@ -151,59 +113,26 @@ function Ponto() {
         : `${TIME_TIPOS[tipo]} guardado no dispositivo até haver rede.`,
     );
     void qc.invalidateQueries({ queryKey: ["meu-ponto", user?.id] });
-    void qc.invalidateQueries({ queryKey: ["meu-historico-ponto", user?.id] });
   }
-
-  const exportarPdf = async () => {
-    const nomeColaborador = meuPerfil.data?.perfil?.nome ?? user?.email ?? "Estafeta";
-    const totalEntradas = historicoFiltrado.filter((p) => p.tipo === "checkin").length;
-    const totalPausas = historicoFiltrado.filter((p) => p.tipo === "pausa_inicio").length;
-    const totalSaidas = historicoFiltrado.filter((p) => p.tipo === "checkout").length;
-
-    await exportarRelatorioPdf({
-      titulo: `Folha de Ponto Individual — ${nomeColaborador}`,
-      subtitulo: `Período: ${periodo.inicio} a ${periodo.fim} · Filtro: ${tipoFiltro === "todos" ? "Todos os eventos" : (METADADOS_PONTO[tipoFiltro]?.label ?? tipoFiltro)}`,
-      departamento: "Operações & Recursos Humanos (ACT)",
-      emissor: nomeColaborador,
-      kpis: [
-        { label: "Total de Registos", valor: historicoFiltrado.length },
-        { label: "Dias c/ Entrada", valor: totalEntradas },
-        { label: "Pausas Registadas", valor: totalPausas },
-        { label: "Dias c/ Fecho", valor: totalSaidas },
-      ],
-      colunas: ["Data", "Hora", "Evento / Marcação", "Coordenadas GPS"],
-      linhas: historicoFiltrado.map((p) => {
-        const dataFormatada = new Date(p.created_at).toLocaleDateString("pt-PT");
-        const horaFormatada = hora(p.created_at);
-        const eventoFormatado =
-          METADADOS_PONTO[p.tipo]?.label ?? TIME_TIPOS[p.tipo as keyof typeof TIME_TIPOS] ?? p.tipo;
-        const gps =
-          p.lat != null && p.lng != null
-            ? `${Number(p.lat).toFixed(4)}, ${Number(p.lng).toFixed(4)}`
-            : "—";
-        return [dataFormatada, horaFormatada, eventoFormatado, gps];
-      }),
-      nomeArquivo: `folha-ponto-${periodo.inicio}-a-${periodo.fim}`,
-    });
-  };
 
   return (
     <MobileShell
       titulo="Registo de ponto"
+      subtitulo={meuPerfil.data?.perfil?.nome ?? user?.email ?? undefined}
       acoes={
-        <BotaoExportarPdf
-          iconOnly
-          onExportar={exportarPdf}
-          disabled={historicoFiltrado.length === 0}
-          rotulo="Exportar relatório ACT em PDF"
-        />
+        <Button variant="ghost" size="sm" asChild className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+          <Link to="/app/resumo" search={{ aba: "ponto" } as never}>
+            <History className="size-3.5" />
+            <span>Histórico</span>
+          </Link>
+        </Button>
       }
     >
       <div className="mb-4 space-y-2">
-        <h2 className="text-sm font-semibold tracking-tight text-foreground px-1">Expediente de hoje</h2>
+        <h2 className="text-sm font-semibold tracking-tight text-foreground px-1">Turno de hoje</h2>
         <KpiStrip
           compacto
-          ariaLabel="Expediente de hoje"
+          ariaLabel="Turno de hoje"
           itens={[
             {
               label: "Expediente",
@@ -216,6 +145,18 @@ function Ponto() {
               valor: checkin ? hora(checkin.created_at) : "--:--",
               contexto: checkin ? "Entrada" : "Aguardando",
               tone: checkin ? "success" : "muted",
+            },
+            {
+              label: "Pausa",
+              valor: pausaInicio ? hora(pausaInicio.created_at) : "--:--",
+              contexto: pausaFim
+                ? `Fim ${hora(pausaFim.created_at)}`
+                : emPausa
+                  ? "Em curso"
+                  : pausaInicio
+                    ? "Iniciada"
+                    : "Sem pausa",
+              tone: emPausa ? "warning" : pausaInicio ? "neutral" : "muted",
             },
             {
               label: "Fim",
@@ -269,40 +210,6 @@ function Ponto() {
           </div>
         </CardContent>
       </Card>
-
-      <div className="mt-4 space-y-2">
-        <h2 className="text-sm font-semibold tracking-tight text-foreground px-1">Registos de hoje</h2>
-        <KpiStrip
-          compacto
-          ariaLabel="Registos de hoje"
-          itens={[
-            {
-              label: "Início",
-              valor: checkin ? hora(checkin.created_at) : "--:--",
-              contexto: checkin ? "Registado" : "Pendente",
-              tone: checkin ? "success" : "muted",
-            },
-            {
-              label: "Pausa",
-              valor: pausaInicio ? hora(pausaInicio.created_at) : "--:--",
-              contexto: pausaFim
-                ? `Fim ${hora(pausaFim.created_at)}`
-                : emPausa
-                  ? "Em curso"
-                  : pausaInicio
-                    ? "Iniciada"
-                    : "Sem pausa",
-              tone: emPausa ? "warning" : pausaInicio ? "neutral" : "muted",
-            },
-            {
-              label: "Fim",
-              valor: checkout ? hora(checkout.created_at) : "--:--",
-              contexto: checkout ? "Concluído" : checkin ? "Pendente" : "Pendente",
-              tone: checkout ? "success" : "muted",
-            },
-          ]}
-        />
-      </div>
 
       {/* Lista de Registos de Hoje */}
       <div className="mt-6 space-y-3">

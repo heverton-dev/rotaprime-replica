@@ -11,11 +11,12 @@ import {
   BotaoExportarPdf,
   exportarRelatorioPdf,
   usePaginacao,
+  AcoesCabecalho,
   type FiltroAtivo,
 } from "@/shared";
 import { useRef, useState, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Loader2, RefreshCw, Eye, MapPin, Truck, BadgeEuro, ShieldCheck, FileText, AlertTriangle } from "lucide-react";
+import { Camera, Loader2, RefreshCw, Eye, MapPin, Truck, BadgeEuro, ShieldCheck, FileText, AlertTriangle, Plus, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "@/lib/audit";
@@ -41,7 +42,7 @@ import { useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/_authenticated/estafetas")({
   head: () => ({
     meta: [
-      { title: "Estafetas — Prime Router" },
+      { title: "Estafetas" },
       { name: "description", content: "Cadastro de estafetas, base operacional e níveis." },
     ],
   }),
@@ -283,15 +284,25 @@ function Estafetas() {
       titulo="Estafetas"
       descricao="Cadastro, base operacional, níveis de acesso e ponto do dia."
       acoes={
-        <div className="flex items-center gap-2">
-          <BotaoExportarPdf onExportar={exportarPdf} />
-          <Button variant="outline" size="sm" onClick={() => void perfis.refetch()}>
-            <RefreshCw className="mr-1.5 size-4" /> Atualizar
-          </Button>
-          <Button size="sm" onClick={() => setAbertoNovo(true)}>
-            + Adicionar Estafeta
-          </Button>
-        </div>
+        <AcoesCabecalho
+          principal={{
+            label: "Adicionar Estafeta",
+            icone: <Plus className="size-4" />,
+            onClick: () => setAbertoNovo(true),
+          }}
+          secundarias={[
+            {
+              label: "Atualizar",
+              icone: <RefreshCw className="size-4 text-primary" />,
+              onClick: () => void perfis.refetch(),
+            },
+            {
+              label: "Exportar PDF",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarPdf(),
+            },
+          ]}
+        />
       }
     >
       <Modal
@@ -335,7 +346,6 @@ function Estafetas() {
           placeholder="Pesquisar nome, telefone, base…"
           valor={pesquisa}
           onChange={setPesquisa}
-          className="w-full sm:w-64"
         />
         <FiltroSelect
           rotulo="Estado"

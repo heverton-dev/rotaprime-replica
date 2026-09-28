@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "@/lib/audit";
 import { AdminShell } from "@/components/AdminShell";
-import { Plus, CheckCheck, XCircle } from "lucide-react";
+import { Plus, CheckCheck, XCircle, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,18 +33,19 @@ import {
   BotaoExportarPdf,
   exportarRelatorioPdf,
   usePaginacao,
+  AcoesCabecalho,
   type FiltroAtivo,
 } from "@/shared";
 
 export const Route = createFileRoute("/_authenticated/custos")({
   head: () => ({
     meta: [
-      { title: "Custos operacionais — Prime Router" },
+      { title: "Custos operacionais" },
       {
         name: "description",
         content: "Registo e consolidação de combustível, portagens e estacionamento em euros.",
       },
-      { property: "og:title", content: "Custos operacionais — Prime Router" },
+      { property: "og:title", content: "Custos operacionais" },
       {
         property: "og:description",
         content: "Combustível, portagens e estacionamento consolidados em euros.",
@@ -61,6 +62,10 @@ function Custos() {
   const [valor, setValor] = useState("");
   const [descricao, setDescricao] = useState("");
   const [data, setData] = useState(new Date().toISOString().slice(0, 10));
+  const [responsavelId, setResponsavelId] = useState("");
+  const [km, setKm] = useState("");
+  const [reembolsavel, setReembolsavel] = useState(false);
+  const [modalNovoAberto, setModalNovoAberto] = useState(false);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [modalRejeicaoAberto, setModalRejeicaoAberto] = useState(false);
   const [motivoRejeicao, setMotivoRejeicao] = useState("");
@@ -89,11 +94,13 @@ function Custos() {
   const criar = useMutation({
     mutationFn: async () => {
       const payloadCusto = {
-        user_id: user!.id,
+        user_id: responsavelId || user!.id,
         tipo,
         valor: Number(valor.replace(",", ".")) || 0,
-        descricao: descricao || null,
+        descricao: descricao.trim() || null,
         data,
+        km: km.trim() ? Number(km.replace(",", ".")) : null,
+        reembolsavel,
       };
       const { data: res, error } = await supabase.from("expenses").insert(payloadCusto).select("id").single();
       if (error) throw error;
@@ -108,9 +115,13 @@ function Custos() {
       }
     },
     onSuccess: () => {
-      toast.success("Custo registado.");
+      toast.success("Custo registado com sucesso.");
       setValor("");
       setDescricao("");
+      setKm("");
+      setResponsavelId("");
+      setReembolsavel(false);
+      setModalNovoAberto(false);
       void qc.invalidateQueries({ queryKey: ["custos"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -257,12 +268,20 @@ function Custos() {
       titulo="Custos operacionais"
       descricao="Combustível, portagens e estacionamento registados em euros."
       acoes={
-        <div className="flex items-center gap-2">
-          <BotaoExportarPdf onExportar={exportarPdf} />
-          <Button size="sm" disabled={!valor || criar.isPending} onClick={() => criar.mutate()}>
-            <Plus className="mr-1.5 size-4" /> Registar custo
-          </Button>
-        </div>
+        <AcoesCabecalho
+          principal={{
+            label: "Registar custo",
+            icone: <Plus className="size-4" />,
+            onClick: () => setModalNovoAberto(true),
+          }}
+          secundarias={[
+            {
+              label: "Exportar PDF",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarPdf(),
+            },
+          ]}
+        />
       }
     >
       {/* 1. Filtros no topo */}
@@ -271,7 +290,6 @@ function Custos() {
           placeholder="Pesquisar descrição do custo…"
           valor={pesquisa}
           onChange={setPesquisa}
-          className="w-full sm:w-64"
         />
         <FiltroSelect
           rotulo="Tipo de Custo"
@@ -297,61 +315,12 @@ function Custos() {
         />
       </div>
 
-      {/* 3. Formulário e Lista de Lançamentos Padronizada com Paginação */}
-      <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Registar custo</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="space-y-1.5">
-              <Label>Tipo</Label>
-              <Select value={tipo} onValueChange={(v) => setTipo(v as typeof tipo)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(EXPENSE_TIPOS).map(([k, label]) => (
-                    <SelectItem key={k} value={k}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="valor">Valor (€)</Label>
-              <Input
-                id="valor"
-                inputMode="decimal"
-                value={valor}
-                onChange={(e) => setValor(e.target.value)}
-                placeholder="24,50"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="data">Data</Label>
-              <CampoData id="data" valor={data} onChange={setData} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="desc">Descrição</Label>
-              <Input id="desc" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
-            </div>
-            <Button
-              className="w-full"
-              disabled={!valor || criar.isPending}
-              onClick={() => criar.mutate()}
-            >
-              Registar
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="overflow-hidden">
-          <CardHeader className="flex-row items-center justify-between pb-3">
-            <div>
-              <CardTitle className="text-base">Lançamentos</CardTitle>
-              {selecionados.length > 0 ? (
+      {/* 3. Lista de Lançamentos Padronizada com Paginação */}
+      <Card className="overflow-hidden">
+        <CardHeader className="flex-row items-center justify-between pb-3">
+          <div>
+            <CardTitle className="text-base">Lançamentos</CardTitle>
+            {selecionados.length > 0 ? (
                 <div className="flex items-center gap-2 pt-2">
                   <span className="text-xs font-semibold text-primary">{selecionados.length} selecionado(s)</span>
                   <Button
@@ -421,7 +390,118 @@ function Custos() {
           </CardContent>
           {custosFiltrados.length > 0 && <Paginacao estado={paginacao} />}
         </Card>
-      </div>
+
+        {/* 4. Sliding Menu (Painel lateral deslizante) para Registar Custo */}
+        <Modal
+          aberto={modalNovoAberto}
+          onAbertoChange={setModalNovoAberto}
+          titulo="Registar custo operacional"
+          descricao="Preencha os dados da despesa para lançamento e controlo da frota."
+          variante="painel"
+          largura="md"
+          rodape={
+            <>
+              <Button variant="outline" onClick={() => setModalNovoAberto(false)}>
+                Cancelar
+              </Button>
+              <Button
+                disabled={!valor || criar.isPending}
+                onClick={() => criar.mutate()}
+              >
+                {criar.isPending ? "A registar…" : "Registar custo"}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="tipo-custo">Tipo de Custo</Label>
+              <Select value={tipo} onValueChange={(v) => setTipo(v as typeof tipo)}>
+                <SelectTrigger id="tipo-custo">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(EXPENSE_TIPOS).map(([k, label]) => (
+                    <SelectItem key={k} value={k}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="responsavel">Responsável / Estafeta</Label>
+              <Select
+                value={responsavelId || user?.id || ""}
+                onValueChange={setResponsavelId}
+              >
+                <SelectTrigger id="responsavel">
+                  <SelectValue placeholder="Selecione o responsável" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(perfis.data ?? []).map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.nome || "Sem nome"} {p.id === user?.id ? "(Você)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="valor">Valor (€) *</Label>
+                <Input
+                  id="valor"
+                  inputMode="decimal"
+                  value={valor}
+                  onChange={(e) => setValor(e.target.value)}
+                  placeholder="24,50"
+                  autoFocus
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="data">Data *</Label>
+                <CampoData id="data" valor={data} onChange={setData} />
+              </div>
+            </div>
+
+            {(tipo === "combustivel" || tipo === "manutencao") && (
+              <div className="space-y-1.5">
+                <Label htmlFor="km">Quilometragem (km)</Label>
+                <Input
+                  id="km"
+                  inputMode="numeric"
+                  value={km}
+                  onChange={(e) => setKm(e.target.value)}
+                  placeholder="Ex.: 145200"
+                />
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="desc">Descrição / Observações</Label>
+              <Input
+                id="desc"
+                value={descricao}
+                onChange={(e) => setDescricao(e.target.value)}
+                placeholder="Ex.: Abastecimento carrinha 42-XX-99"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-2">
+              <Checkbox
+                id="reembolsavel"
+                checked={reembolsavel}
+                onCheckedChange={(c) => setReembolsavel(!!c)}
+              />
+              <Label htmlFor="reembolsavel" className="cursor-pointer text-sm font-normal">
+                Custo reembolsável ao colaborador
+              </Label>
+            </div>
+          </div>
+        </Modal>
 
       <Modal
         aberto={modalRejeicaoAberto}

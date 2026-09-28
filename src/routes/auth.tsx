@@ -13,9 +13,9 @@ import { Logo } from "@/shared";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Prime Router" },
+      { title: "Entrar" },
       { name: "description", content: "Acesso ao painel de gestão e à aplicação do estafeta." },
-      { property: "og:title", content: "Entrar — Prime Router" },
+      { property: "og:title", content: "Entrar" },
       {
         property: "og:description",
         content: "Acesso ao painel de gestão e à aplicação do estafeta.",

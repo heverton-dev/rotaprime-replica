@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Sparkles } from "lucide-react";
+import { Sparkles, FileDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import {
@@ -16,6 +16,7 @@ import {
   BotaoExportarPdf,
   exportarRelatorioPdf,
   usePaginacao,
+  AcoesCabecalho,
   type FiltroAtivo,
 } from "@/shared";
 import { Button } from "@/components/ui/button";
@@ -26,12 +27,12 @@ import { registarOcorrencia } from "@/lib/ocorrencias.functions";
 export const Route = createFileRoute("/_authenticated/ocorrencias")({
   head: () => ({
     meta: [
-      { title: "Ocorrências — Prime Router" },
+      { title: "Ocorrências" },
       {
         name: "description",
         content: "Registo de ocorrências de entrega com classificação e próximos passos por IA.",
       },
-      { property: "og:title", content: "Ocorrências — Prime Router" },
+      { property: "og:title", content: "Ocorrências" },
       {
         property: "og:description",
         content: "Descreva a ocorrência e receba classificação e próximos passos.",
@@ -182,16 +183,21 @@ function Ocorrencias() {
       titulo="Ocorrências"
       descricao="Descreva o que aconteceu. A IA classifica e sugere os próximos passos."
       acoes={
-        <div className="flex items-center gap-2">
-          <BotaoExportarPdf onExportar={exportarPdf} />
-          <Button
-            size="sm"
-            disabled={aEnviar || texto.trim().length < 10}
-            onClick={() => void enviar()}
-          >
-            <Sparkles className="mr-1.5 size-4" /> Classificar ocorrência
-          </Button>
-        </div>
+        <AcoesCabecalho
+          principal={{
+            label: aEnviar ? "A classificar…" : "Classificar ocorrência",
+            icone: <Sparkles className="size-4" />,
+            onClick: () => void enviar(),
+            disabled: aEnviar || texto.trim().length < 10,
+          }}
+          secundarias={[
+            {
+              label: "Exportar PDF",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarPdf(),
+            },
+          ]}
+        />
       }
     >
       {/* 1. Filtros no topo */}
@@ -200,7 +206,6 @@ function Ocorrencias() {
           placeholder="Pesquisar resumo ou descrição…"
           valor={pesquisa}
           onChange={setPesquisa}
-          className="w-full sm:w-64"
         />
         <FiltroSelect
           rotulo="Categoria"

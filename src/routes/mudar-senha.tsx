@@ -25,7 +25,7 @@ export const Route = createFileRoute("/mudar-senha")({
     }
   },
   head: () => ({
-    meta: [{ title: "Definir nova senha — Prime Router" }],
+    meta: [{ title: "Definir nova senha" }],
   }),
   component: MudarSenha,
 });

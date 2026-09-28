@@ -3,7 +3,7 @@ export function renderErrorPage(): string {
 <html lang="pt-PT">
   <head>
     <meta charset="utf-8" />
-    <title>Esta página não carregou — Prime Router</title>
+    <title>Esta página não carregou</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       body { font: 14px/1.5 "Public Sans", system-ui, -apple-system, sans-serif; background: oklch(0.975 0.002 285); color: oklch(0.19 0.003 285); display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }

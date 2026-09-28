@@ -16,6 +16,7 @@ import {
   exportarRelatorioPdf,
   usePaginacao,
   SegmentedTabs,
+  AcoesCabecalho,
   type FiltroAtivo,
 } from "@/shared";
 import { euro, dataCurta } from "@/lib/domain";
@@ -26,7 +27,7 @@ import { gerarSepaXml, descarregarArquivoXml } from "@/lib/banco/sepaXmlGenerato
 
 export const Route = createFileRoute("/_authenticated/tesouraria")({
   head: () => ({
-    meta: [{ title: "Tesouraria — Prime Router" }],
+    meta: [{ title: "Tesouraria" }],
   }),
   component: Tesouraria,
 });
@@ -286,27 +287,26 @@ function Tesouraria() {
       titulo="Tesouraria e Finanças"
       descricao="Gestão centralizada de pagamentos a estafetas, reembolsos e controle de despesas operacionais da frota."
       acoes={
-        <div className="flex items-center gap-2">
-          <BotaoExportarPdf onExportar={exportarPdfGeral} />
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={exportarLoteSepa}
-            disabled={!pagamentosFiltrados.length}
-            className="gap-1.5"
-          >
-            <FileDown className="h-4 w-4" />
-            Remessa SEPA (XML)
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => setModalCicloAberto(true)}
-            className="gap-1.5"
-          >
-            <CalendarRange className="h-4 w-4" />
-            Gerar Ciclo de Faturação
-          </Button>
-        </div>
+        <AcoesCabecalho
+          principal={{
+            label: "Gerar Ciclo de Faturação",
+            icone: <CalendarRange className="size-4" />,
+            onClick: () => setModalCicloAberto(true),
+          }}
+          secundarias={[
+            {
+              label: "Remessa SEPA (XML)",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: exportarLoteSepa,
+              disabled: !pagamentosFiltrados.length,
+            },
+            {
+              label: "Exportar PDF",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarPdfGeral(),
+            },
+          ]}
+        />
       }
     >
       {/* Seletor de Abas da Tesouraria */}
@@ -329,7 +329,6 @@ function Tesouraria() {
               placeholder="Pesquisar por colaborador ou IBAN…"
               valor={pesquisa}
               onChange={setPesquisa}
-              className="w-full sm:w-64"
             />
             <FiltroSelect
               rotulo="Estado de Liquidação"

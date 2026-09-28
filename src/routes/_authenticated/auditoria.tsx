@@ -34,7 +34,7 @@ type AuditRow = Database["public"]["Tables"]["shift_audit_events"]["Row"];
 export const Route = createFileRoute("/_authenticated/auditoria")({
   head: () => ({
     meta: [
-      { title: "Auditoria Operacional & Anti-Fraude — Prime Router" },
+      { title: "Auditoria Operacional & Anti-Fraude" },
       {
         name: "description",
         content: "Observabilidade forense de turnos, telemetria bitemporal e detecção de falsificação de GPS.",

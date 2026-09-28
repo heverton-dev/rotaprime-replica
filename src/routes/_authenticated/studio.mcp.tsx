@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated/studio/mcp")({
   head: () => ({
     meta: [
-      { title: "Studio MCP — Prime Router" },
+      { title: "Studio MCP" },
       { name: "description", content: "Servidor MCP para desenvolvimento assistido por IA." },
     ],
   }),

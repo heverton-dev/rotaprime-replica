@@ -15,23 +15,42 @@ import {
 import { cn } from "@/lib/utils";
 import { dataCurta, dataDeIso, isoLocal } from "./CampoData";
 import { useContextoMovel } from "./contextoMovel";
+import { SearchInput } from "./SearchInput";
 
 export type FiltroAtivo = { id: string; label: string; onRemover: () => void };
 
+export type FiltroDeclarativo = {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+};
+
+export type BuscaDeclarativa = {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+};
+
 /**
- * Barra de filtros padrão: controlos em linha, ações à direita e,
- * por baixo, os filtros ativos como chips removíveis com "Limpar filtros".
+ * Barra de filtros padrão: controlos em linha com distribuição proporcional harmonizada,
+ * ações à direita e, por baixo, os filtros ativos como chips removíveis com "Limpar filtros".
  * No telemóvel (`ContextoMovel`) os controlos empilham-se a toda a largura, com 44px
  * de altura, para nada quebrar a linha nem ficar cortado.
  */
 export function FilterBar({
   children,
+  search,
+  filters,
   acoes,
   ativos,
   onLimpar,
   className,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
+  search?: BuscaDeclarativa;
+  filters?: FiltroDeclarativo[];
   acoes?: ReactNode;
   ativos?: FiltroAtivo[];
   onLimpar?: () => void;
@@ -43,16 +62,39 @@ export function FilterBar({
     <section aria-label="Filtros" className={cn("mb-4 space-y-2 print:hidden", className)}>
       <div
         className={cn(
-          "flex gap-2",
+          "flex gap-2.5",
           movel ? "flex-col items-stretch" : "flex-wrap items-center",
         )}
       >
-        {children}
+        <div
+          className={cn(
+            "flex flex-1 flex-wrap items-center gap-2.5 min-w-0",
+            movel && "flex-col items-stretch w-full",
+          )}
+        >
+          {search && (
+            <SearchInput
+              valor={search.value}
+              onChange={search.onChange}
+              placeholder={search.placeholder}
+            />
+          )}
+          {filters?.map((f) => (
+            <FiltroSelect
+              key={f.id}
+              rotulo={f.label}
+              valor={f.value}
+              onChange={f.onChange}
+              opcoes={f.options.map((o) => ({ valor: o.value, label: o.label }))}
+            />
+          ))}
+          {children}
+        </div>
         {acoes ? (
           <div
             className={cn(
-              "flex items-center gap-2",
-              movel ? "[&>*]:flex-1" : "ml-auto flex-wrap",
+              "flex shrink-0 items-center gap-2",
+              movel ? "[&>*]:flex-1 w-full" : "ml-auto flex-wrap",
             )}
           >
             {acoes}
@@ -95,27 +137,34 @@ export function FilterBar({
 
 /** Seleção de filtro em botão com o rótulo e o valor visíveis ("Estado: Todos"). */
 export function FiltroSelect({
-  rotulo,
+  rotulo: rotuloProp,
+  label: labelProp,
   valor,
   onChange,
   opcoes,
   className,
 }: {
-  rotulo: string;
+  rotulo?: string;
+  label?: string;
   valor: string;
   onChange: (v: string) => void;
   opcoes: { valor: string; label: string }[];
   className?: string;
 }) {
+  const rotulo = rotuloProp ?? labelProp ?? "Filtro";
   const movel = useContextoMovel();
   return (
     <Select value={valor} onValueChange={onChange}>
       <SelectTrigger
         aria-label={rotulo}
-        className={cn("w-auto max-w-full gap-1.5 bg-card", movel && "h-11 w-full", className)}
+        className={cn(
+          "h-9 w-auto min-w-[175px] sm:min-w-[185px] max-w-full justify-between gap-2 bg-card text-xs sm:text-sm font-medium",
+          movel && "h-11 w-full",
+          className,
+        )}
       >
         <span className="shrink-0 text-muted-foreground">{rotulo}:</span>
-        <span className={cn("truncate font-medium", movel && "mr-auto")}>
+        <span className={cn("truncate font-medium text-foreground", movel && "mr-auto")}>
           <SelectValue />
         </span>
       </SelectTrigger>
@@ -225,7 +274,7 @@ export function PeriodoFiltro({
           variant="outline"
           aria-label={`Período: ${textoPeriodo(valor)}`}
           className={cn(
-            "justify-between gap-2 bg-card font-medium numeric-data",
+            "h-9 min-w-[185px] sm:min-w-[205px] justify-between gap-2 bg-card font-medium text-xs sm:text-sm numeric-data",
             movel && "h-11 w-full",
             className,
           )}

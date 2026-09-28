@@ -16,6 +16,7 @@ import {
   BotaoExportarPdf,
   exportarRelatorioPdf,
   usePaginacao,
+  AcoesCabecalho,
   type FiltroAtivo,
 } from "@/shared";
 import { Button } from "@/components/ui/button";
@@ -34,13 +35,13 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VEHICLE_ESTADOS } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
-import { Eye, Plus, Wrench, ReceiptEuro, FileText, Calendar, Fuel, AlertTriangle } from "lucide-react";
+import { Eye, Plus, Wrench, ReceiptEuro, FileText, Calendar, Fuel, AlertTriangle, FileDown } from "lucide-react";
 import { calcularStatusManutencaoVeiculo } from "@/lib/frota/manutencaoPreventiva";
 
 export const Route = createFileRoute("/_authenticated/veiculos")({
   head: () => ({
     meta: [
-      { title: "Carrinhas e Frota — Prime Router" },
+      { title: "Carrinhas e Frota" },
       { name: "description", content: "Frota completa, despesas operacionais e agendamentos de manutenção." },
     ],
   }),
@@ -349,12 +350,20 @@ function Veiculos() {
       titulo="Carrinhas e Frota"
       descricao="Cadastro completo, fichas técnicas, controle de despesas e agendamentos de oficina."
       acoes={
-        <div className="flex items-center gap-2">
-          <BotaoExportarPdf onExportar={exportarPdf} />
-          <Button size="sm" onClick={() => setAberto(true)}>
-            <Plus className="mr-1.5 size-4" /> Nova Carrinha
-          </Button>
-        </div>
+        <AcoesCabecalho
+          principal={{
+            label: "Nova Carrinha",
+            icone: <Plus className="size-4" />,
+            onClick: () => setAberto(true),
+          }}
+          secundarias={[
+            {
+              label: "Exportar PDF",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarPdf(),
+            },
+          ]}
+        />
       }
     >
 
@@ -477,7 +486,6 @@ function Veiculos() {
           placeholder="Pesquisar matrícula, marca, modelo…"
           valor={pesquisa}
           onChange={setPesquisa}
-          className="w-full sm:w-64"
         />
         <FiltroSelect
           rotulo="Estado"

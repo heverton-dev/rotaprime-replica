@@ -20,12 +20,12 @@ import { EXPENSE_TIPOS, PERIODICIDADES } from "@/lib/domain";
 export const Route = createFileRoute("/_authenticated/definicoes")({
   head: () => ({
     meta: [
-      { title: "Definições da empresa — Prime Router" },
+      { title: "Definições da empresa" },
       {
         name: "description",
         content: "Valores por entrega e recolha, política de custos e periodicidade de pagamento.",
       },
-      { property: "og:title", content: "Definições da empresa — Prime Router" },
+      { property: "og:title", content: "Definições da empresa" },
       { property: "og:description", content: "Valores globais, política de custos e pagamentos." },
     ],
   }),

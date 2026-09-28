@@ -16,3 +16,4 @@ Thumbs.db
 .code-review-graph/
 
 .output/
+.playwright-mcp/

@@ -17,9 +17,10 @@ import {
   BotaoExportarPdf,
   exportarRelatorioPdf,
   usePaginacao,
+  AcoesCabecalho,
   type FiltroAtivo,
 } from "@/shared";
-import { Plus, ScanBarcode, Sparkles, AlertTriangle } from "lucide-react";
+import { Plus, ScanBarcode, Sparkles, AlertTriangle, FileDown } from "lucide-react";
 import { LeitorCodigo } from "@/components/estafeta/LeitorCodigo";
 import { RotaManifestoScanModal, type ItemParadaScan } from "@/components/RotaManifestoScanModal";
 import { detectarConflitosRotas } from "@/lib/geo/conflitoRotas";
@@ -41,12 +42,12 @@ import { geocodificar } from "@/lib/geocode";
 export const Route = createFileRoute("/_authenticated/rotas/")({
   head: () => ({
     meta: [
-      { title: "Rotas — Prime Router" },
+      { title: "Rotas" },
       {
         name: "description",
         content: "Criação, otimização e acompanhamento das rotas diárias de entrega e recolha.",
       },
-      { property: "og:title", content: "Rotas — Prime Router" },
+      { property: "og:title", content: "Rotas" },
       { property: "og:description", content: "Criação e acompanhamento das rotas diárias." },
     ],
   }),
@@ -278,15 +279,25 @@ function Rotas() {
       titulo="Rotas"
       descricao="Criação da rota do dia, atribuição de estafeta e carrinha, e acompanhamento."
       acoes={
-        <div className="flex items-center gap-2">
-          <BotaoExportarPdf onExportar={exportarPdf} />
-          <Button size="sm" variant="outline" onClick={() => setScanModalAberto(true)}>
-            <Sparkles className="mr-1.5 size-4 text-primary" /> Scan / OCR
-          </Button>
-          <Button size="sm" onClick={() => setAberto(true)}>
-            <Plus className="mr-1.5 size-4" /> Nova rota
-          </Button>
-        </div>
+        <AcoesCabecalho
+          principal={{
+            label: "Nova rota",
+            icone: <Plus className="size-4" />,
+            onClick: () => setAberto(true),
+          }}
+          secundarias={[
+            {
+              label: "Scan / OCR",
+              icone: <Sparkles className="size-4 text-primary" />,
+              onClick: () => setScanModalAberto(true),
+            },
+            {
+              label: "Exportar PDF",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarPdf(),
+            },
+          ]}
+        />
       }
     >
           <Modal
@@ -490,7 +501,6 @@ function Rotas() {
           placeholder="Pesquisar rota por nome…"
           valor={pesquisa}
           onChange={setPesquisa}
-          className="w-full sm:w-64"
         />
         <FiltroSelect
           rotulo="Estado"

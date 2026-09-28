@@ -27,12 +27,12 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({
     meta: [
-      { title: "Rota do dia — Prime Router" },
+      { title: "Rota do dia" },
       {
         name: "description",
         content: "Sequência de paradas do dia, com estado, objetos e navegação assistida.",
       },
-      { property: "og:title", content: "Rota do dia — Prime Router" },
+      { property: "og:title", content: "Rota do dia" },
       {
         property: "og:description",
         content: "Sequência de paradas do dia, com estado e navegação assistida.",

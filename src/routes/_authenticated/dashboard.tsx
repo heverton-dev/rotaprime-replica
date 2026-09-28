@@ -14,7 +14,7 @@ import {
 } from "@/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FileDown, Plus } from "lucide-react";
+import { FileDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AdminShell } from "@/components/AdminShell";
@@ -26,12 +26,12 @@ import { IncidentesTicker, type IncidenteOperacional } from "@/components/dashbo
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Painel de controlo — Prime Router" },
+      { title: "Painel de controlo" },
       {
         name: "description",
         content: "Indicadores operacionais, financeiros e alertas de SLA do dia.",
       },
-      { property: "og:title", content: "Painel de controlo — Prime Router" },
+      { property: "og:title", content: "Painel de controlo" },
       { property: "og:description", content: "Indicadores operacionais e alertas de SLA do dia." },
     ],
   }),
@@ -246,17 +246,7 @@ function Dashboard() {
     <AdminShell
       titulo="Painel de controlo"
       descricao="Indicadores operacionais, financeiros e de serviço por período."
-      acoes={
-        <div className="flex items-center gap-2">
-          <BotaoExportarPdf onExportar={exportarPdf} />
-          <Button asChild size="sm">
-            <Link to="/rotas">
-              <Plus className="mr-1.5 size-4" />
-              Nova rota
-            </Link>
-          </Button>
-        </div>
-      }
+      acoes={<BotaoExportarPdf onExportar={exportarPdf} />}
     >
       <FilterBar ativos={filtrosAtivos} onLimpar={limparFiltros}>
         <PeriodoFiltro valor={periodo} onChange={setPeriodo} idPrefixo="painel" />

@@ -49,13 +49,13 @@ import { validarDataCusto } from "@/lib/resumo/resumoEstafeta";
 export const Route = createFileRoute("/_authenticated/app/custos")({
   head: () => ({
     meta: [
-      { title: "Custos em rota — Prime Router" },
+      { title: "Custos em rota" },
       {
         name: "description",
         content:
           "Registe combustível, portagens e estacionamento com comprovativo e acompanhe o reembolso.",
       },
-      { property: "og:title", content: "Custos em rota — Prime Router" },
+      { property: "og:title", content: "Custos em rota" },
       {
         property: "og:description",
         content: "Custos em rota com comprovativo e estado do reembolso.",

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const Route = createFileRoute("/_authenticated/studio/webhooks")({
   head: () => ({
     meta: [
-      { title: "Studio Webhook — Prime Router" },
+      { title: "Studio Webhook" },
       { name: "description", content: "Catálogo de todos os eventos da plataforma." },
     ],
   }),

@@ -7,13 +7,13 @@ import { Logo } from "@/shared";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Prime Router — Gestão e Roteirização de Entregas" },
+      { title: "Gestão e Roteirização de Entregas" },
       {
         name: "description",
         content:
           "Painel de gestão de frota e aplicação para estafetas: roteirização, ponto, geofencing, custos e comprovativos de entrega em Portugal.",
       },
-      { property: "og:title", content: "Prime Router — Gestão e Roteirização de Entregas" },
+      { property: "og:title", content: "Gestão e Roteirização de Entregas" },
       {
         property: "og:description",
         content:

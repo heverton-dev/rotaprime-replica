@@ -25,7 +25,7 @@ import { GeradorDisputaModal } from "@/components/financeiro/GeradorDisputaModal
 export const Route = createFileRoute("/_authenticated/conciliacao")({
   head: () => ({
     meta: [
-      { title: "Conciliação Reversa de Faturas — Prime Router" },
+      { title: "Conciliação Reversa de Faturas" },
       {
         name: "description",
         content:

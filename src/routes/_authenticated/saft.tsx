@@ -11,12 +11,13 @@ import {
   SearchInput,
   Paginacao,
   usePaginacao,
+  AcoesCabecalho,
   type FiltroAtivo,
 } from "@/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Download, ShieldCheck, Building2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Download, ShieldCheck, Building2, AlertCircle, CheckCircle2, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { euro } from "@/lib/domain";
 import {
@@ -32,7 +33,7 @@ import {
 export const Route = createFileRoute("/_authenticated/saft")({
   head: () => ({
     meta: [
-      { title: "Exportação SAF-T (PT) — Prime Router" },
+      { title: "Exportação SAF-T (PT)" },
       {
         name: "description",
         content: "Emissão de ficheiro fiscal SAF-T PT de faturação e autofaturação de estafetas segundo as normas da Autoridade Tributária.",
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/saft")({
   component: SaftPage,
 });
 
-export function SaftPage() {
+function SaftPage() {
   const [periodo, setPeriodo] = useState("2026-09");
   const [tipoFiltro, setTipoFiltro] = useState("todos");
   const [pesquisa, setPesquisa] = useState("");
@@ -196,15 +197,25 @@ export function SaftPage() {
       titulo="Módulo Fiscal SAF-T (PT)"
       descricao="Exportação do ficheiro oficial de auditoria fiscal em formato XML normalizado pela Autoridade Tributária e Aduaneira (Portaria 302/2016)."
       acoes={
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={executarValidacao} className="gap-2">
-            <ShieldCheck className="size-4 text-emerald-600" /> Validar Esquema AT
-          </Button>
-          <BotaoExportarPdf onExportar={exportarPdfFiscal} />
-          <Button onClick={descarregarSaft} className="gap-2">
-            <Download className="size-4" /> Descarregar SAF-T XML
-          </Button>
-        </div>
+        <AcoesCabecalho
+          principal={{
+            label: "Descarregar SAF-T XML",
+            icone: <Download className="size-4" />,
+            onClick: descarregarSaft,
+          }}
+          secundarias={[
+            {
+              label: "Validar Esquema AT",
+              icone: <ShieldCheck className="size-4 text-emerald-600" />,
+              onClick: executarValidacao,
+            },
+            {
+              label: "Exportar PDF Fiscal",
+              icone: <FileDown className="size-4 text-primary" />,
+              onClick: () => void exportarPdfFiscal(),
+            },
+          ]}
+        />
       }
     >
       <div className="space-y-6">
@@ -273,7 +284,6 @@ export function SaftPage() {
             valor={pesquisa}
             onChange={setPesquisa}
             placeholder="Pesquisar por nº de documento, cliente ou NIF..."
-            className="w-72"
           />
           <FiltroSelect
             label="Tipo"
@@ -359,7 +369,7 @@ export function SaftPage() {
               </TableBody>
             </Table>
             <div className="p-3 border-t">
-              <Paginacao {...paginacao} />
+              <Paginacao estado={paginacao} />
             </div>
           </CardContent>
         </Card>

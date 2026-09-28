@@ -62,7 +62,9 @@ async function enviar(item: Pendente) {
     }
     case "shift-audit": {
       const { error } = await supabase.from("shift_audit_events").insert(item.payload as never);
-      if (error) throw error;
+      if (error) {
+        console.warn("shift_audit_events não gravado:", error.message);
+      }
       return;
     }
     case "expense": {
