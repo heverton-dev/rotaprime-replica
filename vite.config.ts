@@ -18,11 +18,23 @@ export default defineConfig({
       VitePWA({
         registerType: "autoUpdate",
         manifest: {
-          name: "RotaPrime Estafetas",
-          short_name: "RotaPrime",
-          theme_color: "#1f3f66",
-          background_color: "#f5f5f5",
+          name: "Prime Router",
+          short_name: "Prime Router",
+          description: "Gestão de frota, rotas e estafetas — do check-in ao comprovativo de entrega.",
+          theme_color: "#E30613",
+          background_color: "#0f1b33",
           display: "standalone",
+          orientation: "portrait",
+          start_url: "/app",
+          scope: "/",
+          id: "/",
+          icons: [
+            { src: "/favicon-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+            { src: "/favicon-512x512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+            { src: "/icon-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+            { src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png", purpose: "any" },
+            { src: "/favicon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+          ],
         },
         workbox: {
           globPatterns: ["**/*.{js,css,html,ico,png,svg}"],

@@ -88,17 +88,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Gestão de Entregas" },
+      { title: "Prime Router — Gestão de Entregas" },
       {
         name: "description",
         content:
-          "Plataforma de gestão de frota, roteirização e entregas para estafetas em Portugal.",
+          "Prime Router — Plataforma de gestão de frota, roteirização e entregas para estafetas em Portugal.",
       },
-      { property: "og:title", content: "Gestão de Entregas" },
+      { property: "og:title", content: "Prime Router — Gestão de Entregas" },
       {
         property: "og:description",
         content:
-          "Plataforma de gestão de frota, roteirização e entregas para estafetas em Portugal.",
+          "Prime Router — Plataforma de gestão de frota, roteirização e entregas para estafetas em Portugal.",
       },
       { property: "og:image", content: "/logo.svg" },
       { property: "og:type", content: "website" },

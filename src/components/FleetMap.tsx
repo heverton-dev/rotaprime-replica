@@ -157,17 +157,41 @@ export function FleetMap({
   pontos,
   ligar = false,
   altura = 360,
+  permiteExpandir = true,
+  tituloModal,
+  descricaoModal,
+  className,
 }: {
   pontos: MapPonto[];
   ligar?: boolean;
   altura?: number;
+  permiteExpandir?: boolean;
+  tituloModal?: string;
+  descricaoModal?: string;
+  className?: string;
 }) {
   useVersaoTema();
+  const [expandido, setExpandido] = useState(false);
   const centro: [number, number] = pontos.length
     ? [pontos[0]!.lat, pontos[0]!.lng]
     : [38.7223, -9.1393];
 
   const [trajetoViario, setTrajetoViario] = useState<[number, number][]>([]);
+
+  // Travar o scroll da página enquanto em tela cheia
+  useEffect(() => {
+    if (!expandido) return;
+    const overflowOriginal = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpandido(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = overflowOriginal;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [expandido]);
 
   useEffect(() => {
     if (!ligar || pontos.length < 2) {
@@ -210,20 +234,71 @@ export function FleetMap({
 
   return (
     <div
-      className="relative isolate z-0 overflow-hidden rounded-lg border border-border"
-      style={{ height: altura, width: "100%" }}
+      className={cn(
+        expandido
+          ? "fixed inset-0 z-[100] h-[100dvh] w-screen bg-background flex flex-col overflow-hidden animate-in fade-in duration-150"
+          : "relative isolate z-0 overflow-hidden rounded-lg border border-border",
+        className,
+      )}
+      style={expandido ? undefined : { height: altura, width: "100%" }}
     >
-      <MapContainer
-        center={centro}
-        zoom={13}
-        scrollWheelZoom={false}
-        style={{ height: "100%", width: "100%" }}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <AjustarLimites pontos={pontos} />
+      {expandido ? (
+        <div className="flex items-center justify-between border-b border-border bg-card px-4 py-2.5 shadow-xs z-10 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary shrink-0">
+              <MapPin className="size-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold truncate leading-tight">
+                {tituloModal || "Mapa Detalhado da Rota"}
+              </h3>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {descricaoModal || `${pontos.length} parada(s) sinalizada(s) no percurso`}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setExpandido(false)}
+            className="h-8 gap-1.5 text-xs font-semibold shrink-0"
+            title="Fechar tela cheia e voltar"
+            aria-label="Fechar tela cheia e voltar"
+          >
+            <Minimize2 className="size-3.5" />
+            <span>Fechar e Voltar</span>
+          </Button>
+        </div>
+      ) : permiteExpandir ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => setExpandido(true)}
+          className="absolute top-2.5 right-2.5 z-[400] h-8 gap-1.5 bg-background/90 text-xs shadow-md backdrop-blur-sm border border-border hover:bg-background"
+          title="Expandir mapa em tela cheia"
+          aria-label="Expandir mapa em tela cheia"
+        >
+          <Maximize2 className="size-3.5 text-primary" />
+          <span className="font-semibold text-[11px]">Tela Cheia</span>
+        </Button>
+      ) : null}
+
+      <div className={expandido ? "relative flex-1 w-full h-full overflow-hidden" : "size-full"}>
+        <MapContainer
+          center={centro}
+          zoom={13}
+          scrollWheelZoom={expandido}
+          style={{ height: "100%", width: "100%" }}
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <RecalcularTamanhoMap expandido={expandido} />
+          <AjustarLimites pontos={pontos} />
         {ligar && trajetoViario.length > 1 ? (
           <Polyline
             positions={trajetoViario}
