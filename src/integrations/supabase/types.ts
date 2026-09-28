@@ -785,6 +785,96 @@ export type Database = {
           },
         ];
       };
+      shift_audit_events: {
+        Row: {
+          id: string;
+          user_id: string;
+          tenant_id: string | null;
+          tipo_evento: string;
+          route_id: string | null;
+          stop_id: string | null;
+          timestamp_dispositivo: string;
+          created_at: string;
+          divergencia_tempo_segundos: number | null;
+          lat: number | null;
+          lng: number | null;
+          precisao_m: number | null;
+          altitude: number | null;
+          velocidade_kmh: number | null;
+          is_mock_location: boolean;
+          distancia_parada_m: number | null;
+          flag_anomalia: Json;
+          ip_origem: string | null;
+          user_agent: string | null;
+          dispositivo_hash: string | null;
+          is_god_bypass: boolean;
+          metadados: Json;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          tenant_id?: string | null;
+          tipo_evento: string;
+          route_id?: string | null;
+          stop_id?: string | null;
+          timestamp_dispositivo: string;
+          created_at?: string;
+          divergencia_tempo_segundos?: number | null;
+          lat?: number | null;
+          lng?: number | null;
+          precisao_m?: number | null;
+          altitude?: number | null;
+          velocidade_kmh?: number | null;
+          is_mock_location?: boolean;
+          distancia_parada_m?: number | null;
+          flag_anomalia?: Json;
+          ip_origem?: string | null;
+          user_agent?: string | null;
+          dispositivo_hash?: string | null;
+          is_god_bypass?: boolean;
+          metadados?: Json;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          tenant_id?: string | null;
+          tipo_evento?: string;
+          route_id?: string | null;
+          stop_id?: string | null;
+          timestamp_dispositivo?: string;
+          created_at?: string;
+          divergencia_tempo_segundos?: number | null;
+          lat?: number | null;
+          lng?: number | null;
+          precisao_m?: number | null;
+          altitude?: number | null;
+          velocidade_kmh?: number | null;
+          is_mock_location?: boolean;
+          distancia_parada_m?: number | null;
+          flag_anomalia?: Json;
+          ip_origem?: string | null;
+          user_agent?: string | null;
+          dispositivo_hash?: string | null;
+          is_god_bypass?: boolean;
+          metadados?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shift_audit_events_route_id_fkey";
+            columns: ["route_id"];
+            isOneToOne: false;
+            referencedRelation: "delivery_routes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shift_audit_events_stop_id_fkey";
+            columns: ["stop_id"];
+            isOneToOne: false;
+            referencedRelation: "stops";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;

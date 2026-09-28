@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as MudarSenhaRouteImport } from './routes/mudar-senha'
+import { Route as AuthenticatedAuditoriaRouteImport } from './routes/_authenticated/auditoria'
 import { Route as AuthenticatedConciliacaoRouteImport } from './routes/_authenticated/conciliacao'
 import { Route as AuthenticatedCustosRouteImport } from './routes/_authenticated/custos'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -64,6 +65,11 @@ const MudarSenhaRoute = MudarSenhaRouteImport.update({
   id: '/mudar-senha',
   path: '/mudar-senha',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAuditoriaRoute = AuthenticatedAuditoriaRouteImport.update({
+  id: '/auditoria',
+  path: '/auditoria',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedConciliacaoRoute =
   AuthenticatedConciliacaoRouteImport.update({
@@ -235,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/mudar-senha': typeof MudarSenhaRoute
+  '/auditoria': typeof AuthenticatedAuditoriaRoute
   '/conciliacao': typeof AuthenticatedConciliacaoRoute
   '/custos': typeof AuthenticatedCustosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -272,6 +279,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/mudar-senha': typeof MudarSenhaRoute
+  '/auditoria': typeof AuthenticatedAuditoriaRoute
   '/conciliacao': typeof AuthenticatedConciliacaoRoute
   '/custos': typeof AuthenticatedCustosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -310,6 +318,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/mudar-senha': typeof MudarSenhaRoute
+  '/_authenticated/auditoria': typeof AuthenticatedAuditoriaRoute
   '/_authenticated/conciliacao': typeof AuthenticatedConciliacaoRoute
   '/_authenticated/custos': typeof AuthenticatedCustosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -349,6 +358,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/mudar-senha'
+    | '/auditoria'
     | '/conciliacao'
     | '/custos'
     | '/dashboard'
@@ -386,6 +396,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/mudar-senha'
+    | '/auditoria'
     | '/conciliacao'
     | '/custos'
     | '/dashboard'
@@ -423,6 +434,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/mudar-senha'
+    | '/_authenticated/auditoria'
     | '/_authenticated/conciliacao'
     | '/_authenticated/custos'
     | '/_authenticated/dashboard'
@@ -495,6 +507,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/mudar-senha'
       preLoaderRoute: typeof MudarSenhaRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/auditoria': {
+      id: '/_authenticated/auditoria'
+      path: '/auditoria'
+      fullPath: '/auditoria'
+      preLoaderRoute: typeof AuthenticatedAuditoriaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/conciliacao': {
       id: '/_authenticated/conciliacao'
@@ -743,6 +762,7 @@ const AuthenticatedStudioRouteWithChildren =
   AuthenticatedStudioRoute._addFileChildren(AuthenticatedStudioRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAuditoriaRoute: typeof AuthenticatedAuditoriaRoute
   AuthenticatedConciliacaoRoute: typeof AuthenticatedConciliacaoRoute
   AuthenticatedCustosRoute: typeof AuthenticatedCustosRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
@@ -771,6 +791,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAuditoriaRoute: AuthenticatedAuditoriaRoute,
   AuthenticatedConciliacaoRoute: AuthenticatedConciliacaoRoute,
   AuthenticatedCustosRoute: AuthenticatedCustosRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,

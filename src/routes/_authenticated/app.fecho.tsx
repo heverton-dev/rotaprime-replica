@@ -10,6 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
+import { guardarEventoAuditoria } from "@/lib/offline";
+import { gerarDeviceFingerprint, verificarDesvioRelogio } from "@/lib/seguranca";
 
 export const Route = createFileRoute("/_authenticated/app/fecho")({
   head: () => ({
@@ -19,8 +22,9 @@ export const Route = createFileRoute("/_authenticated/app/fecho")({
 });
 
 function FechoCego() {
-  const { user } = useAuth();
+  const { user, isGod } = useAuth();
   const nav = useNavigate();
+  const { posicao, telemetria } = useGeolocalizacao();
   const [declarado, setDeclarado] = useState("");
   const [passo, setPasso] = useState<"form" | "sucesso">("form");
 
@@ -68,7 +72,36 @@ function FechoCego() {
       return;
     }
 
-    if (digitado === real) {
+    const agora = new Date().toISOString();
+    const divergencia = digitado !== real;
+
+    if (user) {
+      void guardarEventoAuditoria({
+        user_id: user.id,
+        tipo_evento: "fecho_caixa",
+        route_id: rotaAtual.data.id,
+        timestamp_dispositivo: agora,
+        lat: telemetria?.lat ?? posicao?.lat ?? null,
+        lng: telemetria?.lng ?? posicao?.lng ?? null,
+        precisao_m: telemetria?.precisao ?? posicao?.precisao ?? null,
+        velocidade_kmh: telemetria?.velocidadeKmh ?? null,
+        is_mock_location: telemetria?.isMocked ?? false,
+        flag_anomalia: {
+          divergencia_caixa: divergencia,
+          ...(telemetria?.anomalias ?? {}),
+          tempo_divergente: verificarDesvioRelogio(agora),
+        },
+        is_god_bypass: isGod && !!telemetria?.isGodBypass,
+        dispositivo_hash: gerarDeviceFingerprint(),
+        metadados: {
+          declarado: digitado,
+          sistema_real: real,
+          conferido: !divergencia,
+        },
+      });
+    }
+
+    if (!divergencia) {
       toast.success("Fecho validado com sucesso! Os valores conferem.");
       setPasso("sucesso");
     } else {

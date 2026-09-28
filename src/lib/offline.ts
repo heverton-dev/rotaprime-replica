@@ -6,12 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
  * sequencialmente assim que a ligação regressa.
  */
 type Pendente =
-  | { kind: "stop"; id: string; campos: Record<string, unknown> }
-  | { kind: "time"; payload: Record<string, unknown> }
-  | { kind: "expense"; payload: Record<string, unknown> }
-  | { kind: "alert"; payload: Record<string, unknown> }
-  | { kind: "stop-insert"; payload: Record<string, unknown> }
-  | { kind: "route"; id: string; campos: Record<string, unknown> };
+  | { kind: "stop"; id: string; campos: Record<string, unknown>; signature?: string }
+  | { kind: "time"; payload: Record<string, unknown>; signature?: string }
+  | { kind: "shift-audit"; payload: Record<string, unknown>; signature?: string }
+  | { kind: "expense"; payload: Record<string, unknown>; signature?: string }
+  | { kind: "alert"; payload: Record<string, unknown>; signature?: string }
+  | { kind: "stop-insert"; payload: Record<string, unknown>; signature?: string }
+  | { kind: "route"; id: string; campos: Record<string, unknown>; signature?: string };
+
+import { gerarAssinaturaIntegridade } from "@/lib/seguranca";
 
 const CHAVE = "ctt.fila-sincronizacao";
 
@@ -35,7 +38,11 @@ export function tamanhoFila() {
 }
 
 function enfileirar(item: Pendente) {
-  escrever([...ler(), item]);
+  const itemAssinado = {
+    ...item,
+    signature: gerarAssinaturaIntegridade(item),
+  };
+  escrever([...ler(), itemAssinado]);
 }
 
 async function enviar(item: Pendente) {
@@ -50,6 +57,11 @@ async function enviar(item: Pendente) {
     }
     case "time": {
       const { error } = await supabase.from("time_entries").insert(item.payload as never);
+      if (error) throw error;
+      return;
+    }
+    case "shift-audit": {
+      const { error } = await supabase.from("shift_audit_events").insert(item.payload as never);
       if (error) throw error;
       return;
     }
@@ -130,19 +142,23 @@ export async function guardarParada(id: string, campos: Record<string, unknown>)
   }
 }
 
-export async function guardarPonto(payload: Record<string, unknown>) {
+export async function guardarEventoAuditoria(payload: Record<string, unknown>) {
+  return tentar({ kind: "shift-audit", payload });
+}
+
+export async function guardarPonto(
+  payload: Record<string, unknown>,
+  payloadAuditoria?: Record<string, unknown>
+) {
   const item: Pendente = { kind: "time", payload };
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
-    enfileirar(item);
-    return { sincronizado: false };
+  const resPonto = await tentar(item);
+
+  if (payloadAuditoria) {
+    const itemAudit: Pendente = { kind: "shift-audit", payload: payloadAuditoria };
+    await tentar(itemAudit);
   }
-  try {
-    await enviar(item);
-    return { sincronizado: true };
-  } catch {
-    enfileirar(item);
-    return { sincronizado: false };
-  }
+
+  return resPonto;
 }
 
 /** Envia a fila por ordem de entrada. Devolve quantos itens foram enviados. */

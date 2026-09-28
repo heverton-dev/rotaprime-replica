@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
 import { guardarPonto } from "@/lib/offline";
 import { KpiStrip } from "@/shared";
+import { gerarDeviceFingerprint, verificarDesvioRelogio } from "@/lib/seguranca";
 
 export const Route = createFileRoute("/_authenticated/app/ponto")({
   head: () => ({
@@ -30,9 +31,9 @@ export const Route = createFileRoute("/_authenticated/app/ponto")({
 });
 
 function Ponto() {
-  const { user } = useAuth();
+  const { user, isGod } = useAuth();
   const qc = useQueryClient();
-  const { posicao, erro } = useGeolocalizacao();
+  const { posicao, telemetria, erro } = useGeolocalizacao();
 
   const registos = useQuery({
     queryKey: ["meu-ponto", user?.id],
@@ -59,12 +60,36 @@ function Ponto() {
   const decorrido = checkin ? minutosEntre(checkin.created_at, checkout?.created_at) : null;
 
   async function marcar(tipo: keyof typeof TIME_TIPOS) {
-    const r = await guardarPonto({
+    const timestampDispositivo = new Date().toISOString();
+    const flagsAnomalia: Record<string, boolean> = {
+      ...(telemetria?.anomalias ?? {}),
+      tempo_divergente: verificarDesvioRelogio(timestampDispositivo),
+    };
+
+    const payloadAuditoria = {
       user_id: user!.id,
-      tipo,
-      lat: posicao?.lat ?? null,
-      lng: posicao?.lng ?? null,
-    });
+      tipo_evento: tipo,
+      timestamp_dispositivo: timestampDispositivo,
+      lat: telemetria?.lat ?? posicao?.lat ?? null,
+      lng: telemetria?.lng ?? posicao?.lng ?? null,
+      precisao_m: telemetria?.precisao ?? posicao?.precisao ?? null,
+      velocidade_kmh: telemetria?.velocidadeKmh ?? null,
+      is_mock_location: telemetria?.isMocked ?? false,
+      flag_anomalia: flagsAnomalia,
+      is_god_bypass: isGod && !!telemetria?.isGodBypass,
+      dispositivo_hash: gerarDeviceFingerprint(),
+    };
+
+    const r = await guardarPonto(
+      {
+        user_id: user!.id,
+        tipo,
+        lat: posicao?.lat ?? null,
+        lng: posicao?.lng ?? null,
+      },
+      payloadAuditoria
+    );
+
     toast[r.sincronizado ? "success" : "info"](
       r.sincronizado
         ? `${TIME_TIPOS[tipo]} registado.`

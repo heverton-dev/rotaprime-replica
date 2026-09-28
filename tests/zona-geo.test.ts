@@ -8,6 +8,8 @@ import {
   cpsSobrepoem,
   freguesiasOcupadas,
   lerGeometria,
+  obterCodigosPostaisDeFreguesias,
+  sincronizarCodigosPostais,
   type Freguesia,
 } from "../src/lib/geo/zonaGeo.ts";
 
@@ -147,5 +149,56 @@ describe("regra de exclusividade (conflitosZona)", () => {
     const antiga = { id: "z2", nome: "Antiga", poligono: anel, codigos_postais: [] };
     assert.equal(conflitosZona(nova([belem]), [antiga], catalogo).length, 1);
     assert.deepEqual(conflitosZona(nova([id("Olivais")]), [antiga], catalogo), []);
+  });
+});
+
+describe("auto-preenchimento de códigos postais por área do mapa", () => {
+  it("obtém códigos postais da freguesia pelo catálogo ou mapeamento canónico", () => {
+    const cpsOlivais = obterCodigosPostaisDeFreguesias([id("Olivais")], catalogo);
+    assert.deepEqual(cpsOlivais, ["1800"]);
+
+    const cpsParqueNacoes = obterCodigosPostaisDeFreguesias([id("Parque das Nações")], catalogo);
+    assert.deepEqual(cpsParqueNacoes, ["1990"]);
+  });
+
+  it("insere automaticamente os códigos postais ao marcar área no mapa", () => {
+    const resultado = sincronizarCodigosPostais("", [], [id("Olivais")], catalogo);
+    assert.equal(resultado, "1800");
+
+    const resultadoMulti = sincronizarCodigosPostais(
+      resultado,
+      [id("Olivais")],
+      [id("Olivais"), id("Parque das Nações")],
+      catalogo,
+    );
+    assert.equal(resultadoMulti, "1800, 1990");
+  });
+
+  it("remove o código postal ao desmarcar a área do mapa", () => {
+    const atual = "1800, 1990";
+    const resultado = sincronizarCodigosPostais(
+      atual,
+      [id("Olivais"), id("Parque das Nações")],
+      [id("Parque das Nações")],
+      catalogo,
+    );
+    assert.equal(resultado, "1990");
+  });
+
+  it("preserva códigos postais inseridos manualmente ao adicionar nova área", () => {
+    const manual = "1800-123";
+    const resultado = sincronizarCodigosPostais(manual, [], [id("Parque das Nações")], catalogo);
+    assert.equal(resultado, "1800-123, 1990");
+  });
+
+  it("limpa códigos das áreas ao desselecionar tudo", () => {
+    const atual = "1800, 1990";
+    const resultado = sincronizarCodigosPostais(
+      atual,
+      [id("Olivais"), id("Parque das Nações")],
+      [],
+      catalogo,
+    );
+    assert.equal(resultado, "");
   });
 });

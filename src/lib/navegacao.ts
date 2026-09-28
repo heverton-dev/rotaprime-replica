@@ -118,6 +118,14 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
         icon: Truck,
         tecla: "c",
       },
+      {
+        to: "/auditoria",
+        label: "Auditoria Forense",
+        descricao: "Linha do tempo forense, detecção de fake GPS e anomalias de turno",
+        icon: ShieldAlert,
+        papeis: ["god", "super_admin", "admin"],
+        tecla: "y",
+      },
     ],
   },
   {

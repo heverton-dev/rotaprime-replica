@@ -35,13 +35,18 @@ import {
   RefreshCw, 
   PowerOff, 
   CheckCircle2, 
-  Activity, 
   Layers,
-  Plus
+  Plus,
+  MapPin,
+  Zap,
+  FastForward,
+  Compass,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { guardarEventoAuditoria } from "@/lib/offline";
+import { gerarDeviceFingerprint } from "@/lib/seguranca";
 
 interface TenantData {
   id: string;
@@ -310,6 +315,174 @@ function GodEnvironment() {
     return active.length > 0 ? active.join(", ") : "Nenhum módulo ativo";
   };
 
+  // Estado do Simulador de GPS & Bypass
+  const [gpsSimuladoLat, setGpsSimuladoLat] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("ctt_god_override_gps");
+      if (saved) return JSON.parse(saved).lat?.toString() || "38.7253";
+    } catch {}
+    return "38.7253";
+  });
+  const [gpsSimuladoLng, setGpsSimuladoLng] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("ctt_god_override_gps");
+      if (saved) return JSON.parse(saved).lng?.toString() || "-9.1501";
+    } catch {}
+    return "-9.1501";
+  });
+  const [overrideGpsAtivo, setOverrideGpsAtivo] = useState(() => {
+    return typeof window !== "undefined" && !!sessionStorage.getItem("ctt_god_override_gps");
+  });
+  const [bypassGeralAtivo, setBypassGeralAtivo] = useState(() => {
+    return typeof window !== "undefined" && localStorage.getItem("ctt_god_override_bypass") === "true";
+  });
+  const [usuarioPontoId, setUsuarioPontoId] = useState("");
+  const [rotaAvancoId, setRotaAvancoId] = useState("");
+
+  const { data: perfisGod = [] } = useQuery({
+    queryKey: ["god-perfis"],
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("id, nome").order("nome");
+      return data ?? [];
+    },
+  });
+
+  const { data: rotasAtivasGod = [] } = useQuery({
+    queryKey: ["god-rotas-ativas"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("delivery_routes")
+        .select("id, nome, estado, estafeta_id")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      return data ?? [];
+    },
+  });
+
+  const handleToggleBypassGeral = (ativo: boolean) => {
+    setBypassGeralAtivo(ativo);
+    localStorage.setItem("ctt_god_override_bypass", ativo ? "true" : "false");
+    toast[ativo ? "warning" : "info"](
+      ativo
+        ? "Modo Bypass Geral ATIVADO. Geofence e travas desativadas para a sua sessão."
+        : "Modo Bypass Geral desativado. Travas normais reativadas."
+    );
+  };
+
+  const handleSalvarGpsOverride = (latStr: string, lngStr: string) => {
+    const lat = parseFloat(latStr);
+    const lng = parseFloat(lngStr);
+    if (isNaN(lat) || isNaN(lng)) {
+      toast.error("Coordenadas inválidas.");
+      return;
+    }
+    sessionStorage.setItem("ctt_god_override_gps", JSON.stringify({ lat, lng }));
+    setOverrideGpsAtivo(true);
+    toast.success(`GPS simulado fixado em ${lat.toFixed(4)}, ${lng.toFixed(4)}.`);
+  };
+
+  const handleLimparGpsOverride = () => {
+    sessionStorage.removeItem("ctt_god_override_gps");
+    setOverrideGpsAtivo(false);
+    toast.info("GPS simulado removido. Retornando ao satélite real.");
+  };
+
+  const handleTeleportarPrimeiraParada = async () => {
+    const { data: stop, error } = await supabase
+      .from("stops")
+      .select("lat, lng, morada")
+      .not("lat", "is", null)
+      .eq("estado", "pendente")
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !stop || stop.lat == null || stop.lng == null) {
+      toast.error("Nenhuma parada pendente com coordenadas encontrada.");
+      return;
+    }
+
+    setGpsSimuladoLat(stop.lat.toString());
+    setGpsSimuladoLng(stop.lng.toString());
+    handleSalvarGpsOverride(stop.lat.toString(), stop.lng.toString());
+    toast.success(`Teleportado para parada: ${stop.morada}`);
+  };
+
+  const handleForcarPonto = async (tipo: "checkin" | "checkout") => {
+    const targetUserId = usuarioPontoId || user?.id;
+    if (!targetUserId) {
+      toast.error("Selecione um usuário para forçar o ponto.");
+      return;
+    }
+
+    const agora = new Date().toISOString();
+    const lat = parseFloat(gpsSimuladoLat) || 38.7253;
+    const lng = parseFloat(gpsSimuladoLng) || -9.1501;
+
+    await supabase.from("time_entries").insert({
+      user_id: targetUserId,
+      tipo,
+      lat,
+      lng,
+    });
+
+    await guardarEventoAuditoria({
+      user_id: targetUserId,
+      tipo_evento: tipo,
+      timestamp_dispositivo: agora,
+      lat,
+      lng,
+      precisao_m: 5,
+      velocidade_kmh: 0,
+      is_mock_location: true,
+      is_god_bypass: true,
+      dispositivo_hash: gerarDeviceFingerprint(),
+      metadados: { forçado_por: user?.id, god_action: true },
+    });
+
+    void qc.invalidateQueries({ queryKey: ["shift-audit-events-list"] });
+    toast.success(`Ponto (${tipo}) forçado com sucesso com tag is_god_bypass: true.`);
+  };
+
+  const handleAvancoRapidoRota = async () => {
+    if (!rotaAvancoId) {
+      toast.error("Selecione uma rota para avanço rápido.");
+      return;
+    }
+
+    const { data: paradasPendentes, error } = await supabase
+      .from("stops")
+      .select("id")
+      .eq("route_id", rotaAvancoId)
+      .neq("estado", "concluida");
+
+    if (error || !paradasPendentes || paradasPendentes.length === 0) {
+      toast.info("Não há paradas pendentes nesta rota.");
+      return;
+    }
+
+    const agora = new Date().toISOString();
+    for (const p of paradasPendentes) {
+      await supabase.from("stops").update({
+        estado: "concluida",
+        concluida_em: agora,
+      }).eq("id", p.id);
+
+      await guardarEventoAuditoria({
+        user_id: user?.id ?? "",
+        tipo_evento: "parada_concluida",
+        route_id: rotaAvancoId,
+        stop_id: p.id,
+        timestamp_dispositivo: agora,
+        is_god_bypass: true,
+        dispositivo_hash: gerarDeviceFingerprint(),
+        metadados: { avanco_rapido_god: true },
+      });
+    }
+
+    void qc.invalidateQueries();
+    toast.success(`Avanço rápido: ${paradasPendentes.length} parada(s) concluída(s) com bypass.`);
+  };
+
   if (!isGod) return null;
 
   return (
@@ -429,6 +602,236 @@ function GodEnvironment() {
             </Button>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Bloco 4: Emulador Operacional & Bypass de Testes (TICKET-SEC-06) */}
+      <div className="mt-8 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-1">
+            <h3 className="text-lg font-semibold tracking-tight flex items-center gap-2 text-indigo-600">
+              <Zap className="size-5" /> Emulador Operacional & Bypass de Testes (God Mode)
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Ferramentas de desenvolvedor para validar fluxos sem restrições físicas de geofence, com registro explícito is_god_bypass em auditoria.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 bg-muted/30 border p-2 rounded-lg">
+            <Label htmlFor="bypass-geral" className="text-xs font-semibold cursor-pointer">
+              Bypass Global de Travas
+            </Label>
+            <Switch
+              id="bypass-geral"
+              checked={bypassGeralAtivo}
+              onCheckedChange={handleToggleBypassGeral}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {/* Card: Simulador de GPS */}
+          <Card className="border-indigo-500/20 bg-indigo-500/[0.02]">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold flex items-center justify-between">
+                <span className="flex items-center gap-2">
+                  <Compass className="size-4 text-indigo-500" /> Simulador de GPS
+                </span>
+                {overrideGpsAtivo ? (
+                  <Badge variant="outline" className="border-emerald-500 text-emerald-600 text-[10px]">
+                    SIMULAÇÃO ATIVA
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                    SATÉLITE NATIVO
+                  </Badge>
+                )}
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Injete coordenadas arbitrárias que sobrepõem o GPS físico na sessão móvel.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 pt-0">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-muted-foreground">Latitude</Label>
+                  <Input
+                    className="font-mono text-xs h-8"
+                    value={gpsSimuladoLat}
+                    onChange={(e) => setGpsSimuladoLat(e.target.value)}
+                    placeholder="38.7253"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-muted-foreground">Longitude</Label>
+                  <Input
+                    className="font-mono text-xs h-8"
+                    value={gpsSimuladoLng}
+                    onChange={(e) => setGpsSimuladoLng(e.target.value)}
+                    placeholder="-9.1501"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-[11px] h-7 px-2"
+                  onClick={() => {
+                    setGpsSimuladoLat("38.7253");
+                    setGpsSimuladoLng("-9.1501");
+                    handleSalvarGpsOverride("38.7253", "-9.1501");
+                  }}
+                >
+                  Lisboa
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-[11px] h-7 px-2"
+                  onClick={() => {
+                    setGpsSimuladoLat("41.1496");
+                    setGpsSimuladoLng("-8.6109");
+                    handleSalvarGpsOverride("41.1496", "-8.6109");
+                  }}
+                >
+                  Porto
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-[11px] h-7 px-2"
+                  onClick={() => {
+                    setGpsSimuladoLat("38.7223");
+                    setGpsSimuladoLng("-9.1393");
+                    handleSalvarGpsOverride("38.7223", "-9.1393");
+                  }}
+                >
+                  Armazém CTT
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="text-[11px] h-7 px-2"
+                  onClick={() => void handleTeleportarPrimeiraParada()}
+                >
+                  <MapPin className="size-3 mr-1" /> Teleportar p/ Parada
+                </Button>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <Button
+                  size="sm"
+                  className="w-full text-xs h-8"
+                  onClick={() => handleSalvarGpsOverride(gpsSimuladoLat, gpsSimuladoLng)}
+                >
+                  Fixar Coordenadas
+                </Button>
+                {overrideGpsAtivo && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-xs h-8 text-destructive"
+                    onClick={handleLimparGpsOverride}
+                  >
+                    Resetar
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card: Forçador de Ponto */}
+          <Card className="border-indigo-500/20 bg-indigo-500/[0.02]">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <Zap className="size-4 text-amber-500" /> Forçador de Ponto & Turno
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Emita batidas de ponto imediatas com geolocalização simulada e carimbo forense.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 pt-0">
+              <div className="space-y-1">
+                <Label className="text-[11px] text-muted-foreground">Estafeta Alvo</Label>
+                <select
+                  className="w-full text-xs border rounded p-1.5 bg-background font-medium"
+                  value={usuarioPontoId}
+                  onChange={(e) => setUsuarioPontoId(e.target.value)}
+                >
+                  <option value="">Meu Usuário (Sessão Atual)</option>
+                  {perfisGod.map((p) => (
+                    <option key={p.id} value={p.id}>{p.nome}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-9"
+                  onClick={() => void handleForcarPonto("checkin")}
+                >
+                  Forçar Check-in
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-9"
+                  onClick={() => void handleForcarPonto("checkout")}
+                >
+                  Forçar Check-out
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Gera registro em <code className="text-[10px]">time_entries</code> e log imutável com <code className="text-[10px]">is_god_bypass: true</code>.
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Card: Avanço Rápido de Rota */}
+          <Card className="border-indigo-500/20 bg-indigo-500/[0.02]">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <FastForward className="size-4 text-emerald-500" /> Avanço Rápido de Rota
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Conclua todas as paradas pendentes de uma rota para testes de carga e SLA.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 pt-0">
+              <div className="space-y-1">
+                <Label className="text-[11px] text-muted-foreground">Rota Operacional</Label>
+                <select
+                  className="w-full text-xs border rounded p-1.5 bg-background font-medium"
+                  value={rotaAvancoId}
+                  onChange={(e) => setRotaAvancoId(e.target.value)}
+                >
+                  <option value="">Selecione uma rota ativa...</option>
+                  {rotasAtivasGod.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.nome} ({r.estado})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pt-2">
+                <Button
+                  size="sm"
+                  className="w-full text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  disabled={!rotaAvancoId}
+                  onClick={() => void handleAvancoRapidoRota()}
+                >
+                  <FastForward className="size-3.5 mr-1.5" /> Concluir Todas as Paradas
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Dispensa checklist e geofence, gravando evidências artificiais rastreáveis no histórico de auditoria.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
       </div>
       
       {/* Alerta de Supersessão */}

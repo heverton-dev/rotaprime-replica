@@ -12,6 +12,7 @@ import {
   conflitosZona,
   freguesiasOcupadas,
   lerGeometria,
+  sincronizarCodigosPostais,
   type Freguesia,
 } from "@/lib/geo/zonaGeo";
 import freguesiasLisboa from "@/lib/geo/freguesias-lisboa.json";
@@ -408,7 +409,7 @@ function Zonas() {
           largura="xl"
           icone={<MapPinned className="size-5 text-primary" />}
           titulo={rascunho.id ? "Editar zona" : "Nova zona"}
-          descricao="Clique no mapa para desenhar o limite; clique num vértice para o remover."
+          descricao="Selecione as áreas no mapa para definir a zona; os códigos postais são inseridos automaticamente."
           rodape={
             <>
               <Button variant="outline" onClick={() => setRascunho(null)}>
@@ -450,13 +451,23 @@ function Zonas() {
                   catalogo: CATALOGO_FREGUESIAS,
                   selecionadas: rascunho.freguesias,
                   ocupadas: freguesiasOcupadas(lista, rascunho.id),
-                  onAlternar: (id) =>
+                  onAlternar: (id) => {
+                    const selecionada = rascunho.freguesias.includes(id);
+                    const novasFreguesias = selecionada
+                      ? rascunho.freguesias.filter((f) => f !== id)
+                      : [...rascunho.freguesias, id];
+                    const novosCps = sincronizarCodigosPostais(
+                      rascunho.cps,
+                      rascunho.freguesias,
+                      novasFreguesias,
+                      CATALOGO_FREGUESIAS,
+                    );
                     setRascunho({
                       ...rascunho,
-                      freguesias: rascunho.freguesias.includes(id)
-                        ? rascunho.freguesias.filter((f) => f !== id)
-                        : [...rascunho.freguesias, id],
-                    }),
+                      freguesias: novasFreguesias,
+                      cps: novosCps,
+                    });
+                  },
                 }}
               />
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -471,7 +482,15 @@ function Zonas() {
                   size="sm"
                   variant="ghost"
                   disabled={!rascunho.freguesias.length}
-                  onClick={() => setRascunho({ ...rascunho, freguesias: [] })}
+                  onClick={() => {
+                    const novosCps = sincronizarCodigosPostais(
+                      rascunho.cps,
+                      rascunho.freguesias,
+                      [],
+                      CATALOGO_FREGUESIAS,
+                    );
+                    setRascunho({ ...rascunho, freguesias: [], cps: novosCps });
+                  }}
                 >
                   Limpar
                 </Button>

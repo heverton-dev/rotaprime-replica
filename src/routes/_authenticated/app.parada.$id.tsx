@@ -15,8 +15,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GEOFENCE_RAIO_M, STOP_ESTADOS, distanciaM, hora } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
 import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
-import { guardarParada } from "@/lib/offline";
+import { guardarParada, guardarEventoAuditoria } from "@/lib/offline";
 import { SignaturePad } from "@/components/SignaturePad";
+import { gerarDeviceFingerprint, verificarDesvioRelogio } from "@/lib/seguranca";
+import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/app/parada/$id")({
   head: () => ({
@@ -47,8 +49,8 @@ function Parada() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { isGod } = useAuth();
-  const { posicao, erro } = useGeolocalizacao();
+  const { user, isGod } = useAuth();
+  const { posicao, telemetria, erro } = useGeolocalizacao();
 
   const [itens, setItens] = useState<Record<string, boolean>>({});
   const [assinatura, setAssinatura] = useState("");
@@ -84,10 +86,34 @@ function Parada() {
 
   async function iniciar() {
     setAGuardar(true);
+    const agora = new Date().toISOString();
     const r = await guardarParada(id, {
       estado: "em_curso",
-      iniciada_em: new Date().toISOString(),
+      iniciada_em: agora,
     });
+
+    if (user) {
+      void guardarEventoAuditoria({
+        user_id: user.id,
+        tipo_evento: "parada_chegada",
+        route_id: p?.route_id ?? null,
+        stop_id: id,
+        timestamp_dispositivo: agora,
+        lat: telemetria?.lat ?? posicao?.lat ?? null,
+        lng: telemetria?.lng ?? posicao?.lng ?? null,
+        precisao_m: telemetria?.precisao ?? posicao?.precisao ?? null,
+        velocidade_kmh: telemetria?.velocidadeKmh ?? null,
+        is_mock_location: telemetria?.isMocked ?? false,
+        distancia_parada_m: distancia,
+        flag_anomalia: {
+          ...(telemetria?.anomalias ?? {}),
+          tempo_divergente: verificarDesvioRelogio(agora),
+        },
+        is_god_bypass: isGod && (telemetria?.isGodBypass || !dentroDoRaio),
+        dispositivo_hash: gerarDeviceFingerprint(),
+      });
+    }
+
     setAGuardar(false);
     toast[r.sincronizado ? "success" : "info"](
       r.sincronizado ? "Parada iniciada." : "Início guardado no dispositivo.",
@@ -117,18 +143,44 @@ function Parada() {
       return;
     }
     setAGuardar(true);
+    const agora = new Date().toISOString();
+    const isBypass = isGod && (!dentroDoRaio && temCoords);
+
     const r = await guardarParada(id, {
       estado: "concluida",
-      concluida_em: new Date().toISOString(),
+      concluida_em: agora,
       checklist: itens,
       assinatura_nome: assinatura.trim(),
       assinatura_img: assinaturaImg,
       foto_url: foto,
-      prova_em: new Date().toISOString(),
+      prova_em: agora,
       prova_lat: posicao?.lat ?? null,
       prova_lng: posicao?.lng ?? null,
       motivo_insucesso: null,
     });
+
+    if (user) {
+      void guardarEventoAuditoria({
+        user_id: user.id,
+        tipo_evento: "parada_concluida",
+        route_id: p?.route_id ?? null,
+        stop_id: id,
+        timestamp_dispositivo: agora,
+        lat: telemetria?.lat ?? posicao?.lat ?? null,
+        lng: telemetria?.lng ?? posicao?.lng ?? null,
+        precisao_m: telemetria?.precisao ?? posicao?.precisao ?? null,
+        velocidade_kmh: telemetria?.velocidadeKmh ?? null,
+        is_mock_location: telemetria?.isMocked ?? false,
+        distancia_parada_m: distancia,
+        flag_anomalia: {
+          ...(telemetria?.anomalias ?? {}),
+          tempo_divergente: verificarDesvioRelogio(agora),
+        },
+        is_god_bypass: isBypass || (isGod && !!telemetria?.isGodBypass),
+        dispositivo_hash: gerarDeviceFingerprint(),
+      });
+    }
+
     setAGuardar(false);
     toast[r.sincronizado ? "success" : "info"](
       r.sincronizado ? "Parada concluída." : "Conclusão guardada no dispositivo.",
@@ -143,13 +195,38 @@ function Parada() {
       return;
     }
     setAGuardar(true);
+    const agora = new Date().toISOString();
     const r = await guardarParada(id, {
       estado: reversa ? "reversa" : "insucesso",
-      concluida_em: new Date().toISOString(),
+      concluida_em: agora,
       motivo_insucesso: motivo.trim(),
       checklist: itens,
       foto_url: foto,
     });
+
+    if (user) {
+      void guardarEventoAuditoria({
+        user_id: user.id,
+        tipo_evento: "parada_insucesso",
+        route_id: p?.route_id ?? null,
+        stop_id: id,
+        timestamp_dispositivo: agora,
+        lat: telemetria?.lat ?? posicao?.lat ?? null,
+        lng: telemetria?.lng ?? posicao?.lng ?? null,
+        precisao_m: telemetria?.precisao ?? posicao?.precisao ?? null,
+        velocidade_kmh: telemetria?.velocidadeKmh ?? null,
+        is_mock_location: telemetria?.isMocked ?? false,
+        distancia_parada_m: distancia,
+        flag_anomalia: {
+          ...(telemetria?.anomalias ?? {}),
+          tempo_divergente: verificarDesvioRelogio(agora),
+        },
+        is_god_bypass: isGod && (telemetria?.isGodBypass || !dentroDoRaio),
+        dispositivo_hash: gerarDeviceFingerprint(),
+        metadados: { motivo: motivo.trim(), reversa },
+      });
+    }
+
     setAGuardar(false);
     toast[r.sincronizado ? "success" : "info"](
       r.sincronizado ? "Ocorrência registada." : "Ocorrência guardada no dispositivo.",
@@ -294,16 +371,25 @@ function Parada() {
               </p>
             ) : null}
           </div>
+          {isGod && !dentroDoRaio && temCoords ? (
+            <div className="flex items-center gap-2 p-2 bg-amber-500/10 border border-amber-500/30 rounded text-xs text-amber-600 font-mono">
+              <Badge variant="outline" className="border-amber-500 text-amber-600 uppercase text-[10px]">
+                God Mode
+              </Badge>
+              <span>[GOD MODE ACTIVE: GEOFENCE BYPASS]</span>
+            </div>
+          ) : null}
+
           <Button
             className="w-full touch-target"
-            disabled={aGuardar || p?.estado === "concluida"}
+            disabled={aGuardar || p?.estado === "concluida" || !podeConcluir}
             onClick={() => void concluir()}
           >
             Concluir parada
           </Button>
           {!podeConcluir ? (
             <p className="text-xs text-destructive">
-              Conclusão bloqueada fora do raio de tolerância do local.
+              Conclusão bloqueada fora do raio de tolerância do local (está a {distancia ?? "desconhecida"} m, limite {GEOFENCE_RAIO_M} m).
             </p>
           ) : null}
         </CardContent>
