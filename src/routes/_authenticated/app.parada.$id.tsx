@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Camera, Navigation, PhoneCall, PenTool, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Camera, Navigation, PhoneCall, PenTool, CheckCircle2, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MobileShell } from "@/components/MobileShell";
 import { StatusBadge, FotoInput, SuccessCheck } from "@/shared";
@@ -87,8 +87,39 @@ function Parada() {
       ? distanciaM(posicao, { lat: p!.lat as number, lng: p!.lng as number })
       : null;
   const dentroDoRaio = distancia != null && distancia <= GEOFENCE_RAIO_M;
-  const podeConcluir = isGod || dentroDoRaio || !temCoords;
+  const raioValido = isGod || dentroDoRaio || !temCoords;
+
+  // Critérios essenciais: checklist é obrigatório em todas as entregas e recolhas
   const checklistOk = CHECKLIST.every((c) => itens[c]);
+
+  // Critérios dinâmicos: ativados pela empresa para entregas/recolhas específicas ou rota
+  const notasStr = typeof p?.notas === "string" ? p.notas : "";
+  const exigeRecebedor = Boolean(
+    (p as any)?.requer_recebedor ||
+    (p as any)?.exige_recebedor ||
+    notasStr.includes("EXIGE_RECEBEDOR") ||
+    notasStr.includes("RECEBEDOR_OBRIGATORIO")
+  );
+  const exigeAssinatura = Boolean(
+    (p as any)?.requer_assinatura ||
+    (p as any)?.exige_assinatura ||
+    notasStr.includes("EXIGE_ASSINATURA") ||
+    notasStr.includes("ASSINATURA_OBRIGATORIA")
+  );
+  const exigeFoto = Boolean(
+    (p as any)?.requer_foto ||
+    (p as any)?.exige_foto ||
+    notasStr.includes("EXIGE_FOTO") ||
+    notasStr.includes("FOTO_OBRIGATORIA")
+  );
+
+  const recebedorOk = !exigeRecebedor || Boolean(assinatura.trim());
+  const assinaturaOk = !exigeAssinatura || Boolean(assinaturaImg);
+  const fotoOk = !exigeFoto || Boolean(foto);
+
+  // A parada só pode ser concluída quando todos os requisitos estiverem preenchidos
+  const todosRequisitosAtendidos = checklistOk && recebedorOk && assinaturaOk && fotoOk;
+  const podeConcluir = raioValido && todosRequisitosAtendidos;
 
   async function iniciar() {
     setAGuardar(true);
@@ -128,35 +159,14 @@ function Parada() {
   }
 
   async function concluir() {
-    if (!podeConcluir) {
+    if (!raioValido) {
       toast.error(`Aproxime-se do local: está a ${distancia} m (tolerância ${GEOFENCE_RAIO_M} m).`);
       return;
     }
-    // Checklist é essencial e obrigatório em toda entrega
     if (!checklistOk) {
       toast.error("Complete o checklist antes de concluir.");
       return;
     }
-
-    // Obrigações como recebedor, assinatura e foto são opcionais,
-    // podendo ser exigidas por entrega específica ou rota
-    const notasStr = typeof p?.notas === "string" ? p.notas : "";
-    const exigeRecebedor = Boolean(
-      (p as any)?.requer_recebedor ||
-      (p as any)?.exige_recebedor ||
-      notasStr.includes("EXIGE_RECEBEDOR")
-    );
-    const exigeAssinatura = Boolean(
-      (p as any)?.requer_assinatura ||
-      (p as any)?.exige_assinatura ||
-      notasStr.includes("EXIGE_ASSINATURA")
-    );
-    const exigeFoto = Boolean(
-      (p as any)?.requer_foto ||
-      (p as any)?.exige_foto ||
-      notasStr.includes("EXIGE_FOTO")
-    );
-
     if (exigeRecebedor && !assinatura.trim()) {
       toast.error("Indique quem recebeu para a prova de entrega.");
       return;
@@ -474,7 +484,14 @@ function Parada() {
             ))}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="assinatura">Recebido por</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="assinatura">Recebido por</Label>
+              {exigeRecebedor ? (
+                <span className="text-[11px] text-destructive font-medium">Obrigatório</span>
+              ) : (
+                <span className="text-[11px] text-muted-foreground font-normal">Opcional</span>
+              )}
+            </div>
             <Input
               id="assinatura"
               className="touch-target"
@@ -486,7 +503,11 @@ function Parada() {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <Label>Assinatura do destinatário</Label>
-              <span className="text-[11px] text-muted-foreground font-normal">Opcional</span>
+              {exigeAssinatura ? (
+                <span className="text-[11px] text-destructive font-medium">Obrigatória</span>
+              ) : (
+                <span className="text-[11px] text-muted-foreground font-normal">Opcional</span>
+              )}
             </div>
             {!assinaturaImg ? (
               <Button
@@ -540,7 +561,7 @@ function Parada() {
             {posicao ? ` (${posicao.lat.toFixed(5)}, ${posicao.lng.toFixed(5)})` : " atual"}.
           </p>
           <FotoInput
-            label="Fotografia do comprovativo"
+            label={exigeFoto ? "Fotografia do comprovativo (Obrigatória)" : "Fotografia do comprovativo"}
             valor={foto}
             onChange={(f) => setFoto(f)}
           />
@@ -553,6 +574,62 @@ function Parada() {
             </div>
           ) : null}
 
+          {/* Painel de Requisitos e Critérios da Empresa */}
+          <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-foreground">Critérios para conclusão</span>
+              {todosRequisitosAtendidos ? (
+                <span className="text-emerald-600 font-bold flex items-center gap-1">
+                  <CheckCircle2 className="size-3.5" /> Requisitos cumpridos
+                </span>
+              ) : (
+                <span className="text-amber-600 font-medium flex items-center gap-1">
+                  <AlertCircle className="size-3.5" /> Pendências ativas
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-1.5 pt-0.5">
+              <div className={cn("flex items-center justify-between", checklistOk ? "text-emerald-600" : "text-muted-foreground")}>
+                <span className="flex items-center gap-1.5">
+                  {checklistOk ? <CheckCircle2 className="size-3.5 shrink-0" /> : <div className="size-3.5 rounded-full border border-muted-foreground/40 shrink-0" />}
+                  Checklist operacional ({Object.values(itens).filter(Boolean).length}/3)
+                </span>
+                <span className="text-[11px] font-medium text-destructive">Essencial</span>
+              </div>
+
+              {exigeRecebedor ? (
+                <div className={cn("flex items-center justify-between", recebedorOk ? "text-emerald-600" : "text-amber-600")}>
+                  <span className="flex items-center gap-1.5">
+                    {recebedorOk ? <CheckCircle2 className="size-3.5 shrink-0" /> : <AlertCircle className="size-3.5 shrink-0 text-amber-500" />}
+                    Nome de quem recebeu
+                  </span>
+                  <span className="text-[11px] font-medium text-destructive">Obrigatório</span>
+                </div>
+              ) : null}
+
+              {exigeAssinatura ? (
+                <div className={cn("flex items-center justify-between", assinaturaOk ? "text-emerald-600" : "text-amber-600")}>
+                  <span className="flex items-center gap-1.5">
+                    {assinaturaOk ? <CheckCircle2 className="size-3.5 shrink-0" /> : <AlertCircle className="size-3.5 shrink-0 text-amber-500" />}
+                    Assinatura em tela cheia
+                  </span>
+                  <span className="text-[11px] font-medium text-destructive">Obrigatória</span>
+                </div>
+              ) : null}
+
+              {exigeFoto ? (
+                <div className={cn("flex items-center justify-between", fotoOk ? "text-emerald-600" : "text-amber-600")}>
+                  <span className="flex items-center gap-1.5">
+                    {fotoOk ? <CheckCircle2 className="size-3.5 shrink-0" /> : <AlertCircle className="size-3.5 shrink-0 text-amber-500" />}
+                    Fotografia do comprovativo
+                  </span>
+                  <span className="text-[11px] font-medium text-destructive">Obrigatória</span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
           <Button
             className="w-full touch-target"
             disabled={aGuardar || p?.estado === "concluida" || !podeConcluir}
@@ -560,9 +637,13 @@ function Parada() {
           >
             Concluir parada
           </Button>
-          {!podeConcluir ? (
+          {!raioValido ? (
             <p className="text-xs text-destructive">
               Conclusão bloqueada fora do raio de tolerância do local (está a {distancia ?? "desconhecida"} m, limite {GEOFENCE_RAIO_M} m).
+            </p>
+          ) : !todosRequisitosAtendidos ? (
+            <p className="text-xs text-amber-600 dark:text-amber-400">
+              Conclusão bloqueada: complete o checklist e todos os requisitos exigidos pela empresa.
             </p>
           ) : null}
         </CardContent>
