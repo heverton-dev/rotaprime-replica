@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Loader2, RefreshCw, Eye, MapPin, Truck, BadgeEuro, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { registrarAuditoria } from "@/lib/audit";
 import { AdminShell } from "@/components/AdminShell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -111,6 +112,13 @@ function Estafetas() {
         .update(v.campos as never)
         .eq("id", v.id);
       if (error) throw error;
+
+      void registrarAuditoria({
+        tabela: "profiles",
+        registro_id: v.id,
+        acao: "UPDATE",
+        dados_novos: v.campos,
+      });
     },
     onSuccess: () => {
       toast.success("Cadastro atualizado.");

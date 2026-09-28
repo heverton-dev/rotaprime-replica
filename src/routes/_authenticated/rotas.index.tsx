@@ -19,8 +19,9 @@ import {
   usePaginacao,
   type FiltroAtivo,
 } from "@/shared";
-import { Plus, ScanBarcode } from "lucide-react";
+import { Plus, ScanBarcode, Sparkles } from "lucide-react";
 import { LeitorCodigo } from "@/components/estafeta/LeitorCodigo";
+import { RotaManifestoScanModal, type ItemParadaScan } from "@/components/RotaManifestoScanModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,6 +64,16 @@ function Rotas() {
   const [moradas, setMoradas] = useState("");
   const [modoInput, setModoInput] = useState("texto");
   const [leitorAberto, setLeitorAberto] = useState(false);
+  const [scanModalAberto, setScanModalAberto] = useState(false);
+
+  function onScanItensImportados(itens: ItemParadaScan[]) {
+    const novasLinhas = itens.map(
+      (it) => `${it.cliente} | ${it.morada} | ${it.codigo_postal || ""}`
+    );
+    setMoradas((m) => (m ? m + "\n" + novasLinhas.join("\n") : novasLinhas.join("\n")));
+    setModoInput("texto");
+    toast.success(`${itens.length} paradas importadas do Scan / OCR.`);
+  }
 
   const rotas = useQuery({
     queryKey: ["rotas-todas"],
@@ -262,6 +273,9 @@ function Rotas() {
       acoes={
         <div className="flex items-center gap-2">
           <BotaoExportarPdf onExportar={exportarPdf} />
+          <Button size="sm" variant="outline" onClick={() => setScanModalAberto(true)}>
+            <Sparkles className="mr-1.5 size-4 text-primary" /> Scan / OCR
+          </Button>
           <Button size="sm" onClick={() => setAberto(true)}>
             <Plus className="mr-1.5 size-4" /> Nova rota
           </Button>
@@ -433,19 +447,25 @@ function Rotas() {
                 )}
 
                 {modoInput === "form" && (
-                  <div className="space-y-2 rounded-lg border border-border p-4 bg-muted/30 animate-in fade-in zoom-in-95 duration-200">
-                    <p className="text-sm font-medium">Adição rápida com Leitor CTT</p>
-                    <p className="text-xs text-muted-foreground pb-2">
-                      Use a câmara para digitalizar uma etiqueta e o destinatário é acrescentado à lista.
+                  <div className="space-y-3 rounded-lg border border-border p-4 bg-muted/30 animate-in fade-in zoom-in-95 duration-200">
+                    <p className="text-sm font-medium">Bipagem & OCR Inteligente (Scan Contínuo)</p>
+                    <p className="text-xs text-muted-foreground">
+                      Use a câmara do telemóvel ou leitor para escanear etiquetas por código de barras ou capturar fotos com reconhecimento automático de moradas.
                     </p>
-                    <Button variant="outline" className="w-full bg-background" onClick={() => setLeitorAberto(true)}>
-                      <ScanBarcode className="mr-2 size-4" /> Ler Código de Barras
+                    <Button variant="default" className="w-full" onClick={() => setScanModalAberto(true)}>
+                      <Sparkles className="mr-2 size-4" /> Abrir Estúdio Scan & OCR
                     </Button>
                   </div>
                 )}
               </div>
             </div>
           </Modal>
+          
+          <RotaManifestoScanModal
+            aberto={scanModalAberto}
+            onAbertoChange={setScanModalAberto}
+            onConcluido={onScanItensImportados}
+          />
           
           <LeitorCodigo 
             aberto={leitorAberto} 

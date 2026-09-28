@@ -1,10 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { registrarAuditoria } from "@/lib/audit";
+import { RotaManifestoScanModal, type ItemParadaScan } from "@/components/RotaManifestoScanModal";
+import { RotasMargemLiquidaCard } from "@/components/RotasMargemLiquidaCard";
+import { analisarUnitEconomicsRota } from "@/lib/routing/unit-economics";
+import { geocodificar } from "@/lib/geocode";
 import { AdminShell } from "@/components/AdminShell";
 import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { corDoEstado } from "@/shared/tones";
@@ -171,10 +176,72 @@ function DetalheRota() {
     ? ROUTE_ESTADOS[rota.data.estado as keyof typeof ROUTE_ESTADOS]
     : undefined;
 
+  const resumoRentabilidade = useMemo(() => {
+    const valorBase = Number(rota.data?.valor_por_parada) || 2.0;
+    const paradasMapeadas = lista.map((s, idx) => {
+      let dist = 1.2; // km médio padrão
+      if (idx > 0 && s.lat && s.lng && lista[idx - 1].lat && lista[idx - 1].lng) {
+        dist = distanciaM(
+          { lat: Number(lista[idx - 1].lat), lng: Number(lista[idx - 1].lng) },
+          { lat: Number(s.lat), lng: Number(s.lng) }
+        ) / 1000;
+      }
+      return {
+        ordem: s.ordem,
+        cliente: s.cliente,
+        distanciaKm: Math.max(0.2, dist),
+      };
+    });
+    return analisarUnitEconomicsRota(paradasMapeadas, valorBase);
+  }, [lista, rota.data?.valor_por_parada]);
+
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [modalTransferir, setModalTransferir] = useState(false);
+  const [modalScanAberto, setModalScanAberto] = useState(false);
   const [estafetaDestino, setEstafetaDestino] = useState("nenhum");
   const [carrinhaDestino, setCarrinhaDestino] = useState("nenhum");
+
+  async function onParadasScanAdicionadas(itens: ItemParadaScan[]) {
+    if (!itens.length) return;
+    const baseOrdem = (paradas.data ?? []).length;
+    let inseridas = 0;
+
+    for (let i = 0; i < itens.length; i++) {
+      const it = itens[i];
+      const coords = it.morada
+        ? await geocodificar(`${it.morada} ${it.codigo_postal || ""} Portugal`.trim())
+        : null;
+
+      const { data: nova, error } = await supabase
+        .from("stops")
+        .insert({
+          route_id: id,
+          ordem: baseOrdem + i + 1,
+          cliente: it.cliente || `Parada ${baseOrdem + i + 1}`,
+          morada: it.morada || "Morada pendente",
+          codigo_postal: it.codigo_postal || null,
+          codigo_barras: it.codigo_barras || null,
+          lat: coords?.lat ?? null,
+          lng: coords?.lng ?? null,
+          origem: it.origem === "barcode" ? "codigo_barras" : "ocr",
+        })
+        .select("id")
+        .single();
+
+      if (!error && nova?.id) {
+        inseridas++;
+        void registrarAuditoria({
+          tabela: "stops",
+          registro_id: nova.id,
+          acao: "INSERT",
+          dados_novos: { route_id: id, cliente: it.cliente, codigo_barras: it.codigo_barras },
+        });
+      }
+    }
+
+    toast.success(`${inseridas} paradas adicionadas à rota!`);
+    void qc.invalidateQueries({ queryKey: ["paradas", id] });
+  }
 
   const estafetasDisponiveis = useQuery({
     queryKey: ["estafetas-transferencia"],
@@ -248,6 +315,17 @@ function DetalheRota() {
         .in("id", selecionadas);
         
       if (error) throw error;
+
+      // Auditoria Universal
+      for (const paradaId of selecionadas) {
+        void registrarAuditoria({
+          tabela: "stops",
+          registro_id: paradaId,
+          acao: "UPDATE",
+          dados_anteriores: { route_id: id },
+          dados_novos: { route_id: rotaId, transferida_de: id, transferida_em: new Date().toISOString() },
+        });
+      }
     },
     onSuccess: () => {
       toast.success(`${selecionadas.length} paradas transferidas com sucesso.`);
@@ -290,6 +368,9 @@ function DetalheRota() {
             <Link to="/rotas">
               <ArrowLeft className="mr-2 size-4" /> Voltar
             </Link>
+          </Button>
+          <Button variant="outline" onClick={() => setModalScanAberto(true)}>
+            <Sparkles className="mr-2 size-4 text-primary" /> Scan / OCR Paradas
           </Button>
           <Button onClick={() => otimizar.mutate()} disabled={otimizar.isPending}>
             Otimizar Distâncias
@@ -352,6 +433,8 @@ function DetalheRota() {
               </div>
             </CardContent>
           </Card>
+
+          <RotasMargemLiquidaCard resumo={resumoRentabilidade} />
 
           <Card className="shrink-0">
             <CardHeader className="flex flex-row items-center justify-between sticky top-0 bg-card z-10 rounded-t-lg shadow-sm pb-3">
@@ -492,6 +575,12 @@ function DetalheRota() {
           </div>
         </div>
       </Modal>
+
+      <RotaManifestoScanModal
+        aberto={modalScanAberto}
+        onAbertoChange={setModalScanAberto}
+        onConcluido={onParadasScanAdicionadas}
+      />
     </AdminShell>
   );
 }

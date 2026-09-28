@@ -13,6 +13,9 @@ import {
   Truck,
   Users,
   Wallet,
+  FileCheck2,
+  Clock,
+  Receipt,
   type LucideIcon,
 } from "lucide-react";
 import type { AppRole } from "@/lib/auth";
@@ -97,6 +100,13 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
         tecla: "e",
       },
       {
+        to: "/folha-ponto",
+        label: "Folha de Ponto ACT",
+        descricao: "Mapa de tempos de trabalho e geofencing legal",
+        icon: Clock,
+        tecla: "h",
+      },
+      {
         to: "/veiculos",
         label: "Carrinhas",
         descricao: "Frota, atribuições e manutenção",
@@ -118,11 +128,25 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
         tecla: "d",
       },
       {
+        to: "/conciliacao",
+        label: "Conciliação",
+        descricao: "Auditoria reversa de faturas CTT/DPD/Paack e disputas",
+        icon: FileCheck2,
+        tecla: "f",
+      },
+      {
         to: "/tesouraria",
         label: "Tesouraria",
         descricao: "Aprovação de fechos e processamento de pagamentos",
         icon: Wallet,
         tecla: "t",
+      },
+      {
+        to: "/saft",
+        label: "SAF-T (PT)",
+        descricao: "Ficheiro fiscal AT e autofaturação de estafetas",
+        icon: Receipt,
+        tecla: "s",
       },
       {
         to: "/relatorios",

@@ -1,14 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, MapPinned, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
+import { Loader2, MapPinned, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { ZonaMapa, type Vertice } from "@/components/ZonaMapa";
+import { ZonaMapa } from "@/components/ZonaMapa";
+import {
+  centroGeometria,
+  comporFreguesias,
+  conflitosZona,
+  freguesiasOcupadas,
+  lerGeometria,
+  type Freguesia,
+} from "@/lib/geo/zonaGeo";
+import freguesiasLisboa from "@/lib/geo/freguesias-lisboa.json";
 import {
   ConfirmDialog,
-  EmptyState,
   FormField,
   Modal,
   StatusBadge,
@@ -16,17 +24,16 @@ import {
   SearchInput,
   FiltroSelect,
   KpiStrip,
-  Paginacao,
+  PagedList,
+  IconButton,
   BotaoExportarPdf,
   exportarRelatorioPdf,
-  usePaginacao,
   type FiltroAtivo,
 } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -70,7 +77,35 @@ type Zona = {
   atribuicao: string;
   ativa: boolean;
 };
-type Rascunho = Omit<Zona, "id" | "poligono"> & { id?: string; poligono: Vertice[]; cps: string };
+type Rascunho = Omit<Zona, "id" | "poligono"> & {
+  id?: string;
+  /** Freguesias (código DICOFRE) que compõem a zona. */
+  freguesias: string[];
+  /** Zona antiga desenhada à mão, ainda por converter para freguesias. */
+  legado: boolean;
+  cps: string;
+};
+
+const CATALOGO_FREGUESIAS = freguesiasLisboa.freguesias as Freguesia[];
+
+const lerCps = (texto: string) =>
+  texto
+    .split(/[\s,;]+/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+/** Conflitos com a regra de exclusividade (freguesias, códigos postais e área). */
+const conflitosRascunho = (r: Rascunho, zonas: readonly Zona[]) =>
+  conflitosZona(
+    {
+      id: r.id,
+      freguesias: r.freguesias,
+      poligonos: comporFreguesias(r.freguesias, CATALOGO_FREGUESIAS),
+      codigos_postais: lerCps(r.cps),
+    },
+    zonas,
+    CATALOGO_FREGUESIAS,
+  );
 
 const vazio = (): Rascunho => ({
   nome: "",
@@ -78,7 +113,8 @@ const vazio = (): Rascunho => ({
   cor: CORES[0]!,
   codigos_postais: [],
   cps: "",
-  poligono: [],
+  freguesias: [],
+  legado: false,
   vehicle_id: null,
   estafeta_id: null,
   atribuicao: "fixa",
@@ -121,22 +157,19 @@ function Zonas() {
 
   const guardar = useMutation({
     mutationFn: async (r: Rascunho) => {
-      const pts = r.poligono;
-      const centro = pts.length
-        ? {
-            centro_lat: pts.reduce((s, p) => s + p[0], 0) / pts.length,
-            centro_lng: pts.reduce((s, p) => s + p[1], 0) / pts.length,
-          }
+      const conflitos = conflitosRascunho(r, zonas.data ?? []);
+      if (conflitos.length) throw new Error(conflitos.join(" "));
+      const poligonos = comporFreguesias(r.freguesias, CATALOGO_FREGUESIAS);
+      const c = centroGeometria(poligonos);
+      const centro = c
+        ? { centro_lat: c[0], centro_lng: c[1] }
         : { centro_lat: null, centro_lng: null };
       const linha = {
         nome: r.nome.trim(),
         descricao: r.descricao?.trim() || null,
         cor: r.cor,
-        codigos_postais: r.cps
-          .split(/[\s,;]+/)
-          .map((c) => c.trim())
-          .filter(Boolean),
-        poligono: pts,
+        codigos_postais: lerCps(r.cps),
+        poligono: { freguesias: r.freguesias, poligonos },
         vehicle_id: r.vehicle_id,
         estafeta_id: r.estafeta_id,
         atribuicao: r.atribuicao,
@@ -173,14 +206,18 @@ function Zonas() {
   });
 
   const lista = zonas.data ?? [];
+  const conflitos = rascunho ? conflitosRascunho(rascunho, lista) : [];
   const nomeEstafeta = (id: string | null) => estafetas.data?.find((e) => e.id === id)?.nome;
   const matricula = (id: string | null) => carrinhas.data?.find((c) => c.id === id)?.matricula;
-  const editar = (z: Zona) =>
+  const editar = (z: Zona) => {
+    const g = lerGeometria(z.poligono);
     setRascunho({
       ...z,
-      poligono: (Array.isArray(z.poligono) ? z.poligono : []) as Vertice[],
+      freguesias: g.freguesias,
+      legado: !g.freguesias.length && g.poligonos.length > 0,
       cps: z.codigos_postais.join(", "),
     });
+  };
 
   // Filtros e pesquisa
   const [pesquisa, setPesquisa] = useState("");
@@ -197,8 +234,6 @@ function Zonas() {
       (filtroAtiva === "inativa" && !z.ativa);
     return matchTexto && matchAtiva;
   });
-
-  const paginacao = usePaginacao(zonasFiltradas, 10);
 
   // KPIs
   const totalZonas = lista.length;
@@ -305,45 +340,39 @@ function Zonas() {
             nome: z.nome,
             cor: z.cor,
             destacada: z.id === destaque,
-            poligono: (Array.isArray(z.poligono) ? z.poligono : []) as Vertice[],
+            poligonos: lerGeometria(z.poligono).poligonos,
           }))}
         />
-        <div className="space-y-3">
-          {zonas.isLoading ? (
-            <Loader2 className="mx-auto animate-spin text-muted-foreground" />
-          ) : null}
-          {!zonas.isLoading && !zonasFiltradas.length ? (
-            <EmptyState titulo="Sem zonas" descricao="Nenhuma zona encontrada para os filtros." />
-          ) : null}
-          {paginacao.visiveis.map((z) => (
-            <Card
-              key={z.id}
-              onMouseEnter={() => setDestaque(z.id)}
-              onMouseLeave={() => setDestaque(null)}
-            >
-              <CardContent className="space-y-2 p-4">
+        <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-elev-1 lg:h-[560px]">
+          <PagedList
+            className="min-h-0 flex-1"
+            classeLista="min-h-0 flex-1 overflow-y-auto"
+            itens={zonasFiltradas}
+            chave={(z) => z.id}
+            aCarregar={zonas.isLoading}
+            vazio={{ titulo: "Sem zonas", descricao: "Nenhuma zona encontrada para os filtros." }}
+            render={(z) => (
+              <div
+                className="space-y-2 p-4 transition-colors hover:bg-accent/40"
+                onMouseEnter={() => setDestaque(z.id)}
+                onMouseLeave={() => setDestaque(null)}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="size-3 shrink-0 rounded-full" style={{ background: z.cor }} />
                     <p className="truncate font-medium text-sm">{z.nome}</p>
                   </div>
                   <div className="flex gap-1">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Editar ${z.nome}`}
-                      onClick={() => editar(z)}
-                    >
+                    <IconButton tamanho="sm" label={`Editar ${z.nome}`} onClick={() => editar(z)}>
                       <Pencil className="size-3.5" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Eliminar ${z.nome}`}
+                    </IconButton>
+                    <IconButton
+                      tamanho="sm"
+                      label={`Eliminar ${z.nome}`}
                       onClick={() => setApagar(z)}
                     >
                       <Trash2 className="size-3.5" />
-                    </Button>
+                    </IconButton>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -365,14 +394,9 @@ function Zonas() {
                     Códigos postais: {z.codigos_postais.join(", ")}
                   </p>
                 ) : null}
-              </CardContent>
-            </Card>
-          ))}
-          {zonasFiltradas.length > 0 && (
-            <div className="rounded-md border bg-card overflow-hidden">
-              <Paginacao estado={paginacao} />
-            </div>
-          )}
+              </div>
+            )}
+          />
         </div>
       </div>
 
@@ -391,7 +415,12 @@ function Zonas() {
                 Cancelar
               </Button>
               <Button
-                disabled={!rascunho.nome.trim() || guardar.isPending}
+                disabled={
+                  !rascunho.nome.trim() ||
+                  !rascunho.freguesias.length ||
+                  conflitos.length > 0 ||
+                  guardar.isPending
+                }
                 onClick={() => guardar.mutate(rascunho)}
               >
                 {guardar.isPending ? <Loader2 className="animate-spin" /> : null} Guardar zona
@@ -401,45 +430,61 @@ function Zonas() {
         >
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-3">
+              {rascunho.legado ? (
+                <p className="rounded-md bg-warning/12 px-3 py-2 text-xs text-warning">
+                  Zona desenhada à mão (formato antigo). Escolha as freguesias para a converter.
+                </p>
+              ) : null}
               <ZonaMapa
                 altura={340}
                 zonas={lista
-                  .filter((z) => z.id !== rascunho.id)
+                  .filter((z) => !lerGeometria(z.poligono).freguesias.length)
                   .map((z) => ({
                     id: z.id,
                     nome: z.nome,
                     cor: z.cor,
-                    poligono: (Array.isArray(z.poligono) ? z.poligono : []) as Vertice[],
+                    poligonos: lerGeometria(z.poligono).poligonos,
                   }))}
-                edicao={{
+                freguesias={{
                   cor: rascunho.cor,
-                  vertices: rascunho.poligono,
-                  onChange: (v) => setRascunho({ ...rascunho, poligono: v }),
+                  catalogo: CATALOGO_FREGUESIAS,
+                  selecionadas: rascunho.freguesias,
+                  ocupadas: freguesiasOcupadas(lista, rascunho.id),
+                  onAlternar: (id) =>
+                    setRascunho({
+                      ...rascunho,
+                      freguesias: rascunho.freguesias.includes(id)
+                        ? rascunho.freguesias.filter((f) => f !== id)
+                        : [...rascunho.freguesias, id],
+                    }),
                 }}
               />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>{rascunho.poligono.length} vértices</span>
-                <div className="flex gap-1">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={!rascunho.poligono.length}
-                    onClick={() =>
-                      setRascunho({ ...rascunho, poligono: rascunho.poligono.slice(0, -1) })
-                    }
-                  >
-                    <Undo2 /> Desfazer
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={!rascunho.poligono.length}
-                    onClick={() => setRascunho({ ...rascunho, poligono: [] })}
-                  >
-                    Limpar
-                  </Button>
-                </div>
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="min-w-0 truncate">
+                  {rascunho.freguesias.length
+                    ? CATALOGO_FREGUESIAS.filter((f) => rascunho.freguesias.includes(f.id))
+                        .map((f) => f.nome)
+                        .join(", ")
+                    : "Clique nas freguesias para as juntar à zona."}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={!rascunho.freguesias.length}
+                  onClick={() => setRascunho({ ...rascunho, freguesias: [] })}
+                >
+                  Limpar
+                </Button>
               </div>
+              {conflitos.length ? (
+                <ul className="space-y-1 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                  {conflitos.map((c) => (
+                    <li key={c} className="flex gap-1.5">
+                      <TriangleAlert className="mt-px size-3.5 shrink-0" /> {c}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
             <div className="space-y-3">
               <FormField id="z-nome" label="Nome">

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { registrarAuditoria } from "@/lib/audit";
 import { AdminShell } from "@/components/AdminShell";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -80,14 +81,24 @@ function Custos() {
 
   const criar = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("expenses").insert({
+      const payloadCusto = {
         user_id: user!.id,
         tipo,
         valor: Number(valor.replace(",", ".")) || 0,
         descricao: descricao || null,
         data,
-      });
+      };
+      const { data: res, error } = await supabase.from("expenses").insert(payloadCusto).select("id").single();
       if (error) throw error;
+
+      if (res?.id) {
+        void registrarAuditoria({
+          tabela: "expenses",
+          registro_id: res.id,
+          acao: "INSERT",
+          dados_novos: payloadCusto,
+        });
+      }
     },
     onSuccess: () => {
       toast.success("Custo registado.");
@@ -102,6 +113,12 @@ function Custos() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("expenses").delete().eq("id", id);
       if (error) throw error;
+
+      void registrarAuditoria({
+        tabela: "expenses",
+        registro_id: id,
+        acao: "DELETE",
+      });
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["custos"] }),
     onError: (e: Error) => toast.error(e.message),

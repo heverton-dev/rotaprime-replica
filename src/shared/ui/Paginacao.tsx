@@ -20,12 +20,12 @@ export function Paginacao({ estado, className }: { estado: EstadoPaginacao; clas
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground",
+        "@container flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap border-t border-border px-4 py-3 text-xs text-muted-foreground",
         className,
       )}
     >
-      <div className="flex items-center gap-2">
-        <span>Por página</span>
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="hidden @[22rem]:inline">Por página</span>
         <Select
           value={String(tamanho)}
           onValueChange={(v) => estado.definirTamanho(Number(v) as TamanhoPagina)}
@@ -42,10 +42,10 @@ export function Paginacao({ estado, className }: { estado: EstadoPaginacao; clas
           </SelectContent>
         </Select>
       </div>
-      <p className="numeric-data font-medium" aria-live="polite">
+      <p className="numeric-data min-w-0 truncate font-medium" aria-live="polite">
         {total === 0 ? "0 registos" : `${inicio + 1}–${fim} de ${total}`}
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <Button
           type="button"
           variant="outline"
@@ -57,7 +57,7 @@ export function Paginacao({ estado, className }: { estado: EstadoPaginacao; clas
         >
           <ChevronLeft />
         </Button>
-        <span className="numeric-data min-w-[64px] text-center font-medium">
+        <span className="numeric-data min-w-[44px] text-center font-medium">
           {pagina} / {totalPaginas}
         </span>
         <Button

@@ -13,14 +13,17 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as MudarSenhaRouteImport } from './routes/mudar-senha'
+import { Route as AuthenticatedConciliacaoRouteImport } from './routes/_authenticated/conciliacao'
 import { Route as AuthenticatedCustosRouteImport } from './routes/_authenticated/custos'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDefinicoesRouteImport } from './routes/_authenticated/definicoes'
 import { Route as AuthenticatedEstafetasRouteImport } from './routes/_authenticated/estafetas'
+import { Route as AuthenticatedFolhaPontoRouteImport } from './routes/_authenticated/folha-ponto'
 import { Route as AuthenticatedGodRouteImport } from './routes/_authenticated/god'
 import { Route as AuthenticatedMapaRouteImport } from './routes/_authenticated/mapa'
 import { Route as AuthenticatedOcorrenciasRouteImport } from './routes/_authenticated/ocorrencias'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
+import { Route as AuthenticatedSaftRouteImport } from './routes/_authenticated/saft'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedTesourariaRouteImport } from './routes/_authenticated/tesouraria'
 import { Route as AuthenticatedVeiculosRouteImport } from './routes/_authenticated/veiculos'
@@ -62,6 +65,12 @@ const MudarSenhaRoute = MudarSenhaRouteImport.update({
   path: '/mudar-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedConciliacaoRoute =
+  AuthenticatedConciliacaoRouteImport.update({
+    id: '/conciliacao',
+    path: '/conciliacao',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCustosRoute = AuthenticatedCustosRouteImport.update({
   id: '/custos',
   path: '/custos',
@@ -80,6 +89,11 @@ const AuthenticatedDefinicoesRoute = AuthenticatedDefinicoesRouteImport.update({
 const AuthenticatedEstafetasRoute = AuthenticatedEstafetasRouteImport.update({
   id: '/estafetas',
   path: '/estafetas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFolhaPontoRoute = AuthenticatedFolhaPontoRouteImport.update({
+  id: '/folha-ponto',
+  path: '/folha-ponto',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGodRoute = AuthenticatedGodRouteImport.update({
@@ -101,6 +115,11 @@ const AuthenticatedOcorrenciasRoute =
 const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSaftRoute = AuthenticatedSaftRouteImport.update({
+  id: '/saft',
+  path: '/saft',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
@@ -216,14 +235,17 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/mudar-senha': typeof MudarSenhaRoute
+  '/conciliacao': typeof AuthenticatedConciliacaoRoute
   '/custos': typeof AuthenticatedCustosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/definicoes': typeof AuthenticatedDefinicoesRoute
   '/estafetas': typeof AuthenticatedEstafetasRoute
+  '/folha-ponto': typeof AuthenticatedFolhaPontoRoute
   '/god': typeof AuthenticatedGodRoute
   '/mapa': typeof AuthenticatedMapaRoute
   '/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/saft': typeof AuthenticatedSaftRoute
   '/studio': typeof AuthenticatedStudioRouteWithChildren
   '/tesouraria': typeof AuthenticatedTesourariaRoute
   '/veiculos': typeof AuthenticatedVeiculosRoute
@@ -250,14 +272,17 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/mudar-senha': typeof MudarSenhaRoute
+  '/conciliacao': typeof AuthenticatedConciliacaoRoute
   '/custos': typeof AuthenticatedCustosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/definicoes': typeof AuthenticatedDefinicoesRoute
   '/estafetas': typeof AuthenticatedEstafetasRoute
+  '/folha-ponto': typeof AuthenticatedFolhaPontoRoute
   '/god': typeof AuthenticatedGodRoute
   '/mapa': typeof AuthenticatedMapaRoute
   '/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/saft': typeof AuthenticatedSaftRoute
   '/tesouraria': typeof AuthenticatedTesourariaRoute
   '/veiculos': typeof AuthenticatedVeiculosRoute
   '/zonas': typeof AuthenticatedZonasRoute
@@ -285,14 +310,17 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/mudar-senha': typeof MudarSenhaRoute
+  '/_authenticated/conciliacao': typeof AuthenticatedConciliacaoRoute
   '/_authenticated/custos': typeof AuthenticatedCustosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/definicoes': typeof AuthenticatedDefinicoesRoute
   '/_authenticated/estafetas': typeof AuthenticatedEstafetasRoute
+  '/_authenticated/folha-ponto': typeof AuthenticatedFolhaPontoRoute
   '/_authenticated/god': typeof AuthenticatedGodRoute
   '/_authenticated/mapa': typeof AuthenticatedMapaRoute
   '/_authenticated/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/_authenticated/saft': typeof AuthenticatedSaftRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRouteWithChildren
   '/_authenticated/tesouraria': typeof AuthenticatedTesourariaRoute
   '/_authenticated/veiculos': typeof AuthenticatedVeiculosRoute
@@ -321,14 +349,17 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/mudar-senha'
+    | '/conciliacao'
     | '/custos'
     | '/dashboard'
     | '/definicoes'
     | '/estafetas'
+    | '/folha-ponto'
     | '/god'
     | '/mapa'
     | '/ocorrencias'
     | '/relatorios'
+    | '/saft'
     | '/studio'
     | '/tesouraria'
     | '/veiculos'
@@ -355,14 +386,17 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/mudar-senha'
+    | '/conciliacao'
     | '/custos'
     | '/dashboard'
     | '/definicoes'
     | '/estafetas'
+    | '/folha-ponto'
     | '/god'
     | '/mapa'
     | '/ocorrencias'
     | '/relatorios'
+    | '/saft'
     | '/tesouraria'
     | '/veiculos'
     | '/zonas'
@@ -389,14 +423,17 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/mudar-senha'
+    | '/_authenticated/conciliacao'
     | '/_authenticated/custos'
     | '/_authenticated/dashboard'
     | '/_authenticated/definicoes'
     | '/_authenticated/estafetas'
+    | '/_authenticated/folha-ponto'
     | '/_authenticated/god'
     | '/_authenticated/mapa'
     | '/_authenticated/ocorrencias'
     | '/_authenticated/relatorios'
+    | '/_authenticated/saft'
     | '/_authenticated/studio'
     | '/_authenticated/tesouraria'
     | '/_authenticated/veiculos'
@@ -459,6 +496,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MudarSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/conciliacao': {
+      id: '/_authenticated/conciliacao'
+      path: '/conciliacao'
+      fullPath: '/conciliacao'
+      preLoaderRoute: typeof AuthenticatedConciliacaoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/custos': {
       id: '/_authenticated/custos'
       path: '/custos'
@@ -487,6 +531,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEstafetasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/folha-ponto': {
+      id: '/_authenticated/folha-ponto'
+      path: '/folha-ponto'
+      fullPath: '/folha-ponto'
+      preLoaderRoute: typeof AuthenticatedFolhaPontoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/god': {
       id: '/_authenticated/god'
       path: '/god'
@@ -513,6 +564,13 @@ declare module '@tanstack/react-router' {
       path: '/relatorios'
       fullPath: '/relatorios'
       preLoaderRoute: typeof AuthenticatedRelatoriosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/saft': {
+      id: '/_authenticated/saft'
+      path: '/saft'
+      fullPath: '/saft'
+      preLoaderRoute: typeof AuthenticatedSaftRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/studio': {
@@ -685,14 +743,17 @@ const AuthenticatedStudioRouteWithChildren =
   AuthenticatedStudioRoute._addFileChildren(AuthenticatedStudioRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedConciliacaoRoute: typeof AuthenticatedConciliacaoRoute
   AuthenticatedCustosRoute: typeof AuthenticatedCustosRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDefinicoesRoute: typeof AuthenticatedDefinicoesRoute
   AuthenticatedEstafetasRoute: typeof AuthenticatedEstafetasRoute
+  AuthenticatedFolhaPontoRoute: typeof AuthenticatedFolhaPontoRoute
   AuthenticatedGodRoute: typeof AuthenticatedGodRoute
   AuthenticatedMapaRoute: typeof AuthenticatedMapaRoute
   AuthenticatedOcorrenciasRoute: typeof AuthenticatedOcorrenciasRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
+  AuthenticatedSaftRoute: typeof AuthenticatedSaftRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRouteWithChildren
   AuthenticatedTesourariaRoute: typeof AuthenticatedTesourariaRoute
   AuthenticatedVeiculosRoute: typeof AuthenticatedVeiculosRoute
@@ -710,14 +771,17 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedConciliacaoRoute: AuthenticatedConciliacaoRoute,
   AuthenticatedCustosRoute: AuthenticatedCustosRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDefinicoesRoute: AuthenticatedDefinicoesRoute,
   AuthenticatedEstafetasRoute: AuthenticatedEstafetasRoute,
+  AuthenticatedFolhaPontoRoute: AuthenticatedFolhaPontoRoute,
   AuthenticatedGodRoute: AuthenticatedGodRoute,
   AuthenticatedMapaRoute: AuthenticatedMapaRoute,
   AuthenticatedOcorrenciasRoute: AuthenticatedOcorrenciasRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
+  AuthenticatedSaftRoute: AuthenticatedSaftRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRouteWithChildren,
   AuthenticatedTesourariaRoute: AuthenticatedTesourariaRoute,
   AuthenticatedVeiculosRoute: AuthenticatedVeiculosRoute,

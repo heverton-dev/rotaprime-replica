@@ -680,7 +680,38 @@ function NovaParadaModal({
           if(dados.morada) setMorada(dados.morada);
           if(dados.codigo) setCodigo(dados.codigo);
           onAbertoChange(true);
-        }} 
+        }}
+        onLoteExtraido={async (itens) => {
+          if (itens.length > 1) {
+            let adicionadas = 0;
+            for (let i = 0; i < itens.length; i++) {
+              const it = itens[i];
+              if (!it.cliente && !it.morada && !it.codigo) continue;
+              const coords = navigator.onLine && it.morada
+                ? await geocodificar(`${it.morada} ${it.codigoPostal || ""}`.trim())
+                : null;
+              await inserirParada({
+                route_id: routeId,
+                ordem: proximaOrdem + adicionadas,
+                tipo: "entrega",
+                cliente: it.cliente || `Cliente ${it.codigo || i + 1}`,
+                morada: it.morada || "Morada pendente de conferência",
+                codigo_postal: it.codigoPostal || null,
+                objetos: 1,
+                lat: coords?.lat ?? null,
+                lng: coords?.lng ?? null,
+                codigo_barras: it.codigo || null,
+                origem: "estafeta",
+                criada_por: userId,
+              });
+              adicionadas++;
+            }
+            if (adicionadas > 0) {
+              toast.success(`${adicionadas} paradas adicionadas via OCR em lote!`);
+              onGuardado();
+            }
+          }
+        }}
       />
 
       <Modal 

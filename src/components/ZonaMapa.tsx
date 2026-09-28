@@ -1,38 +1,39 @@
 import "leaflet/dist/leaflet.css";
-import {
-  MapContainer,
-  TileLayer,
-  Polygon,
-  CircleMarker,
-  Tooltip,
-  useMapEvents,
-} from "react-leaflet";
+import { MapContainer, TileLayer, Polygon, Tooltip } from "react-leaflet";
 
-export type Vertice = [number, number];
+import type { Freguesia, PoligonoZona, Vertice } from "@/lib/geo/zonaGeo";
+
+export type { Vertice };
 export type ZonaDesenho = {
   id: string;
   nome: string;
   cor: string;
-  poligono: Vertice[];
+  poligonos: PoligonoZona[];
   destacada?: boolean;
 };
 
-function Cliques({ onClique }: { onClique: (v: Vertice) => void }) {
-  useMapEvents({ click: (e) => onClique([e.latlng.lat, e.latlng.lng]) });
-  return null;
-}
+export type EdicaoFreguesias = {
+  cor: string;
+  catalogo: readonly Freguesia[];
+  selecionadas: readonly string[];
+  /** Freguesias de outras zonas (id -> nome da zona); não podem ser escolhidas. */
+  ocupadas: ReadonlyMap<string, string>;
+  onAlternar: (id: string) => void;
+};
 
-/** Mapa de zonas: mostra polígonos e, em modo de edição, acrescenta vértices com um clique. */
+/** Mapa de zonas: mostra polígonos; em edição, escolha de freguesias com um clique. */
 export function ZonaMapa({
   zonas,
-  edicao,
+  freguesias,
   altura = 420,
 }: {
   zonas: ZonaDesenho[];
-  edicao?: { cor: string; vertices: Vertice[]; onChange: (v: Vertice[]) => void } | undefined;
+  freguesias?: EdicaoFreguesias | undefined;
   altura?: number;
 }) {
-  const primeiro = edicao?.vertices[0] ?? zonas.find((z) => z.poligono.length)?.poligono[0];
+  const primeiro =
+    freguesias?.catalogo.find((f) => freguesias.selecionadas.includes(f.id))?.anel[0] ??
+    zonas.find((z) => z.poligonos.length)?.poligonos[0]?.[0]?.[0];
   const centro: Vertice = primeiro ?? [38.7223, -9.1393];
   return (
     <div
@@ -50,10 +51,10 @@ export function ZonaMapa({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         {zonas.map((z) =>
-          z.poligono.length > 2 ? (
+          z.poligonos.length ? (
             <Polygon
               key={z.id}
-              positions={z.poligono}
+              positions={z.poligonos}
               pathOptions={{
                 color: z.cor,
                 fillColor: z.cor,
@@ -65,38 +66,46 @@ export function ZonaMapa({
             </Polygon>
           ) : null,
         )}
-        {edicao ? (
-          <>
-            <Cliques onClique={(v) => edicao.onChange([...edicao.vertices, v])} />
-            {edicao.vertices.length > 1 ? (
-              <Polygon
-                positions={edicao.vertices}
-                pathOptions={{
-                  color: edicao.cor,
-                  fillColor: edicao.cor,
-                  fillOpacity: 0.3,
-                  dashArray: "6 4",
-                }}
-              />
-            ) : null}
-            {edicao.vertices.map((v, i) => (
-              <CircleMarker
-                key={i}
-                center={v}
-                radius={6}
-                pathOptions={{ color: edicao.cor, fillColor: edicao.cor, fillOpacity: 1 }}
-                eventHandlers={{
-                  click: (e) => {
-                    e.originalEvent.stopPropagation();
-                    edicao.onChange(edicao.vertices.filter((_, j) => j !== i));
-                  },
-                }}
-              >
-                <Tooltip>Vértice {i + 1} — clique para remover</Tooltip>
-              </CircleMarker>
-            ))}
-          </>
-        ) : null}
+        {freguesias
+          ? freguesias.catalogo.map((f) => {
+              const escolhida = freguesias.selecionadas.includes(f.id);
+              const dona = freguesias.ocupadas.get(f.id);
+              return (
+                <Polygon
+                  key={`${f.id}-${escolhida ? 1 : 0}-${dona ?? ""}`}
+                  positions={f.anel}
+                  pathOptions={
+                    escolhida
+                      ? {
+                          color: freguesias.cor,
+                          fillColor: freguesias.cor,
+                          fillOpacity: 0.4,
+                          weight: 2,
+                        }
+                      : dona
+                        ? {
+                            color: "#6b7280",
+                            fillColor: "#6b7280",
+                            fillOpacity: 0.12,
+                            weight: 1,
+                            dashArray: "4 4",
+                          }
+                        : { color: "#374151", fillColor: "#374151", fillOpacity: 0.04, weight: 1 }
+                  }
+                  eventHandlers={{ click: () => (dona ? undefined : freguesias.onAlternar(f.id)) }}
+                >
+                  <Tooltip sticky>
+                    {f.nome}
+                    {dona
+                      ? ` — já em ${dona}`
+                      : escolhida
+                        ? " — clique para retirar"
+                        : " — clique para juntar"}
+                  </Tooltip>
+                </Polygon>
+              );
+            })
+          : null}
       </MapContainer>
     </div>
   );
