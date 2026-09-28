@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -44,6 +44,7 @@ import { useAuth } from "@/lib/auth";
 import { useMeuPerfil } from "@/lib/useMeuPerfil";
 import { guardarCusto } from "@/lib/offline";
 import { processarComprovativoOcr } from "@/lib/ocr/combustivelParser";
+import { validarDataCusto } from "@/lib/resumo/resumoEstafeta";
 
 export const Route = createFileRoute("/_authenticated/app/custos")({
   head: () => ({
@@ -96,8 +97,9 @@ function CustosEstafeta() {
   const [apagar, setApagar] = useState<Custo | null>(null);
   const [aApagar, setAApagar] = useState(false);
 
+  const hojeStr = new Date().toISOString().slice(0, 10);
   const custos = useQuery({
-    queryKey: ["meus-custos", user?.id, periodo.inicio, periodo.fim],
+    queryKey: ["meus-custos-hoje", user?.id, hojeStr],
     enabled: !!user,
     queryFn: async () => {
       const { data, error } = await supabase
@@ -106,9 +108,7 @@ function CustosEstafeta() {
           "id, tipo, valor, descricao, data, estado, reembolsavel, comprovativo_img, km, route_id",
         )
         .eq("user_id", user!.id)
-        .gte("data", periodo.inicio)
-        .lte("data", periodo.fim)
-        .order("data", { ascending: false })
+        .eq("data", hojeStr)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []).map((c) => ({ ...c, valor: Number(c.valor) })) as Custo[];
@@ -200,12 +200,19 @@ function CustosEstafeta() {
         ]}
       />
 
-      <FilterBar className="mt-4 mb-0">
-        <PeriodoFiltro
-          valor={periodo}
-          onChange={setPeriodo}
-          idPrefixo="custos"
-        />
+      <div className="mt-4 flex items-center justify-between px-1">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">Custos do Dia de Hoje</h2>
+          <p className="text-xs text-muted-foreground">Despesas lançadas no turno de hoje</p>
+        </div>
+        <Button variant="ghost" size="sm" asChild className="text-xs text-primary hover:text-primary/90 h-8">
+          <Link to="/app/resumo" search={{ aba: "custos" } as never}>
+            Histórico no Resumo →
+          </Link>
+        </Button>
+      </div>
+
+      <FilterBar className="mt-2 mb-0">
         <SegmentedTabs
           ariaLabel="Estado"
           valor={filtroEstado}
@@ -435,8 +442,11 @@ function NovoCustoModal({
       setErro("Indique um valor válido em euros.");
       return;
     }
-    if (!data) {
-      setErro("Indique a data.");
+    const hoje = new Date().toISOString().slice(0, 10);
+    const podeRetroativo = Boolean(politica?.pode_custo_retroativo);
+    const erroData = validarDataCusto(data, hoje, podeRetroativo);
+    if (erroData) {
+      setErro(erroData);
       return;
     }
     if (tipo === "outro" && descricao.trim().length < 3) {

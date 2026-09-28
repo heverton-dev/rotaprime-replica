@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, MapPin } from "lucide-react";
@@ -304,87 +304,52 @@ function Ponto() {
         />
       </div>
 
+      {/* Lista de Registos de Hoje */}
       <div className="mt-6 space-y-3">
-        <div className="px-1">
-          <h2 className="text-sm font-semibold tracking-tight text-foreground">Histórico de Marcações</h2>
-          <p className="text-xs text-muted-foreground">Consulte todos os pontos batidos e o registo diário</p>
+        <div className="flex items-center justify-between px-1">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-foreground">Marcações do Turno de Hoje</h2>
+            <p className="text-xs text-muted-foreground">Eventos registados na data atual</p>
+          </div>
+          <Button variant="ghost" size="sm" asChild className="text-xs text-primary hover:text-primary/90 h-8">
+            <Link to="/app/resumo" search={{ aba: "ponto" } as never}>
+              Histórico no Resumo →
+            </Link>
+          </Button>
         </div>
 
-        <FilterBar
-          className="mb-3"
-          ativos={
-            tipoFiltro !== "todos"
-              ? [
-                  {
-                    id: "tipo",
-                    label: `Evento: ${METADADOS_PONTO[tipoFiltro]?.label ?? tipoFiltro}`,
-                    onRemover: () => setTipoFiltro("todos"),
-                  },
-                ]
-              : undefined
-          }
-        >
-          <PeriodoFiltro valor={periodo} onChange={setPeriodo} />
-          <FiltroSelect
-            rotulo="Evento"
-            valor={tipoFiltro}
-            onChange={setTipoFiltro}
-            opcoes={[
-              { valor: "todos", label: "Todos os eventos" },
-              { valor: "checkin", label: "Início de dia" },
-              { valor: "pausa_inicio", label: "Início da pausa" },
-              { valor: "pausa_fim", label: "Fim da pausa" },
-              { valor: "checkout", label: "Fim de expediente" },
-            ]}
-          />
-        </FilterBar>
-
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-elev-1">
-          <PagedList
-            itens={historicoFiltrado}
-            chave={(p) => p.id}
-            aCarregar={historicoQuery.isLoading}
-            tamanhoInicial={10}
-            vazio={{
-              titulo: "Sem registos neste período",
-              descricao: "Não foram encontradas marcações de ponto com os filtros atuais.",
-            }}
-            render={(p) => {
-              const meta = METADADOS_PONTO[p.tipo] ?? { label: p.tipo, tone: "muted" as const };
-              const dataTexto = new Date(p.created_at).toLocaleDateString("pt-PT", {
-                weekday: "short",
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              });
-              return (
-                <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 text-sm transition-colors hover:bg-accent/40">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-                      <Clock className="size-4 text-muted-foreground" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-foreground text-sm">
-                        {meta.label}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground mt-0.5">
-                        <span className="capitalize">{dataTexto}</span>
-                        {p.lat != null && p.lng != null ? (
-                          <span className="flex items-center gap-0.5 font-mono text-[11px]">
-                            <MapPin className="size-3 text-muted-foreground" />
-                            {Number(p.lat).toFixed(4)}, {Number(p.lng).toFixed(4)}
-                          </span>
-                        ) : null}
+          {lista.length === 0 ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              Ainda não registou nenhuma marcação de ponto hoje.
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {lista.map((p) => {
+                const meta = METADADOS_PONTO[p.tipo] ?? { label: p.tipo, tone: "muted" as const };
+                return (
+                  <div key={p.id} className="flex items-center justify-between gap-2.5 px-3 py-2.5 text-sm">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                        <Clock className="size-4 text-muted-foreground" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-foreground text-sm">
+                          {meta.label}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {dataCurta(p.created_at.slice(0, 10))}
+                        </p>
                       </div>
                     </div>
+                    <span className="numeric-data font-semibold text-sm sm:text-base text-foreground shrink-0">
+                      {hora(p.created_at)}
+                    </span>
                   </div>
-                  <span className="numeric-data font-semibold text-sm sm:text-base text-foreground shrink-0">
-                    {hora(p.created_at)}
-                  </span>
-                </div>
-              );
-            }}
-          />
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </MobileShell>

@@ -1,0 +1,52 @@
+[     315ms] [ERROR] Failed to load resource: the server responded with a status of 404 () @ http://localhost:8080/icons/icon-192.png:0
+[     316ms] [WARNING] Error while trying to use the following icon from the Manifest: http://localhost:8080/icons/icon-192.png (Download error or resource isn't a valid image) @ http://localhost:8080/app/ponto:0
+[     790ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:15802
+[     823ms] [WARNING] [tanstack-router] These exports from "C:/Users/trcnologia/Desktop/proj_app-ctt/rotaprime-replica/src/routes/_authenticated/saft.tsx" will not be code-split and will increase your bundle size:
+- SaftPage
+For the best optimization, these items should either have their export statements removed, or be imported from another location that is not a route file. @ http://localhost:8080/src/routes/_authenticated/saft.tsx?t=1790610506650:3
+[     929ms] Error: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <AuthProvider data-tsd-source="/src/route...">
+      <OutletImpl data-tsd-source="/src/route...">
+        <Suspense fallback={null}>
+          <MatchImpl matchId="/auth/auth">
+            <MatchView router={{...}} matchId="/auth/auth" resetKey={1790612556230} matchState={{routeId:"/...", ...}}>
+              <SafeFragment>
+                <SafeFragment fallback={null}>
+                  <SafeFragment getResetKey={function getResetKey} errorComponent={function ErrorComponent} ...>
+                    <SafeFragment fallback={function fallback}>
+                      <MatchInnerImpl matchId="/auth/auth">
+                        <Lazy>
+                          <AuthPage>
++                           <div
++                             className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10"
++                             data-tsd-source="/src/routes/auth.tsx:54:5"
++                           >
+-                           <Suspense>
+                ...
+      ...
+
+    at throwOnHydrationMismatch (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:3121:51)
+    at beginWork (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:6449:914)
+    at runWithFiberInDEV (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:943:66)
+    at performUnitOfWork (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:9146:92)
+    at workLoopSync (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:9042:37)
+    at renderRootSync (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:9026:6)
+    at performWorkOnRoot (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:8676:181)
+    at performSyncWorkOnRoot (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:9840:4)
+    at flushSyncWorkAcrossRoots_impl (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:9757:302)
+    at flushPassiveEffects (http://localhost:8080/node_modules/.vite/deps/react-dom_client.js?v=2c77cdac:9589:5)
+[     992ms] [ERROR] Failed to load resource: the server responded with a status of 404 () @ http://localhost:8080/icons/icon-192.png:0
+[     993ms] [WARNING] Error while trying to use the following icon from the Manifest: http://localhost:8080/icons/icon-192.png (Download error or resource isn't a valid image) @ http://localhost:8080/auth:0
+[  109665ms] [ERROR] Failed to load resource: the server responded with a status of 400 () @ https://yqsqfkuaardupbtxgwke.supabase.co/rest/v1/profiles?select=requer_mudanca_senha&id=eq.3f4d78da-da5f-413d-875c-70d47c72b0b7:0

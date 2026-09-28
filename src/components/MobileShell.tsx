@@ -37,7 +37,6 @@ const tabs = [
   { to: "/app", label: "Rota", icon: MapPin, exact: true },
   { to: "/app/custos", label: "Custos", icon: Euro, exact: false },
   { to: "/app/resumo", label: "Resumo", icon: BarChart3, exact: false },
-  { to: "/app/recibos", label: "Recibos", icon: ReceiptText, exact: false },
 ] as const;
 
 function BotaoCabecalho({
