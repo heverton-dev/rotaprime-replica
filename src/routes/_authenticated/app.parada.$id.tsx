@@ -18,6 +18,7 @@ import { useGeolocalizacao } from "@/lib/useGeolocalizacao";
 import { guardarParada, guardarEventoAuditoria } from "@/lib/offline";
 import { SignaturePad } from "@/components/SignaturePad";
 import { SignatureFullScreenModal } from "@/components/SignatureFullScreenModal";
+import { FleetMap } from "@/components/FleetMap";
 import { gerarDeviceFingerprint, verificarDesvioRelogio } from "@/lib/seguranca";
 import { Badge } from "@/components/ui/badge";
 import { abrirNavegacao, isIosDevice } from "@/lib/geo/navegacaoAssistida";
@@ -451,6 +452,42 @@ function Parada() {
               </Button>
             ) : null}
           </div>
+
+          {p?.lat && p?.lng ? (
+            <div className="pt-1">
+              <FleetMap
+                pontos={[
+                  {
+                    id: p.id,
+                    lat: p.lat,
+                    lng: p.lng,
+                    titulo: `#${p.ordem} ${p.cliente}`,
+                    subtitulo: p.morada,
+                    cor: "#2563eb",
+                    ordem: p.ordem,
+                  },
+                  ...(posicao
+                    ? [
+                        {
+                          id: "meu-local",
+                          lat: posicao.lat,
+                          lng: posicao.lng,
+                          titulo: "Minha Posição Atual",
+                          subtitulo: distancia != null ? `${distancia}m até à parada` : undefined,
+                          cor: "#16a34a",
+                          tipo: "estafeta" as const,
+                          iniciais: "EU",
+                        },
+                      ]
+                    : []),
+                ]}
+                altura={180}
+                permiteExpandir
+                tituloModal={`Localização · #${p.ordem} ${p.cliente}`}
+                descricaoModal={p.morada}
+              />
+            </div>
+          ) : null}
 
           <Button
             variant="outline"

@@ -272,7 +272,14 @@ function RotaDoDia() {
 
           {pontos.length ? (
             <div className="mb-4 space-y-3">
-              <FleetMap pontos={pontos} ligar altura={220} />
+              <FleetMap
+                pontos={pontos}
+                ligar
+                altura={240}
+                permiteExpandir
+                tituloModal={rota.data?.nome ? `Percurso · ${rota.data.nome}` : "Percurso do Dia"}
+                descricaoModal={`${concluidas} de ${lista.length} paradas concluídas (${pontos.length} no mapa)`}
+              />
 
               {perfil.data?.pode_otimizar ? (
                 <Button
