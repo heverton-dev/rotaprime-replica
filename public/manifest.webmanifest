@@ -3,6 +3,7 @@
   "short_name": "Prime Router",
   "description": "Gestão de frota, rotas e estafetas — do check-in ao comprovativo de entrega.",
   "lang": "pt-PT",
+  "id": "/",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
