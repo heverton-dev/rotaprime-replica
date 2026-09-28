@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BNakU3Ej.js";import{i as t}from"./tones-BI0kk9rF.js";import{a as n}from"./index-BCrjqUrd.js";var r=e();function i({label:e,tone:i=`muted`,className:a}){return(0,r.jsx)(`span`,{className:n(`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap`,t[i],a),children:e})}export{i as t};

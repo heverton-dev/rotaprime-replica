@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS requer_mudanca_senha boolean DEFAULT true;

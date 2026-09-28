@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
-import { Modal, StatusBadge } from "@/shared";
+import { Modal, StatusBadge, InlineEditField } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,7 +37,10 @@ function Veiculos() {
   const { user } = useAuth();
   
   const [matricula, setMatricula] = useState("");
+  const [marca, setMarca] = useState("");
   const [modelo, setModelo] = useState("");
+  const [ano, setAno] = useState("");
+  const [chassi, setChassi] = useState("");
   const [km, setKm] = useState("0");
   const [aberto, setAberto] = useState(false);
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
@@ -83,7 +86,10 @@ function Veiculos() {
     mutationFn: async () => {
       const { error } = await supabase.from("vehicles").insert({
         matricula: matricula.toUpperCase(),
+        marca,
         modelo,
+        ano: ano ? Number(ano) : null,
+        chassi,
         km: Number(km) || 0,
       });
       if (error) throw error;
@@ -92,7 +98,10 @@ function Veiculos() {
       toast.success("Veículo registado.");
       setAberto(false);
       setMatricula("");
+      setMarca("");
       setModelo("");
+      setAno("");
+      setChassi("");
       setKm("0");
       void qc.invalidateQueries({ queryKey: ["veiculos-lista"] });
     },
@@ -156,32 +165,35 @@ function Veiculos() {
             }
           >
             <div className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="matricula">Matrícula</Label>
-                <Input
-                  id="matricula"
-                  placeholder="AA-00-00"
-                  value={matricula}
-                  onChange={(e) => setMatricula(e.target.value.toUpperCase())}
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="matricula">Matrícula</Label>
+                  <Input id="matricula" placeholder="AA-00-00" value={matricula} onChange={(e) => setMatricula(e.target.value.toUpperCase())} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="km">Quilómetros atuais</Label>
+                  <Input id="km" type="number" value={km} onChange={(e) => setKm(e.target.value)} />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="modelo">Marca e Modelo</Label>
-                <Input
-                  id="modelo"
-                  placeholder="Peugeot Partner"
-                  value={modelo}
-                  onChange={(e) => setModelo(e.target.value)}
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="marca">Marca</Label>
+                  <Input id="marca" placeholder="Ex: Peugeot" value={marca} onChange={(e) => setMarca(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="modelo">Modelo</Label>
+                  <Input id="modelo" placeholder="Ex: Partner" value={modelo} onChange={(e) => setModelo(e.target.value)} />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="km">Quilómetros atuais</Label>
-                <Input
-                  id="km"
-                  type="number"
-                  value={km}
-                  onChange={(e) => setKm(e.target.value)}
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="ano">Ano</Label>
+                  <Input id="ano" type="number" placeholder="2020" value={ano} onChange={(e) => setAno(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="chassi">Número de Chassi (VIN)</Label>
+                  <Input id="chassi" placeholder="Opcional" value={chassi} onChange={(e) => setChassi(e.target.value)} />
+                </div>
               </div>
             </div>
           </Modal>
@@ -283,6 +295,38 @@ function Veiculos() {
                   </Select>
                 </div>
                 
+                <div className="pt-2">
+                  <InlineEditField
+                    label="Marca"
+                    valor={selecionado.marca ?? ""}
+                    onGuardar={(v) => atualizar.mutate({ id: selecionado.id, campos: { marca: v } })}
+                  />
+                  <InlineEditField
+                    label="Modelo"
+                    valor={selecionado.modelo ?? ""}
+                    onGuardar={(v) => atualizar.mutate({ id: selecionado.id, campos: { modelo: v } })}
+                  />
+                  <InlineEditField
+                    label="Ano"
+                    valor={selecionado.ano?.toString() ?? ""}
+                    onGuardar={(v) => atualizar.mutate({ id: selecionado.id, campos: { ano: v ? parseInt(v, 10) : null } })}
+                  />
+                  <InlineEditField
+                    label="Chassi (VIN)"
+                    valor={selecionado.chassi ?? ""}
+                    onGuardar={(v) => atualizar.mutate({ id: selecionado.id, campos: { chassi: v } })}
+                  />
+                  <InlineEditField
+                    label="Apólice de Seguro"
+                    valor={selecionado.seguro_apolice ?? ""}
+                    onGuardar={(v) => atualizar.mutate({ id: selecionado.id, campos: { seguro_apolice: v } })}
+                  />
+                  <InlineEditField
+                    label="Vencimento Seguro (YYYY-MM-DD)"
+                    valor={selecionado.seguro_vencimento ?? ""}
+                    onGuardar={(v) => atualizar.mutate({ id: selecionado.id, campos: { seguro_vencimento: v || null } })}
+                  />
+                </div>
                 <div className="flex justify-between border-t border-border pt-4">
                   <span className="text-sm font-medium">Quilometragem</span>
                   <span className="text-sm numeric-data">{selecionado.km.toLocaleString("pt-PT")} km</span>

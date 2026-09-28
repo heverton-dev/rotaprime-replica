@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { InlineEditField, StatusBadge } from "@/shared";
+import { InlineEditField, StatusBadge, Modal } from "@/shared";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Loader2, RefreshCw, Eye } from "lucide-react";
@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,6 +30,10 @@ function Estafetas() {
   const qc = useQueryClient();
   const { isGod } = useAuth();
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
+  const [abertoNovo, setAbertoNovo] = useState(false);
+  const [novoEmail, setNovoEmail] = useState("");
+  const [novoNome, setNovoNome] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
 
   const perfis = useQuery({
     queryKey: ["perfis-detalhe"],
@@ -83,6 +88,26 @@ function Estafetas() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const criarEstafeta = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke("create-estafeta", {
+        body: { email: novoEmail, password: novaSenha, nome: novoNome },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Estafeta criado com sucesso! O perfil estará na lista em breve.");
+      setAbertoNovo(false);
+      setNovoEmail("");
+      setNovoNome("");
+      setNovaSenha("");
+      void qc.invalidateQueries({ queryKey: ["perfis-detalhe"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const selecionado = perfis.data?.find((p) => p.id === selecionadoId);
 
   return (
@@ -90,11 +115,51 @@ function Estafetas() {
       titulo="Estafetas"
       descricao="Cadastro, base operacional, níveis de acesso e ponto do dia."
       acoes={
-        <Button variant="outline" size="sm" onClick={() => void perfis.refetch()}>
-          <RefreshCw className="mr-1.5 size-4" /> Atualizar lista
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => void perfis.refetch()}>
+            <RefreshCw className="mr-1.5 size-4" /> Atualizar
+          </Button>
+          <Button size="sm" onClick={() => setAbertoNovo(true)}>
+            + Adicionar Estafeta
+          </Button>
+        </div>
       }
     >
+      <Modal
+        aberto={abertoNovo}
+        onAbertoChange={setAbertoNovo}
+        titulo="Criar Acesso Corporativo"
+        variante="painel"
+        rodape={
+          <>
+            <Button variant="outline" onClick={() => setAbertoNovo(false)} disabled={criarEstafeta.isPending}>
+              Cancelar
+            </Button>
+            <Button onClick={() => criarEstafeta.mutate()} disabled={!novoEmail || !novaSenha || !novoNome || criarEstafeta.isPending}>
+              Criar Estafeta
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            A empresa definirá a credencial temporária. Por lei (GDPR), o estafeta será obrigado a alterá-la no primeiro acesso.
+          </p>
+          <div className="space-y-1.5">
+            <Label htmlFor="n-nome">Nome do Estafeta</Label>
+            <Input id="n-nome" value={novoNome} onChange={(e) => setNovoNome(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="n-email">Email Corporativo ou Pessoal</Label>
+            <Input id="n-email" type="email" value={novoEmail} onChange={(e) => setNovoEmail(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="n-senha">Senha Temporária</Label>
+            <Input id="n-senha" type="password" value={novaSenha} onChange={(e) => setNovaSenha(e.target.value)} />
+          </div>
+        </div>
+      </Modal>
+
       <div className="rounded-md border bg-card">
         <Table>
           <TableHeader>
@@ -185,9 +250,19 @@ function Estafetas() {
                   onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { carta_conducao: v } })}
                 />
                 <InlineEditField
-                  label="Base operacional"
+                  label="Base operacional (Descritivo)"
                   valor={selecionado.base ?? ""}
                   onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { base: v } })}
+                />
+                <InlineEditField
+                  label="Tipo de Base (Pernoite)"
+                  valor={selecionado.base_tipo ?? "empresa"}
+                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { base_tipo: v } })}
+                />
+                <InlineEditField
+                  label="Morada da Residência"
+                  valor={selecionado.residencia_endereco ?? ""}
+                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { residencia_endereco: v } })}
                 />
                 <InlineEditField
                   label="IBAN"
@@ -219,7 +294,35 @@ function Estafetas() {
                     })
                   }
                 />
+                <InlineEditField
+                  label="Tipo de Reembolso (km, fixo_diario, nenhum)"
+                  valor={selecionado.regime_reembolso ?? "nenhum"}
+                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { regime_reembolso: v } })}
+                />
+                <InlineEditField
+                  label="Modo Pagamento por Parada (global, especifico)"
+                  valor={selecionado.valor_parada_tipo ?? "global"}
+                  onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_parada_tipo: v } })}
+                />
+                <InlineEditField
+                  label="Valor por Parada (€) - Opcional"
+                  valor={selecionado.valor_parada?.toString() ?? ""}
+                  onGuardar={(v) =>
+                    guardar.mutate({
+                      id: selecionado.id,
+                      campos: { valor_parada: Number(v.replace(",", ".")) || 0 },
+                    })
+                  }
+                />
                 <div className="flex items-center justify-between gap-3 mt-4 pt-4 border-t">
+                  <Label htmlFor={`autoriza-veiculo-${selecionado.id}`}>Pode pernoitar com o veículo em casa?</Label>
+                  <Switch
+                    id={`autoriza-veiculo-${selecionado.id}`}
+                    checked={selecionado.autorizado_levar_veiculo ?? false}
+                    onCheckedChange={(v) => guardar.mutate({ id: selecionado.id, campos: { autorizado_levar_veiculo: v } })}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-3">
                   <Label htmlFor={`pode-otim-${selecionado.id}`}>Pode otimizar rota na app</Label>
                   <Switch
                     id={`pode-otim-${selecionado.id}`}

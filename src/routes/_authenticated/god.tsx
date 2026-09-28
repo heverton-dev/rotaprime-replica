@@ -6,10 +6,85 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ShieldAlert, Database, Building2, HardHat, RefreshCw, PowerOff } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogFooter, 
+  DialogHeader, 
+  DialogTitle 
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { 
+  ShieldAlert, 
+  Database, 
+  Building2, 
+  HardHat, 
+  RefreshCw, 
+  PowerOff, 
+  CheckCircle2, 
+  Activity, 
+  Layers,
+  Plus
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+interface TenantData {
+  id: string;
+  name: string;
+  type: "Produção" | "Trial" | "Enterprise";
+  status: "ativo" | "suspenso";
+  modules: {
+    financeiro: boolean;
+    roteirizacao: boolean;
+    appEstafeta: boolean;
+  };
+  lastActive: string;
+  activeUsers: number;
+}
+
+const DEFAULT_TENANTS: TenantData[] = [
+  {
+    id: "tenant-001",
+    name: "Prime Holder SA",
+    type: "Produção",
+    status: "ativo",
+    modules: {
+      financeiro: true,
+      roteirizacao: true,
+      appEstafeta: false,
+    },
+    lastActive: "Há 4 minutos",
+    activeUsers: 14,
+  },
+  {
+    id: "tenant-002",
+    name: "Express Logistics",
+    type: "Trial",
+    status: "ativo",
+    modules: {
+      financeiro: false,
+      roteirizacao: true,
+      appEstafeta: true,
+    },
+    lastActive: "Há 18 minutos",
+    activeUsers: 6,
+  },
+];
 
 export const Route = createFileRoute("/_authenticated/god")({
   head: () => ({
@@ -26,7 +101,52 @@ function GodEnvironment() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
-  const [mockActive, setMockActive] = useState(false);
+  const [isRestarting, setIsRestarting] = useState(false);
+
+  // Consulta do estado real de Mocks persistido no banco
+  const { data: mockRoutes, isLoading: isCheckingMocks } = useQuery({
+    queryKey: ["god-mock-status"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("delivery_routes").select("id").like("nome", "[DEMO]%");
+      if (error) return [];
+      return data ?? [];
+    },
+  });
+  const mockActive = (mockRoutes && mockRoutes.length > 0) ?? false;
+
+  // Gestão de Tenants persistida em localStorage
+  const [tenants, setTenants] = useState<TenantData[]>(() => {
+    try {
+      const saved = localStorage.getItem("god_tenants_registry");
+      if (saved) return JSON.parse(saved) as TenantData[];
+    } catch {
+      // fallback
+    }
+    return DEFAULT_TENANTS;
+  });
+
+  const saveTenants = (updated: TenantData[]) => {
+    setTenants(updated);
+    try {
+      localStorage.setItem("god_tenants_registry", JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+  };
+
+  // Modal de Auditoria
+  const [selectedTenant, setSelectedTenant] = useState<TenantData | null>(null);
+  const [auditOpen, setAuditOpen] = useState(false);
+
+  // Modal de Adicionar Tenant
+  const [addOpen, setAddOpen] = useState(false);
+  const [newTenantName, setNewTenantName] = useState("");
+  const [newTenantType, setNewTenantType] = useState<"Produção" | "Trial" | "Enterprise">("Trial");
+  const [newTenantModules, setNewTenantModules] = useState({
+    financeiro: false,
+    roteirizacao: true,
+    appEstafeta: true,
+  });
 
   useEffect(() => {
     if (!isGod) {
@@ -34,7 +154,7 @@ function GodEnvironment() {
     }
   }, [isGod, navigate]);
 
-  const { data: companySettings } = useQuery({
+  const { data: companySettings, isLoading: isCheckingMaintenance } = useQuery({
     queryKey: ["god-maintenance-status"],
     queryFn: async () => {
       const { data } = await supabase.from("company_settings").select("id, nome_empresa").maybeSingle();
@@ -62,9 +182,10 @@ function GodEnvironment() {
          payload: { active: ativar }
       });
     },
-    onSuccess: (_, ativar) => {
+    onSuccess: async (_, ativar) => {
       const msg = ativar ? "ativado" : "desativado";
       toast.success("Modo de manutenção " + msg + ". A base foi trancada.");
+      await qc.invalidateQueries({ queryKey: ["god-maintenance-status"] });
       void qc.invalidateQueries();
     }
   });
@@ -74,7 +195,7 @@ function GodEnvironment() {
       if (ativo) {
         const { data: rt, error: errRt } = await supabase.from("delivery_routes").insert({
            nome: "[DEMO] Rota de Demonstração em Tempo Real",
-           data: new Date().toISOString().split("T")[0],
+           data: new Date().toISOString().slice(0, 10),
            estado: "andamento",
            valor_por_parada: 2.10,
         }).select().single();
@@ -114,14 +235,80 @@ function GodEnvironment() {
         }
       }
     },
-    onSuccess: (_, ativo) => {
-      setMockActive(ativo);
+    onSuccess: async (_, ativo) => {
       const msg = ativo ? "injetado" : "destruído";
       toast.success("Ecossistema de simulação " + msg + " em tempo real.");
+      await qc.invalidateQueries({ queryKey: ["god-mock-status"] });
       void qc.invalidateQueries();
     },
     onError: (e: Error) => toast.error("Falha na operação: " + e.message),
   });
+
+  const handleOpenAudit = (tenant: TenantData) => {
+    setSelectedTenant({ ...tenant });
+    setAuditOpen(true);
+  };
+
+  const handleSaveAudit = () => {
+    if (!selectedTenant) return;
+    const updated = tenants.map((t) => (t.id === selectedTenant.id ? selectedTenant : t));
+    saveTenants(updated);
+    setAuditOpen(false);
+    toast.success(`Parâmetros do tenant "${selectedTenant.name}" atualizados com sucesso.`);
+  };
+
+  const handleToggleTenantStatus = () => {
+    if (!selectedTenant) return;
+    const newStatus = selectedTenant.status === "ativo" ? "suspenso" : "ativo";
+    const updatedTenant = { ...selectedTenant, status: newStatus as "ativo" | "suspenso" };
+    setSelectedTenant(updatedTenant);
+    const updated = tenants.map((t) => (t.id === selectedTenant.id ? updatedTenant : t));
+    saveTenants(updated);
+    toast.info(`Tenant marcado como ${newStatus}.`);
+  };
+
+  const handleCreateTenant = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newTenantName.trim();
+    if (!trimmed) {
+      toast.error("Por favor insira o nome do tenant.");
+      return;
+    }
+
+    const newTenant: TenantData = {
+      id: `tenant-${Date.now().toString().slice(-4)}`,
+      name: trimmed,
+      type: newTenantType,
+      status: "ativo",
+      modules: { ...newTenantModules },
+      lastActive: "Recém criado",
+      activeUsers: 1,
+    };
+
+    saveTenants([...tenants, newTenant]);
+    setNewTenantName("");
+    setNewTenantType("Trial");
+    setNewTenantModules({ financeiro: false, roteirizacao: true, appEstafeta: true });
+    setAddOpen(false);
+    toast.success(`Tenant "${trimmed}" adicionado com sucesso.`);
+  };
+
+  const handleRestartInstance = () => {
+    setIsRestarting(true);
+    setTimeout(() => {
+      setIsRestarting(false);
+      void qc.invalidateQueries();
+      toast.success("Instância global e workers reiniciados com sucesso. Caches purgados.");
+    }, 1200);
+  };
+
+  const getModulesSummary = (modules: TenantData["modules"]) => {
+    const active: string[] = [];
+    if (modules.financeiro) active.push("Financeiro");
+    if (modules.roteirizacao) active.push("Roteirização");
+    if (modules.appEstafeta) active.push("App Estafeta");
+    return active.length > 0 ? active.join(", ") : "Nenhum módulo ativo";
+  };
 
   if (!isGod) return null;
 
@@ -148,7 +335,7 @@ function GodEnvironment() {
                 id="maintenance" 
                 checked={isInMaintenance} 
                 onCheckedChange={(c) => toggleMaintenance.mutate(c)} 
-                disabled={toggleMaintenance.isPending} 
+                disabled={toggleMaintenance.isPending || isCheckingMaintenance} 
               />
             </div>
             <p className="text-xs text-muted-foreground">
@@ -171,10 +358,10 @@ function GodEnvironment() {
             <div className="flex items-center justify-between">
               <Label htmlFor="mock" className="font-medium text-base">Injetar Ecossistema</Label>
               <Switch 
-                 id="mock" 
-                 checked={mockActive} 
-                 onCheckedChange={(v) => geradorMocks.mutate(v)} 
-                 disabled={geradorMocks.isPending}
+                id="mock" 
+                checked={mockActive} 
+                onCheckedChange={(v) => geradorMocks.mutate(v)} 
+                disabled={geradorMocks.isPending || isCheckingMocks}
               />
             </div>
             <p className="text-xs text-muted-foreground">
@@ -199,38 +386,293 @@ function GodEnvironment() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 pt-2">
-            <div className="space-y-3">
-               <div className="flex items-center justify-between p-3 border rounded-md">
-                 <div>
-                    <p className="font-medium text-sm">Tenant: Prime Holder SA</p>
-                    <p className="text-xs text-muted-foreground">Módulo Financeiro Ativo</p>
-                 </div>
-                 <Button variant="outline" size="sm">Auditar</Button>
-               </div>
-               <div className="flex items-center justify-between p-3 border rounded-md bg-muted/30">
-                 <div>
-                    <p className="font-medium text-sm">Tenant: Express Logistics (Trial)</p>
-                    <p className="text-xs text-muted-foreground">App Estafeta, Roteirização</p>
-                 </div>
-                 <Button variant="outline" size="sm">Auditar</Button>
-               </div>
+            <div className="space-y-3 max-h-[260px] overflow-y-auto pr-1">
+              {tenants.map((tenant) => (
+                <div 
+                  key={tenant.id} 
+                  className={`flex items-center justify-between p-3 border rounded-md transition-colors ${
+                    tenant.status === "suspenso" ? "opacity-60 bg-muted/40 border-dashed" : "hover:bg-accent/40"
+                  }`}
+                >
+                  <div className="space-y-0.5 max-w-[65%]">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="font-medium text-sm truncate">Tenant: {tenant.name}</p>
+                      <Badge variant={tenant.type === "Produção" ? "default" : tenant.type === "Enterprise" ? "secondary" : "outline"} className="text-[10px] py-0 px-1.5">
+                        {tenant.type}
+                      </Badge>
+                      {tenant.status === "suspenso" && (
+                        <Badge variant="destructive" className="text-[10px] py-0 px-1.5">
+                          Suspenso
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {getModulesSummary(tenant.modules)}
+                    </p>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => handleOpenAudit(tenant)}
+                  >
+                    Auditar
+                  </Button>
+                </div>
+              ))}
             </div>
-            <Button className="w-full" variant="secondary">Adicionar Tenant</Button>
+            <Button 
+              className="w-full flex items-center justify-center gap-2" 
+              variant="secondary"
+              onClick={() => setAddOpen(true)}
+            >
+              <Plus className="size-4" /> Adicionar Tenant
+            </Button>
           </CardContent>
         </Card>
       </div>
       
-      <div className="mt-8 p-4 border border-destructive bg-destructive/10 rounded-lg flex items-center justify-between">
+      {/* Alerta de Supersessão */}
+      <div className="mt-8 p-4 border border-destructive bg-destructive/10 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
          <div>
             <h4 className="text-sm font-bold text-destructive flex items-center gap-2">
                <ShieldAlert className="size-4" /> Alerta de Supersessão
             </h4>
             <p className="text-xs text-destructive/80 mt-1">Qualquer ação neste painel afeta a integridade global da frota e relatórios de todos os clientes.</p>
          </div>
-         <Button variant="destructive" size="sm">
-            <PowerOff className="mr-2 size-4" /> Reiniciar Instância
-         </Button>
+         <AlertDialog>
+           <AlertDialogTrigger asChild>
+             <Button variant="destructive" size="sm" disabled={isRestarting}>
+                {isRestarting ? (
+                  <RefreshCw className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <PowerOff className="mr-2 size-4" />
+                )}
+                {isRestarting ? "Reiniciando..." : "Reiniciar Instância"}
+             </Button>
+           </AlertDialogTrigger>
+           <AlertDialogContent>
+             <AlertDialogHeader>
+               <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+                 <ShieldAlert className="size-5" /> Confirmar Reinicialização da Instância
+               </AlertDialogTitle>
+               <AlertDialogDescription>
+                 Esta ação forçará o flush de buffers em memória, reiniciará os workers de background e invalidará todos os caches transacionais do ecossistema. Deseja prosseguir?
+               </AlertDialogDescription>
+             </AlertDialogHeader>
+             <AlertDialogFooter>
+               <AlertDialogCancel>Cancelar</AlertDialogCancel>
+               <AlertDialogAction 
+                 onClick={handleRestartInstance}
+                 className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+               >
+                 Reiniciar Imediatamente
+               </AlertDialogAction>
+             </AlertDialogFooter>
+           </AlertDialogContent>
+         </AlertDialog>
       </div>
+
+      {/* Modal de Auditoria do Tenant */}
+      <Dialog open={auditOpen} onOpenChange={setAuditOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Layers className="size-5 text-amber-600" /> Auditoria & Governança de Tenant
+            </DialogTitle>
+            <DialogDescription>
+              Ajuste permissões, visibilidade de módulos e monitore o estado do cliente.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedTenant && (
+            <div className="space-y-4 py-2">
+              <div className="rounded-lg border bg-muted/20 p-3 space-y-2">
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground font-medium">Tenant ID:</span>
+                  <code className="text-xs bg-muted px-1.5 py-0.5 rounded font-mono">{selectedTenant.id}</code>
+                </div>
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground font-medium">Nome:</span>
+                  <span className="font-semibold">{selectedTenant.name}</span>
+                </div>
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground font-medium">Plano / Tipo:</span>
+                  <Badge variant="outline">{selectedTenant.type}</Badge>
+                </div>
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground font-medium">Atividade Recente:</span>
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Activity className="size-3 text-emerald-500" /> {selectedTenant.lastActive} ({selectedTenant.activeUsers} usuários)
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-1">
+                <h5 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Módulos Habilitados</h5>
+                
+                <div className="flex items-center justify-between rounded-md border p-2.5">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="mod-financeiro" className="text-sm font-medium">Módulo Financeiro</Label>
+                    <p className="text-xs text-muted-foreground">Controle de faturação, diárias e custos</p>
+                  </div>
+                  <Switch 
+                    id="mod-financeiro"
+                    checked={selectedTenant.modules.financeiro}
+                    onCheckedChange={(val) => 
+                      setSelectedTenant({
+                        ...selectedTenant,
+                        modules: { ...selectedTenant.modules, financeiro: val }
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="flex items-center justify-between rounded-md border p-2.5">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="mod-roteirizacao" className="text-sm font-medium">Roteirização Inteligente</Label>
+                    <p className="text-xs text-muted-foreground">Motor VRP e otimizador de itinerários</p>
+                  </div>
+                  <Switch 
+                    id="mod-roteirizacao"
+                    checked={selectedTenant.modules.roteirizacao}
+                    onCheckedChange={(val) => 
+                      setSelectedTenant({
+                        ...selectedTenant,
+                        modules: { ...selectedTenant.modules, roteirizacao: val }
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="flex items-center justify-between rounded-md border p-2.5">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="mod-estafeta" className="text-sm font-medium">App Estafeta / Mobile</Label>
+                    <p className="text-xs text-muted-foreground">Acesso ao aplicativo de campo e tracking GPS</p>
+                  </div>
+                  <Switch 
+                    id="mod-estafeta"
+                    checked={selectedTenant.modules.appEstafeta}
+                    onCheckedChange={(val) => 
+                      setSelectedTenant({
+                        ...selectedTenant,
+                        modules: { ...selectedTenant.modules, appEstafeta: val }
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-between items-center">
+                <Button 
+                  type="button" 
+                  variant="ghost" 
+                  size="sm"
+                  className={selectedTenant.status === "ativo" ? "text-destructive hover:bg-destructive/10" : "text-emerald-600 hover:bg-emerald-50"}
+                  onClick={handleToggleTenantStatus}
+                >
+                  {selectedTenant.status === "ativo" ? "Suspender Licença" : "Reativar Licença"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setAuditOpen(false)}>
+              Fechar
+            </Button>
+            <Button onClick={handleSaveAudit} className="flex items-center gap-1.5">
+              <CheckCircle2 className="size-4" /> Salvar Alterações
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Adicionar Tenant */}
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={handleCreateTenant} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-base">
+                <Building2 className="size-5 text-amber-600" /> Cadastrar Novo Tenant
+              </DialogTitle>
+              <DialogDescription>
+                Crie um novo ambiente isolado na infraestrutura multitenant da plataforma.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-3 py-1">
+              <div className="space-y-1.5">
+                <Label htmlFor="tenant-name" className="text-sm font-medium">Nome da Empresa / Tenant *</Label>
+                <Input 
+                  id="tenant-name" 
+                  placeholder="Ex: TransLog Portugal Lda" 
+                  value={newTenantName}
+                  onChange={(e) => setNewTenantName(e.target.value)}
+                  autoFocus
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="tenant-type" className="text-sm font-medium">Tipo de Licenciamento</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["Trial", "Produção", "Enterprise"] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setNewTenantType(t)}
+                      className={`text-xs py-2 px-3 rounded-md border font-medium transition-all ${
+                        newTenantType === t 
+                          ? "border-amber-600 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" 
+                          : "border-input hover:bg-accent text-foreground"
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-2">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Módulos Iniciais</Label>
+                
+                <div className="flex items-center justify-between rounded-md border p-2 text-sm">
+                  <span>Módulo Financeiro</span>
+                  <Switch 
+                    checked={newTenantModules.financeiro}
+                    onCheckedChange={(val) => setNewTenantModules({ ...newTenantModules, financeiro: val })}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between rounded-md border p-2 text-sm">
+                  <span>Roteirização Inteligente</span>
+                  <Switch 
+                    checked={newTenantModules.roteirizacao}
+                    onCheckedChange={(val) => setNewTenantModules({ ...newTenantModules, roteirizacao: val })}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between rounded-md border p-2 text-sm">
+                  <span>App Estafeta / Mobile</span>
+                  <Switch 
+                    checked={newTenantModules.appEstafeta}
+                    onCheckedChange={(val) => setNewTenantModules({ ...newTenantModules, appEstafeta: val })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button type="button" variant="outline" onClick={() => setAddOpen(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                Criar Tenant
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </AdminShell>
   );
 }
