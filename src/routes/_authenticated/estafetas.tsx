@@ -42,12 +42,28 @@ function Estafetas() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select(
-          "id, nome, telefone, carta_conducao, base, ativo, avatar_url, pode_otimizar, pode_inserir_em_rota_iniciada, iban, periodicidade_pagamento, valor_entrega, valor_recolha",
-        )
+        .select("*")
         .order("nome");
       if (error) throw error;
       return data;
+    },
+  });
+
+  const veiculos = useQuery({
+    queryKey: ["veiculos-estafeta-select"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("vehicles").select("id, matricula, marca, modelo").order("matricula");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const zonas = useQuery({
+    queryKey: ["zonas-estafeta-select"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("delivery_zones").select("id, nome, codigo").order("nome");
+      if (error) throw error;
+      return data ?? [];
     },
   });
 
@@ -284,6 +300,24 @@ function Estafetas() {
                     </Select>
                   </div>
 
+                  {selecionado.zona_tipo === "fixa" ? (
+                    <div className="space-y-1.5">
+                      <Label>Zona Fixa Atribuída</Label>
+                      <Select
+                        value={selecionado.zona_fixa_id ?? "nenhuma"}
+                        onValueChange={(v) => guardar.mutate({ id: selecionado.id, campos: { zona_fixa_id: v === "nenhuma" ? null : v } })}
+                      >
+                        <SelectTrigger><SelectValue placeholder="Selecione a zona fixa..." /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="nenhuma">Nenhuma zona vinculada</SelectItem>
+                          {(zonas.data ?? []).map((z) => (
+                            <SelectItem key={z.id} value={z.id}>{z.nome} {z.codigo ? `(${z.codigo})` : ""}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : null}
+
                   <InlineEditField label="Zonas autorizadas (descrição livre)" valor={selecionado.zonas_autorizadas ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { zonas_autorizadas: v } })} />
                 </div>
 
@@ -302,6 +336,23 @@ function Estafetas() {
                       onCheckedChange={(v) => guardar.mutate({ id: selecionado.id, campos: { tem_carrinha: v } })}
                     />
                   </div>
+
+                  <div className="space-y-1.5">
+                    <Label>Carrinha Vinculada / Atribuída</Label>
+                    <Select
+                      value={selecionado.veiculo_fixo_id ?? "nenhum"}
+                      onValueChange={(v) => guardar.mutate({ id: selecionado.id, campos: { veiculo_fixo_id: v === "nenhum" ? null : v } })}
+                    >
+                      <SelectTrigger><SelectValue placeholder="Selecione a carrinha..." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="nenhum">Nenhuma viatura atribuída</SelectItem>
+                        {(veiculos.data ?? []).map((v) => (
+                          <SelectItem key={v.id} value={v.id}>{v.matricula} — {v.marca} {v.modelo}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div className="flex items-center justify-between gap-3">
                     <Label htmlFor={`autoriza-veiculo-${selecionado.id}`}>Pode levar a viatura para casa</Label>
                     <Switch
@@ -350,16 +401,24 @@ function Estafetas() {
                     <Select value={selecionado.valor_parada_tipo ?? "global"} onValueChange={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_parada_tipo: v } })}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="global">Global (taxa única)</SelectItem>
-                        <SelectItem value="especifico">Específico (entrega/recolha separados)</SelectItem>
+                        <SelectItem value="global">Global (taxa única para qualquer parada)</SelectItem>
+                        <SelectItem value="especifico">Específico (entrega e recolha diferenciadas)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <InlineEditField label="Valor Entrega (€)" valor={selecionado.valor_entrega?.toString() ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_entrega: Number(v.replace(",", ".")) || null } })} />
-                    <InlineEditField label="Valor Recolha (€)" valor={selecionado.valor_recolha?.toString() ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_recolha: Number(v.replace(",", ".")) || null } })} />
-                  </div>
+                  {selecionado.valor_parada_tipo === "global" ? (
+                    <InlineEditField
+                      label="Valor Global por Parada (€)"
+                      valor={selecionado.valor_parada?.toString() ?? "0"}
+                      onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_parada: Number(v.replace(",", ".")) || 0 } })}
+                    />
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3">
+                      <InlineEditField label="Valor Entrega (€)" valor={selecionado.valor_entrega?.toString() ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_entrega: Number(v.replace(",", ".")) || null } })} />
+                      <InlineEditField label="Valor Recolha (€)" valor={selecionado.valor_recolha?.toString() ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { valor_recolha: Number(v.replace(",", ".")) || null } })} />
+                    </div>
+                  )}
 
                   <InlineEditField label="IBAN" valor={selecionado.iban ?? ""} onGuardar={(v) => guardar.mutate({ id: selecionado.id, campos: { iban: v } })} />
                 </div>
