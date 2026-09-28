@@ -16,6 +16,7 @@ import { Route as AuthenticatedCustosRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDefinicoesRouteImport } from './routes/_authenticated/definicoes'
 import { Route as AuthenticatedEstafetasRouteImport } from './routes/_authenticated/estafetas'
+import { Route as AuthenticatedGodRouteImport } from './routes/_authenticated/god'
 import { Route as AuthenticatedMapaRouteImport } from './routes/_authenticated/mapa'
 import { Route as AuthenticatedOcorrenciasRouteImport } from './routes/_authenticated/ocorrencias'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
@@ -73,6 +74,11 @@ const AuthenticatedDefinicoesRoute = AuthenticatedDefinicoesRouteImport.update({
 const AuthenticatedEstafetasRoute = AuthenticatedEstafetasRouteImport.update({
   id: '/estafetas',
   path: '/estafetas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedGodRoute = AuthenticatedGodRouteImport.update({
+  id: '/god',
+  path: '/god',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMapaRoute = AuthenticatedMapaRouteImport.update({
@@ -207,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/definicoes': typeof AuthenticatedDefinicoesRoute
   '/estafetas': typeof AuthenticatedEstafetasRoute
+  '/god': typeof AuthenticatedGodRoute
   '/mapa': typeof AuthenticatedMapaRoute
   '/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/definicoes': typeof AuthenticatedDefinicoesRoute
   '/estafetas': typeof AuthenticatedEstafetasRoute
+  '/god': typeof AuthenticatedGodRoute
   '/mapa': typeof AuthenticatedMapaRoute
   '/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
@@ -272,6 +280,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/definicoes': typeof AuthenticatedDefinicoesRoute
   '/_authenticated/estafetas': typeof AuthenticatedEstafetasRoute
+  '/_authenticated/god': typeof AuthenticatedGodRoute
   '/_authenticated/mapa': typeof AuthenticatedMapaRoute
   '/_authenticated/ocorrencias': typeof AuthenticatedOcorrenciasRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
@@ -306,6 +315,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/definicoes'
     | '/estafetas'
+    | '/god'
     | '/mapa'
     | '/ocorrencias'
     | '/relatorios'
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/definicoes'
     | '/estafetas'
+    | '/god'
     | '/mapa'
     | '/ocorrencias'
     | '/relatorios'
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/definicoes'
     | '/_authenticated/estafetas'
+    | '/_authenticated/god'
     | '/_authenticated/mapa'
     | '/_authenticated/ocorrencias'
     | '/_authenticated/relatorios'
@@ -453,6 +465,13 @@ declare module '@tanstack/react-router' {
       path: '/estafetas'
       fullPath: '/estafetas'
       preLoaderRoute: typeof AuthenticatedEstafetasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/god': {
+      id: '/_authenticated/god'
+      path: '/god'
+      fullPath: '/god'
+      preLoaderRoute: typeof AuthenticatedGodRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/mapa': {
@@ -650,6 +669,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDefinicoesRoute: typeof AuthenticatedDefinicoesRoute
   AuthenticatedEstafetasRoute: typeof AuthenticatedEstafetasRoute
+  AuthenticatedGodRoute: typeof AuthenticatedGodRoute
   AuthenticatedMapaRoute: typeof AuthenticatedMapaRoute
   AuthenticatedOcorrenciasRoute: typeof AuthenticatedOcorrenciasRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
@@ -674,6 +694,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDefinicoesRoute: AuthenticatedDefinicoesRoute,
   AuthenticatedEstafetasRoute: AuthenticatedEstafetasRoute,
+  AuthenticatedGodRoute: AuthenticatedGodRoute,
   AuthenticatedMapaRoute: AuthenticatedMapaRoute,
   AuthenticatedOcorrenciasRoute: AuthenticatedOcorrenciasRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,

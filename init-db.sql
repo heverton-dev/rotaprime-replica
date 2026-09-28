@@ -471,3 +471,11 @@ UPDATE public.delivery_routes SET estafeta_id = (SELECT id FROM auth.users WHERE
 WHERE nome = 'Lisboa Centro - Manhã';
 UPDATE public.vehicles SET estafeta_id = (SELECT id FROM auth.users WHERE email='entregador@ctt.com') WHERE matricula='AA-12-BB';
 -- >>> FIM: 20260925175948_a588e0fb-de57-4b3b-b7ff-cfd27b52c8b8.sql <<<
+
+
+-- Autorizacao de Base
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS base_tipo text DEFAULT 'empresa' CHECK (base_tipo IN ('empresa', 'residencia'));
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS autorizado_levar_veiculo boolean DEFAULT false;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS residencia_endereco text;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS residencia_lat numeric;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS residencia_lng numeric;

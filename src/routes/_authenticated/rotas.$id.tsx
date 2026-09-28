@@ -162,6 +162,7 @@ function DetalheRota() {
       titulo: `#${s.ordem} ${s.cliente}`,
       subtitulo: s.morada,
       cor: corDoEstado(s.estado),
+      ordem: s.ordem,
     }));
 
   const estadoRota = rota.data
@@ -205,6 +206,24 @@ function DetalheRota() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const reordenarManual = useMutation({
+    mutationFn: async ({ de, para }: { de: number; para: number }) => {
+      if (de === para) return;
+      const nova = Array.from(lista);
+      const [removido] = nova.splice(de, 1);
+      nova.splice(para, 0, removido!);
+      for (let i = 0; i < nova.length; i++) {
+        if (nova[i]!.ordem !== i + 1) {
+          await supabase.from("stops").update({ ordem: i + 1 }).eq("id", nova[i]!.id);
+        }
+      }
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["paradas", id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   return (
     <AdminShell
       titulo={rota.data?.nome ?? "Rota"}
@@ -217,189 +236,161 @@ function DetalheRota() {
         <>
           <Button variant="outline" asChild>
             <Link to="/rotas">
-              <ArrowLeft className="size-4" /> Rotas
+              <ArrowLeft className="mr-2 size-4" /> Voltar
             </Link>
           </Button>
           <Button onClick={() => otimizar.mutate()} disabled={otimizar.isPending}>
-            Otimizar ordem
+            Otimizar Distâncias
           </Button>
         </>
       }
     >
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle className="text-base">Percurso</CardTitle>
-            {estadoRota ? <StatusBadge label={estadoRota.label} tone={estadoRota.tone} /> : null}
-          </CardHeader>
-          <CardContent>
-            {pontos.length ? (
-              <FleetMap pontos={pontos} ligar altura={360} />
-            ) : (
-              <p className="py-10 text-center text-sm text-muted-foreground">
-                Nenhuma parada localizada no mapa.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+      <div className="flex flex-col lg:flex-row gap-4 h-[calc(100vh-140px)]">
+        {/* Lado Esquerdo - Detalhes e Lista */}
+        <div className="flex-1 lg:w-[450px] lg:max-w-md flex flex-col gap-4 overflow-y-auto pr-1 pb-4">
+          <Card className="shrink-0">
+            <CardHeader className="flex-row items-center justify-between pb-3">
+              <CardTitle className="text-base">Definições da rota</CardTitle>
+              {estadoRota ? <StatusBadge label={estadoRota.label} tone={estadoRota.tone} /> : null}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-1.5">
+                <Label>Estafeta</Label>
+                <Select
+                  value={rota.data?.estafeta_id ?? "nenhum"}
+                  onValueChange={(v) => atualizarRota.mutate({ estafeta_id: v === "nenhum" ? null : v })}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="nenhum">Sem atribuição</SelectItem>
+                    {(perfis.data ?? []).map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.nome || "Sem nome"}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Carrinha</Label>
+                <Select
+                  value={rota.data?.vehicle_id ?? "nenhum"}
+                  onValueChange={(v) => atualizarRota.mutate({ vehicle_id: v === "nenhum" ? null : v })}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="nenhum">Sem atribuição</SelectItem>
+                    {(veiculos.data ?? []).map((v) => (
+                      <SelectItem key={v.id} value={v.id}>{v.matricula}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Estado</Label>
+                <Select
+                  value={rota.data?.estado ?? "planeada"}
+                  onValueChange={(v) => atualizarRota.mutate({ estado: v })}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(ROUTE_ESTADOS).map(([k, val]) => (
+                      <SelectItem key={k} value={k}>{val.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Definições da rota</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Estafeta</Label>
-              <Select
-                value={rota.data?.estafeta_id ?? "nenhum"}
-                onValueChange={(v) =>
-                  atualizarRota.mutate({ estafeta_id: v === "nenhum" ? null : v })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="nenhum">Sem atribuição</SelectItem>
-                  {(perfis.data ?? []).map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.nome || "Sem nome"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Carrinha</Label>
-              <Select
-                value={rota.data?.vehicle_id ?? "nenhum"}
-                onValueChange={(v) =>
-                  atualizarRota.mutate({ vehicle_id: v === "nenhum" ? null : v })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="nenhum">Sem atribuição</SelectItem>
-                  {(veiculos.data ?? []).map((v) => (
-                    <SelectItem key={v.id} value={v.id}>
-                      {v.matricula}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Estado</Label>
-              <Select
-                value={rota.data?.estado ?? "planeada"}
-                onValueChange={(v) => atualizarRota.mutate({ estado: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(ROUTE_ESTADOS).map(([k, val]) => (
-                    <SelectItem key={k} value={k}>
-                      {val.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="mt-4">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">Auditoria das paradas</CardTitle>
-          {selecionadas.length > 0 && (
-             <Button variant="secondary" size="sm" onClick={() => setModalTransferir(true)}>
-                Transferir ({selecionadas.length})
-             </Button>
-          )}
-        </CardHeader>
-        <CardContent className="divide-y divide-border p-0">
-          {lista.map((s) => {
-            const e = STOP_ESTADOS[s.estado as keyof typeof STOP_ESTADOS];
-            const permanencia = minutosEntre(s.iniciada_em, s.concluida_em);
-            const excedeu = permanencia != null && permanencia > SLA_PARADA_MIN;
-            return (
-              <div
-                key={s.id}
-                className="flex items-start gap-3 px-4 py-4"
-              >
-                <div className="pt-1">
-                  <Checkbox 
-                     checked={selecionadas.includes(s.id)}
-                     onCheckedChange={(c) => setSelecionadas(curr => c ? [...curr, s.id] : curr.filter(x => x !== s.id))}
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">
-                    #{s.ordem} {s.cliente}{" "}
-                    <span className="font-normal text-muted-foreground">
-                      · {s.tipo === "recolha" ? "Recolha" : "Entrega"} · {s.objetos} objeto(s)
-                    </span>
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {s.morada} {s.codigo_postal ? `· ${s.codigo_postal}` : ""}
-                  </p>
-                  {s.motivo_insucesso ? (
-                    <p className="mt-1 text-xs text-destructive">Insucesso: {s.motivo_insucesso}</p>
-                  ) : null}
-                  {s.assinatura_nome ? (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Comprovativo assinado por {s.assinatura_nome}
-                      {s.prova_em ? ` · ${new Date(s.prova_em).toLocaleString("pt-PT")}` : ""}
-                      {s.prova_lat != null && s.prova_lng != null
-                        ? ` · ${s.prova_lat.toFixed(5)}, ${s.prova_lng.toFixed(5)}`
-                        : ""}
-                    </p>
-                  ) : null}
-                  {s.foto_url || s.assinatura_img ? (
-                    <div className="mt-2 flex gap-2">
-                      {s.foto_url ? (
-                        <a href={s.foto_url} target="_blank" rel="noreferrer">
-                          <img
-                            src={s.foto_url}
-                            alt="Fotografia do comprovativo"
-                            className="h-16 w-16 rounded border border-border object-cover"
-                          />
-                        </a>
+          <Card className="shrink-0">
+            <CardHeader className="flex flex-row items-center justify-between sticky top-0 bg-card z-10 rounded-t-lg shadow-sm pb-3">
+              <CardTitle className="text-base">Auditoria e Paradas</CardTitle>
+              {selecionadas.length > 0 && (
+                <Button variant="secondary" size="sm" onClick={() => setModalTransferir(true)}>
+                  Transferir ({selecionadas.length})
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="divide-y divide-border p-0">
+              {lista.map((s, index) => {
+                const e = STOP_ESTADOS[s.estado as keyof typeof STOP_ESTADOS];
+                const permanencia = minutosEntre(s.iniciada_em, s.concluida_em);
+                const excedeu = permanencia != null && permanencia > SLA_PARADA_MIN;
+                return (
+                  <div
+                    key={s.id}
+                    draggable={!reordenarManual.isPending && !otimizar.isPending}
+                    onDragStart={(ev) => {
+                      ev.dataTransfer.setData("text/plain", index.toString());
+                      ev.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragOver={(ev) => { ev.preventDefault(); ev.dataTransfer.dropEffect = "move"; }}
+                    onDrop={(ev) => {
+                      ev.preventDefault();
+                      const fromIdx = parseInt(ev.dataTransfer.getData("text/plain"), 10);
+                      if (!isNaN(fromIdx) && fromIdx !== index) {
+                         reordenarManual.mutate({ de: fromIdx, para: index });
+                      }
+                    }}
+                    className="flex items-start gap-3 px-4 py-4 cursor-move hover:bg-accent/30 active:cursor-grabbing transition-colors"
+                  >
+                    <div className="pt-1">
+                      <Checkbox 
+                        checked={selecionadas.includes(s.id)}
+                        onCheckedChange={(c) => setSelecionadas(curr => c ? [...curr, s.id] : curr.filter(x => x !== s.id))}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 pointer-events-none">
+                      <p className="text-sm font-semibold">
+                        #{s.ordem} {s.cliente}{" "}
+                        <span className="font-normal text-muted-foreground">
+                          · {s.tipo === "recolha" ? "Recolha" : "Entrega"} · {s.objetos} obj.
+                        </span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {s.morada} {s.codigo_postal ? `· ${s.codigo_postal}` : ""}
+                      </p>
+                      {s.motivo_insucesso ? (
+                        <p className="mt-1 text-xs text-destructive">Insucesso: {s.motivo_insucesso}</p>
                       ) : null}
-                      {s.assinatura_img ? (
-                        <img
-                          src={s.assinatura_img}
-                          alt="Assinatura do destinatário"
-                          className="h-16 w-32 rounded border border-border bg-card object-contain"
-                        />
+                      {s.assinatura_nome ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Comprovativo assinado por {s.assinatura_nome}
+                        </p>
+                      ) : null}
+                      {s.foto_url || s.assinatura_img ? (
+                        <div className="mt-2 flex gap-2 pointer-events-auto">
+                          {s.foto_url && <a href={s.foto_url} target="_blank" rel="noreferrer"><img src={s.foto_url} alt="Comprovativo" className="h-16 w-16 rounded border border-border object-cover" /></a>}
+                          {s.assinatura_img && <img src={s.assinatura_img} alt="Assinatura" className="h-16 w-32 rounded border border-border bg-card object-contain" />}
+                        </div>
                       ) : null}
                     </div>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 items-center gap-3 text-xs">
-                  <span className="text-muted-foreground">
-                    {hora(s.iniciada_em)} → {hora(s.concluida_em)}
-                  </span>
-                  {permanencia != null ? (
-                    <StatusBadge
-                      label={`${permanencia} min`}
-                      tone={excedeu ? "warning" : "muted"}
-                    />
-                  ) : null}
-                  <StatusBadge label={e?.label ?? s.estado} tone={e?.tone ?? "muted"} />
-                </div>
-              </div>
-            );
-          })}
-          {lista.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">Esta rota não tem paradas.</p>
-          ) : null}
-        </CardContent>
-      </Card>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <StatusBadge label={e?.label ?? s.estado} tone={e?.tone ?? "muted"} />
+                      {permanencia != null ? (
+                        <span className="text-[10px] text-muted-foreground font-semibold">
+                          {permanencia} min {excedeu && "(excedeu SLA)"}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+              {lista.length === 0 ? <p className="p-6 text-sm text-muted-foreground">Sem paradas.</p> : null}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Lado Direito - Mapa */}
+        <div className="flex-1 min-h-[400px] lg:h-full rounded-md border bg-card overflow-hidden">
+           {pontos.length ? (
+             <FleetMap pontos={pontos} ligar altura="100%" />
+           ) : (
+             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+               Nenhuma parada localizada no mapa.
+             </div>
+           )}
+        </div>
+      </div>
 
       <Modal
         aberto={modalTransferir}

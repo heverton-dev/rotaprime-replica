@@ -9,6 +9,7 @@ import {
   Settings,
   Route as RouteIcon,
   Smartphone,
+  ShieldAlert,
   Truck,
   Users,
   Wallet,
@@ -136,6 +137,13 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
     id: "sistema",
     titulo: "Sistema",
     itens: [
+      {
+        to: "/god",
+        label: "God Environment",
+        descricao: "Manutenção, Mocks e Permissões Globais",
+        icon: ShieldAlert,
+        papeis: ["god"],
+      },
       {
         to: "/definicoes",
         label: "Definições",

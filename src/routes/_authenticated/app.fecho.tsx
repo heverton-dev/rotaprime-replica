@@ -116,8 +116,33 @@ function FechoCego() {
                 <h3 className="font-semibold text-lg text-success">Fecho Validado!</h3>
                 <p className="text-sm text-muted-foreground">O seu registo operacional coincide com o sistema.</p>
               </div>
-              <Button variant="outline" className="mt-4" onClick={() => nav({ to: "/app" })}>
-                Voltar à App
+              <Button 
+                className="mt-4 w-full"
+                onClick={async () => {
+                  if (!user) return;
+                  const { data: perfil } = await supabase
+                    .from("profiles")
+                    .select("base_tipo, autorizado_levar_veiculo, residencia_lat, residencia_lng")
+                    .eq("id", user.id)
+                    .single();
+                  
+                  let lat = 38.7223; // Coordenada base empresa default
+                  let lng = -9.1393;
+                  
+                  if (perfil?.base_tipo === 'residencia' && perfil?.autorizado_levar_veiculo && perfil.residencia_lat && perfil.residencia_lng) {
+                    lat = perfil.residencia_lat;
+                    lng = perfil.residencia_lng;
+                    toast.info("Rota definida para a sua Residência autorizada.");
+                  } else {
+                    toast.info("Rota definida para o Pátio da Empresa.");
+                  }
+
+                  // Abrir GPS
+                  window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, "_blank");
+                  nav({ to: "/app" });
+                }}
+              >
+                Concluir Dia e Retornar à Base
               </Button>
             </CardContent>
           </Card>

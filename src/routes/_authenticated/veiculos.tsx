@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import {
   Select,
   SelectContent,
@@ -19,20 +20,13 @@ import {
 } from "@/components/ui/select";
 import { VEHICLE_ESTADOS } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
+import { Eye } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/veiculos")({
   head: () => ({
     meta: [
       { title: "Carrinhas e manutenção — Prime Router" },
-      {
-        name: "description",
-        content: "Atribuição de carrinhas a estafetas, quilómetros e pedidos de manutenção.",
-      },
-      { property: "og:title", content: "Carrinhas e manutenção — Prime Router" },
-      {
-        property: "og:description",
-        content: "Atribuição de carrinhas, quilómetros e pedidos de manutenção.",
-      },
+      { name: "description", content: "Frota, quilómetros e pedidos de manutenção." },
     ],
   }),
   component: Veiculos,
@@ -41,17 +35,19 @@ export const Route = createFileRoute("/_authenticated/veiculos")({
 function Veiculos() {
   const qc = useQueryClient();
   const { user } = useAuth();
+  
   const [matricula, setMatricula] = useState("");
   const [modelo, setModelo] = useState("");
   const [km, setKm] = useState("0");
   const [aberto, setAberto] = useState(false);
+  const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
 
   const veiculos = useQuery({
     queryKey: ["veiculos-lista"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("vehicles")
-        .select("id, matricula, modelo, estado, km, proxima_manutencao, estafeta_id")
+        .select("*")
         .order("matricula");
       if (error) throw error;
       return data;
@@ -59,9 +55,13 @@ function Veiculos() {
   });
 
   const estafetas = useQuery({
-    queryKey: ["perfis"],
+    queryKey: ["estafetas-frota"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("id, nome").order("nome");
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, nome")
+        .eq("ativo", true)
+        .order("nome");
       if (error) throw error;
       return data;
     },
@@ -72,7 +72,7 @@ function Veiculos() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("maintenance_requests")
-        .select("id, vehicle_id, descricao, estado, created_at")
+        .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -81,17 +81,19 @@ function Veiculos() {
 
   const criar = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
-        .from("vehicles")
-        .insert({ matricula, modelo, km: Number(km) || 0 });
+      const { error } = await supabase.from("vehicles").insert({
+        matricula: matricula.toUpperCase(),
+        modelo,
+        km: Number(km) || 0,
+      });
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Carrinha registada.");
+      toast.success("Veículo registado.");
+      setAberto(false);
       setMatricula("");
       setModelo("");
       setKm("0");
-      setAberto(false);
       void qc.invalidateQueries({ queryKey: ["veiculos-lista"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -127,6 +129,9 @@ function Veiculos() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const selecionado = veiculos.data?.find(v => v.id === selecionadoId);
+  const pedidosSelecionado = (manutencoes.data ?? []).filter(m => m.vehicle_id === selecionado?.id);
+
   return (
     <AdminShell
       titulo="Carrinhas"
@@ -141,72 +146,110 @@ function Veiculos() {
             titulo="Registar carrinha"
             rodape={
               <>
-                <Button
-                  variant="outline"
-                  onClick={() => setAberto(false)}
-                  disabled={criar.isPending}
-                >
+                <Button variant="outline" onClick={() => setAberto(false)} disabled={criar.isPending}>
                   Cancelar
                 </Button>
-                <Button disabled={!matricula || criar.isPending} onClick={() => criar.mutate()}>
+                <Button onClick={() => criar.mutate()} disabled={!matricula || criar.isPending}>
                   Guardar
                 </Button>
               </>
             }
           >
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="mat">Matrícula</Label>
+                <Label htmlFor="matricula">Matrícula</Label>
                 <Input
-                  id="mat"
+                  id="matricula"
+                  placeholder="AA-00-00"
                   value={matricula}
                   onChange={(e) => setMatricula(e.target.value.toUpperCase())}
-                  placeholder="AA-00-BB"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="mod">Modelo</Label>
-                <Input id="mod" value={modelo} onChange={(e) => setModelo(e.target.value)} />
+                <Label htmlFor="modelo">Marca e Modelo</Label>
+                <Input
+                  id="modelo"
+                  placeholder="Peugeot Partner"
+                  value={modelo}
+                  onChange={(e) => setModelo(e.target.value)}
+                />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="km">Quilómetros</Label>
-                <Input id="km" type="number" value={km} onChange={(e) => setKm(e.target.value)} />
+                <Label htmlFor="km">Quilómetros atuais</Label>
+                <Input
+                  id="km"
+                  type="number"
+                  value={km}
+                  onChange={(e) => setKm(e.target.value)}
+                />
               </div>
             </div>
           </Modal>
         </>
       }
     >
-      <div className="grid gap-4 md:grid-cols-2">
-        {(veiculos.data ?? []).map((v) => {
-          const e = VEHICLE_ESTADOS[v.estado as keyof typeof VEHICLE_ESTADOS];
-          const pedidos = (manutencoes.data ?? []).filter((m) => m.vehicle_id === v.id);
-          return (
-            <Card key={v.id}>
-              <CardHeader className="flex-row items-start justify-between gap-3">
-                <div>
-                  <CardTitle className="text-base">{v.matricula}</CardTitle>
-                  <p className="text-sm text-muted-foreground">{v.modelo || "Sem modelo"}</p>
-                </div>
-                <StatusBadge label={e?.label ?? v.estado} tone={e?.tone ?? "muted"} />
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Quilómetros</span>
-                  <span className="numeric-data">{v.km.toLocaleString("pt-PT")} km</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Próxima manutenção</span>
-                  <span className="numeric-data">{v.proxima_manutencao ?? "—"}</span>
-                </div>
+      <div className="rounded-md border bg-card">
+        <Table>
+           <TableHeader>
+             <TableRow>
+               <TableHead>Matrícula / Modelo</TableHead>
+               <TableHead>Estado Operacional</TableHead>
+               <TableHead>Condutor Atribuído</TableHead>
+               <TableHead>Quilómetros</TableHead>
+               <TableHead className="text-right">Ação</TableHead>
+             </TableRow>
+           </TableHeader>
+           <TableBody>
+             {(veiculos.data ?? []).map((v) => {
+                const e = VEHICLE_ESTADOS[v.estado as keyof typeof VEHICLE_ESTADOS];
+                const est = (estafetas.data ?? []).find(p => p.id === v.estafeta_id);
+                return (
+                  <TableRow key={v.id} className="cursor-pointer hover:bg-accent/50" onClick={() => setSelecionadoId(v.id)}>
+                    <TableCell>
+                       <p className="font-semibold text-base">{v.matricula}</p>
+                       <p className="text-xs text-muted-foreground">{v.modelo || "Sem modelo"}</p>
+                    </TableCell>
+                    <TableCell>
+                       <StatusBadge label={e?.label ?? v.estado} tone={e?.tone ?? "muted"} />
+                    </TableCell>
+                    <TableCell>
+                       <p className="text-sm">{est?.nome ?? "Livre / Sem Atribuição"}</p>
+                    </TableCell>
+                    <TableCell>
+                       <p className="text-sm numeric-data">{v.km.toLocaleString("pt-PT")} km</p>
+                    </TableCell>
+                    <TableCell className="text-right">
+                       <Button variant="ghost" size="icon" onClick={(ev) => { ev.stopPropagation(); setSelecionadoId(v.id); }}>
+                         <Eye className="size-4 text-muted-foreground" />
+                       </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+             })}
+             {(veiculos.data ?? []).length === 0 && (
+                <TableRow>
+                   <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">Nenhuma carrinha registada.</TableCell>
+                </TableRow>
+             )}
+           </TableBody>
+        </Table>
+      </div>
 
+      <Sheet open={!!selecionadoId} onOpenChange={(v) => !v && setSelecionadoId(null)}>
+         <SheetContent className="w-full sm:max-w-md overflow-y-auto">
+            <SheetHeader className="mb-6">
+               <SheetTitle>Ficha da Viatura {selecionado?.matricula}</SheetTitle>
+               <SheetDescription>Gestão de atribuição, estado e ocorrências da carrinha.</SheetDescription>
+            </SheetHeader>
+            {selecionado && (
+              <div className="space-y-6 pb-8">
                 <div className="space-y-1.5">
-                  <Label>Estafeta atribuído</Label>
+                  <Label>Condutor atribuído</Label>
                   <Select
-                    value={v.estafeta_id ?? "nenhum"}
+                    value={selecionado.estafeta_id ?? "nenhum"}
                     onValueChange={(val) =>
                       atualizar.mutate({
-                        id: v.id,
+                        id: selecionado.id,
                         campos: { estafeta_id: val === "nenhum" ? null : val },
                       })
                     }
@@ -217,52 +260,59 @@ function Veiculos() {
                     <SelectContent>
                       <SelectItem value="nenhum">Sem atribuição</SelectItem>
                       {(estafetas.data ?? []).map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.nome || "Sem nome"}
-                        </SelectItem>
+                        <SelectItem key={p.id} value={p.id}>{p.nome || "Sem nome"}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Estado</Label>
+                  <Label>Estado Operacional</Label>
                   <Select
-                    value={v.estado}
-                    onValueChange={(val) => atualizar.mutate({ id: v.id, campos: { estado: val } })}
+                    value={selecionado.estado}
+                    onValueChange={(val) => atualizar.mutate({ id: selecionado.id, campos: { estado: val } })}
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {Object.entries(VEHICLE_ESTADOS).map(([k, val]) => (
-                        <SelectItem key={k} value={k}>
-                          {val.label}
-                        </SelectItem>
+                        <SelectItem key={k} value={k}>{val.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
+                
+                <div className="flex justify-between border-t border-border pt-4">
+                  <span className="text-sm font-medium">Quilometragem</span>
+                  <span className="text-sm numeric-data">{selecionado.km.toLocaleString("pt-PT")} km</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm font-medium">Próxima Manutenção</span>
+                  <span className="text-sm numeric-data">{selecionado.proxima_manutencao ?? "Não definida"}</span>
+                </div>
 
                 <ManutencaoForm
-                  onSubmit={(descricao) => pedirManutencao.mutate({ vehicle_id: v.id, descricao })}
+                  onSubmit={(descricao) => pedirManutencao.mutate({ vehicle_id: selecionado.id, descricao })}
                 />
 
-                {pedidos.length > 0 ? (
-                  <ul className="space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
-                    {pedidos.slice(0, 3).map((m) => (
-                      <li key={m.id} className="flex justify-between gap-2">
-                        <span className="truncate">{m.descricao}</span>
-                        <span className="shrink-0 font-semibold">{m.estado}</span>
-                      </li>
-                    ))}
-                  </ul>
+                {pedidosSelecionado.length > 0 ? (
+                  <div className="space-y-2 border-t border-border pt-4">
+                    <Label>Histórico de Pedidos de Oficina</Label>
+                    <ul className="space-y-1 text-xs text-muted-foreground">
+                      {pedidosSelecionado.slice(0, 5).map((m) => (
+                        <li key={m.id} className="flex justify-between gap-2 bg-muted/50 p-2 rounded">
+                          <span className="truncate">{m.descricao}</span>
+                          <span className="shrink-0 font-semibold">{m.estado}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ) : null}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+              </div>
+            )}
+         </SheetContent>
+      </Sheet>
     </AdminShell>
   );
 }
@@ -270,24 +320,25 @@ function Veiculos() {
 function ManutencaoForm({ onSubmit }: { onSubmit: (descricao: string) => void }) {
   const [texto, setTexto] = useState("");
   return (
-    <div className="space-y-2 border-t border-border pt-3">
-      <Label>Acionar manutenção</Label>
+    <div className="space-y-3 border-t border-border pt-4">
+      <Label>Acionar Assistência / Manutenção</Label>
       <Textarea
         rows={2}
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
-        placeholder="Descreva a avaria ou revisão necessária"
+        placeholder="Descreva a avaria, furo ou revisão..."
       />
       <Button
         variant="secondary"
         size="sm"
+        className="w-full"
         disabled={!texto.trim()}
         onClick={() => {
           onSubmit(texto.trim());
           setTexto("");
         }}
       >
-        Abrir pedido
+        Pedir Manutenção
       </Button>
     </div>
   );

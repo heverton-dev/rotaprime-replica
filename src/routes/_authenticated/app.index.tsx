@@ -9,6 +9,7 @@ import { FleetMap, type MapPonto } from "@/components/FleetMap";
 import { corDoEstado } from "@/shared/tones";
 import { KpiStrip, StatusBadge } from "@/shared";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { STOP_ESTADOS, euro, distanciaM } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
@@ -104,6 +105,7 @@ function RotaDoDia() {
       titulo: `#${s.ordem} ${s.cliente}`,
       subtitulo: s.morada,
       cor: corDoEstado(s.estado),
+      ordem: s.ordem,
     }));
 
   async function sincronizar() {
@@ -229,37 +231,62 @@ function RotaDoDia() {
             </div>
           ) : null}
 
-          <div className="space-y-2">
-            {lista.map((s) => {
-              const e = STOP_ESTADOS[s.estado as keyof typeof STOP_ESTADOS];
+          <Tabs defaultValue="pendentes" className="space-y-4">
+            <TabsList className="w-full h-auto grid grid-cols-3">
+              <TabsTrigger value="pendentes" className="py-2 text-xs">Pendentes ({lista.filter(s => s.estado === "pendente").length})</TabsTrigger>
+              <TabsTrigger value="concluidas" className="py-2 text-xs">Concluídas ({concluidas})</TabsTrigger>
+              <TabsTrigger value="devolucoes" className="py-2 text-xs">Devoluções ({lista.filter(s => s.estado === "insucesso").length})</TabsTrigger>
+            </TabsList>
+
+            {["pendentes", "concluidas", "devolucoes"].map((tab) => {
+              const filtradas = lista.filter(s => {
+                 if (tab === "pendentes") return s.estado === "pendente";
+                 if (tab === "concluidas") return s.estado === "concluida";
+                 if (tab === "devolucoes") return s.estado === "insucesso";
+                 return false;
+              });
+
               return (
-                <Link
-                  key={s.id}
-                  to="/app/parada/$id"
-                  params={{ id: s.id }}
-                  className="block rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:bg-accent"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">
-                        #{s.ordem} {s.cliente}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {s.morada} {s.codigo_postal ? `· ${s.codigo_postal}` : ""}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {s.tipo === "recolha" ? "Recolha" : "Entrega"} · {s.objetos} objeto(s)
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <StatusBadge label={e?.label ?? s.estado} tone={e?.tone ?? "muted"} />
-                      <ChevronRight className="size-4 text-muted-foreground" />
-                    </div>
-                  </div>
-                </Link>
+                <TabsContent key={tab} value={tab} className="space-y-2 mt-0">
+                  {filtradas.map((s) => {
+                    const e = STOP_ESTADOS[s.estado as keyof typeof STOP_ESTADOS];
+                    const isRecolha = s.tipo === "recolha";
+                    return (
+                      <Link
+                        key={s.id}
+                        to="/app/parada/$id"
+                        params={{ id: s.id }}
+                        className={`block rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-accent ${isRecolha ? 'border-l-4 border-l-orange-500 border-y-border border-r-border' : 'border-l-4 border-l-blue-500 border-y-border border-r-border'}`}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">
+                              #{s.ordem} {s.cliente}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {s.morada} {s.codigo_postal ? `· ${s.codigo_postal}` : ""}
+                            </p>
+                            <p className={`mt-1 text-xs font-medium ${isRecolha ? 'text-orange-600' : 'text-blue-600'}`}>
+                              {isRecolha ? "📦 Logística Inversa (Recolha)" : "🚚 Entrega Normal"} · {s.objetos} objeto(s)
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <StatusBadge label={e?.label ?? s.estado} tone={e?.tone ?? "muted"} />
+                            <ChevronRight className="size-4 text-muted-foreground" />
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                  {filtradas.length === 0 && (
+                     <div className="py-8 text-center text-sm text-muted-foreground border border-dashed rounded-lg">
+                        Sem encomendas nesta aba.
+                     </div>
+                  )}
+                </TabsContent>
               );
             })}
-          </div>
+          </Tabs>
         </>
       )}
     </MobileShell>
