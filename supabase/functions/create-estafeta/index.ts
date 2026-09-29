@@ -23,6 +23,31 @@ serve(async (req) => {
       throw new Error("Email, senha e nome são obrigatórios.");
     }
 
+    // 1. Verifica limites da assinatura ativa antes de criar o estafeta
+    const { data: subData } = await supabaseClient
+      .from("empresa_subscriptions")
+      .select("plano, max_estafetas, status")
+      .eq("status", "ativo")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const maxEstafetas = subData?.max_estafetas ?? 5;
+    const plano = subData?.plano ?? "starter";
+
+    const { count: totalEstafetas, error: countError } = await supabaseClient
+      .from("user_roles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "estafeta");
+
+    if (countError) throw countError;
+
+    if ((totalEstafetas ?? 0) >= maxEstafetas) {
+      throw new Error(
+        `Limite de estafetas atingido para o Plano ${plano.toUpperCase()} (${totalEstafetas}/${maxEstafetas}). Faça upgrade para adicionar mais motoristas.`
+      );
+    }
+
     // Cria o utilizador com email confirmado automaticamente
     const { data: userAuth, error: authError } = await supabaseClient.auth.admin.createUser({
       email,

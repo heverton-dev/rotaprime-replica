@@ -38,6 +38,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { ROLE_LABELS, TIME_TIPOS, hora } from "@/lib/domain";
 import { useAuth } from "@/lib/auth";
+import { useSubscription } from "@/lib/subscription";
+import { UpgradeModal } from "@/components/subscription/UpgradeModal";
 
 export const Route = createFileRoute("/_authenticated/estafetas")({
   head: () => ({
@@ -52,6 +54,9 @@ export const Route = createFileRoute("/_authenticated/estafetas")({
 function Estafetas() {
   const qc = useQueryClient();
   const { isGod } = useAuth();
+  const subscription = useSubscription();
+  const [modalUpgradeAberto, setModalUpgradeAberto] = useState(false);
+  const [motivoUpgrade, setMotivoUpgrade] = useState("");
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
   const [abertoNovo, setAbertoNovo] = useState(false);
   const [novoEmail, setNovoEmail] = useState("");
@@ -288,7 +293,16 @@ function Estafetas() {
           principal={{
             label: "Adicionar Estafeta",
             icone: <Plus className="size-4" />,
-            onClick: () => setAbertoNovo(true),
+            onClick: () => {
+              if (subscription.isLimitReached) {
+                setMotivoUpgrade(
+                  `Atingiu o limite de ${subscription.maxEstafetas} estafetas do Plano ${subscription.plano.toUpperCase()}. Atualize para o Plano PRO para cadastrar mais motoristas.`
+                );
+                setModalUpgradeAberto(true);
+              } else {
+                setAbertoNovo(true);
+              }
+            },
           }}
           secundarias={[
             {
@@ -299,14 +313,37 @@ function Estafetas() {
             {
               label: "Exportar PDF",
               icone: <FileDown className="size-4 text-primary" />,
-              onClick: () => void exportarPdf(),
+              onClick: () => {
+                if (!subscription.podeExportarPdf) {
+                  setMotivoUpgrade(
+                    "A exportação corporativa de relatórios e comprovativos em PDF com carimbo e hash SHA-256 é exclusiva do Plano PRO."
+                  );
+                  setModalUpgradeAberto(true);
+                  return;
+                }
+                void exportarPdf();
+              },
             },
           ]}
         />
       }
     >
+      <UpgradeModal
+        open={modalUpgradeAberto}
+        onOpenChange={setModalUpgradeAberto}
+        motivo={motivoUpgrade}
+        onSelecionarPlano={(p) => {
+          if (isGod) {
+            void subscription.alterarPlano.mutate({ plano: p });
+          } else {
+            toast.info("Solicitação de upgrade registrada. Entre em contato com o suporte ou gestor da conta.");
+          }
+        }}
+      />
+
       <Modal
         aberto={abertoNovo}
+
         onAbertoChange={setAbertoNovo}
         titulo="Criar Acesso Corporativo"
         variante="painel"
@@ -383,6 +420,15 @@ function Estafetas() {
         <KpiStrip
           ariaLabel="Indicadores da equipa"
           itens={[
+            {
+              label: `Plano ${subscription.plano.toUpperCase()}`,
+              valor: `${subscription.totalEstafetas}/${subscription.maxEstafetas} Vagas`,
+              tone: subscription.isLimitReached
+                ? "danger"
+                : subscription.estafetasRestantes <= 1
+                ? "warning"
+                : "info",
+            },
             { label: "Total Registados", valor: String(totalEquipa) },
             { label: "Ativos", valor: String(ativos), tone: "success" },
             {
@@ -390,7 +436,7 @@ function Estafetas() {
               valor: String(totalComAlertaDocs),
               tone: totalComAlertaDocs > 0 ? "warning" : "success",
             },
-            { label: "Ponto Registado Hoje", valor: String(comPontoHoje), tone: "info" },
+            { label: "Ponto Hoje", valor: String(comPontoHoje), tone: "info" },
           ]}
         />
       </div>

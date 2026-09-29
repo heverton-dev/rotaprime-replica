@@ -6,6 +6,8 @@ import {
   SearchInput,
   usePaginacao,
   Paginacao,
+  SegmentedTabs,
+  type OpcaoSegmento,
   type FiltroAtivo,
 } from "@/shared";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { 
   Dialog, 
   DialogContent, 
@@ -53,11 +56,14 @@ import {
   FlaskConical,
   Loader2,
   Activity,
+  CreditCard,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { guardarEventoAuditoria } from "@/lib/offline";
+import { useSubscription, PLANOS_CONFIG, type TipoPlano } from "@/lib/subscription";
 import { gerarDeviceFingerprint } from "@/lib/seguranca";
 import {
   limparBaseDeDadosCompleta,
@@ -124,6 +130,30 @@ function GodEnvironment() {
   const qc = useQueryClient();
 
   const [isRestarting, setIsRestarting] = useState(false);
+
+  // Controle de Assinatura e Planos (SaaS)
+  const subscription = useSubscription();
+  const [planoSelecionado, setPlanoSelecionado] = useState<TipoPlano>("starter");
+  const [customMaxEstafetas, setCustomMaxEstafetas] = useState<number>(5);
+  const [toggleLiveDispatch, setToggleLiveDispatch] = useState<boolean>(false);
+  const [toggleFecho, setToggleFecho] = useState<boolean>(false);
+  const [togglePdf, setTogglePdf] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (subscription.plano) {
+      setPlanoSelecionado(subscription.plano);
+      setCustomMaxEstafetas(subscription.maxEstafetas);
+      setToggleLiveDispatch(subscription.podeLiveDispatch);
+      setToggleFecho(subscription.podeFechoFinanceiro);
+      setTogglePdf(subscription.podeExportarPdf);
+    }
+  }, [
+    subscription.plano,
+    subscription.maxEstafetas,
+    subscription.podeLiveDispatch,
+    subscription.podeFechoFinanceiro,
+    subscription.podeExportarPdf,
+  ]);
 
   // Estado do ambiente demonstrativo
   const [confirmResetTexto, setConfirmResetTexto] = useState("");
@@ -210,6 +240,17 @@ function GodEnvironment() {
       // ignore
     }
   };
+
+  // Navegação modular por abas superiores (SegmentedTabs)
+  const [secaoAtiva, setSecaoAtiva] = useState<"emulador" | "banco" | "saas" | "tenants" | "manutencao">("emulador");
+
+  const opcoesGod: OpcaoSegmento[] = useMemo(() => [
+    { valor: "emulador", label: "Emulador & Bypass", icone: <Zap className="size-4" /> },
+    { valor: "banco", label: "Base & Mocks", icone: <Database className="size-4" /> },
+    { valor: "saas", label: "Planos & Quotas", icone: <CreditCard className="size-4" /> },
+    { valor: "tenants", label: "Tenants & Empresas", icone: <Building2 className="size-4" />, contagem: tenants.length },
+    { valor: "manutencao", label: "Manutenção Global", icone: <ShieldAlert className="size-4" /> },
+  ], [tenants.length]);
 
   // Modal de Auditoria
   const [selectedTenant, setSelectedTenant] = useState<TenantData | null>(null);
@@ -607,20 +648,193 @@ function GodEnvironment() {
       titulo="GOD Environment"
       descricao="Painel de controlo de alto nível (Multitenant, Manutenção, e Instâncias)."
     >
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {/* Bloco 1: Manutenção da Plataforma */}
-        <Card className="border-destructive/30">
+      <div className="space-y-6">
+        {/* Barra Superior de Navegação por SegmentedTabs */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-card border rounded-xl p-3 shadow-sm">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Módulo Operacional
+            </span>
+            <span className="text-base font-bold text-foreground flex items-center gap-2">
+              {opcoesGod.find((o) => o.valor === secaoAtiva)?.icone}
+              {opcoesGod.find((o) => o.valor === secaoAtiva)?.label}
+            </span>
+          </div>
+          <div className="w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+            <SegmentedTabs
+              valor={secaoAtiva}
+              opcoes={opcoesGod}
+              onChange={(v) => setSecaoAtiva(v as any)}
+              tamanho="md"
+            />
+          </div>
+        </div>
+
+        {/* Bloco 0: Gestão de Assinaturas, Limites de Estafetas & Planos (SaaS) */}
+        {secaoAtiva === "saas" && (
+          <div className="animate-in fade-in-50 duration-200">
+            <Card className="border-primary/40 bg-card shadow-sm w-full">
+          <CardHeader className="pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-primary text-lg">
+                  <CreditCard className="size-5" /> Gestão de Planos & Limites da Aplicação (SaaS)
+                </CardTitle>
+                <CardDescription>
+                  Controle total do desenvolvedor sobre a cota de estafetas ativos e permissões do cliente.
+                </CardDescription>
+              </div>
+              <Badge variant="outline" className="w-fit text-xs px-2.5 py-1 font-semibold uppercase tracking-wider border-primary text-primary">
+                Plano Vigente: {subscription.plano}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {(["starter", "pro", "enterprise"] as TipoPlano[]).map((key) => {
+                const conf = PLANOS_CONFIG[key];
+                const selecionado = planoSelecionado === key;
+                return (
+                  <div
+                    key={key}
+                    onClick={() => {
+                      setPlanoSelecionado(key);
+                      setCustomMaxEstafetas(conf.maxEstafetasPadrao);
+                      setToggleLiveDispatch(conf.podeLiveDispatch);
+                      setToggleFecho(conf.podeFechoFinanceiro);
+                      setTogglePdf(conf.podeExportarPdf);
+                    }}
+                    className={`cursor-pointer rounded-lg border p-4 transition-all ${
+                      selecionado
+                        ? "border-primary bg-primary/10 ring-1 ring-primary shadow-sm"
+                        : "border-border hover:border-muted-foreground/30 bg-muted/20"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-foreground">{conf.nome}</span>
+                      {selecionado && <Sparkles className="size-4 text-primary" />}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{conf.descricao}</p>
+                    <div className="mt-3 text-xs font-semibold text-foreground">
+                      €{conf.valorBase}/mês <span className="font-normal text-muted-foreground">(+ €{conf.valorPorEstafeta}/estafeta)</span>
+                    </div>
+                    <div className="mt-1 text-[11px] text-muted-foreground">
+                      Limite padrão: <strong>{conf.maxEstafetasPadrao} estafetas</strong>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="rounded-lg border border-border p-4 bg-muted/10 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <Label htmlFor="custom-max" className="text-sm font-semibold">
+                    Capacidade Máxima de Estafetas Permitida
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Atualmente {subscription.totalEstafetas} estafeta(s) cadastrado(s) no sistema. O banco bloqueará novos cadastros ao atingir este número.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="custom-max"
+                    type="number"
+                    min={1}
+                    max={9999}
+                    value={customMaxEstafetas}
+                    onChange={(e) => setCustomMaxEstafetas(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="w-28 text-center font-bold"
+                  />
+                  <span className="text-xs text-muted-foreground font-medium">motoristas</span>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                <div className="flex items-center justify-between p-2 rounded border border-border bg-card">
+                  <div className="text-xs">
+                    <div className="font-semibold">Live Dispatch</div>
+                    <div className="text-[10px] text-muted-foreground">Transferência dinâmica</div>
+                  </div>
+                  <Switch
+                    checked={toggleLiveDispatch}
+                    onCheckedChange={setToggleLiveDispatch}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between p-2 rounded border border-border bg-card">
+                  <div className="text-xs">
+                    <div className="font-semibold">Fecho Financeiro</div>
+                    <div className="text-[10px] text-muted-foreground">Repasses e despesas</div>
+                  </div>
+                  <Switch
+                    checked={toggleFecho}
+                    onCheckedChange={setToggleFecho}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between p-2 rounded border border-border bg-card">
+                  <div className="text-xs">
+                    <div className="font-semibold">Comprovativos PDF</div>
+                    <div className="text-[10px] text-muted-foreground">Exportação com hash</div>
+                  </div>
+                  <Switch
+                    checked={togglePdf}
+                    onCheckedChange={setTogglePdf}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <div className="text-xs text-muted-foreground">
+                  Fatura mensal estimada deste cliente: <strong className="text-foreground">€{(PLANOS_CONFIG[planoSelecionado].valorBase + subscription.totalEstafetas * PLANOS_CONFIG[planoSelecionado].valorPorEstafeta).toFixed(2)} / mês</strong>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    subscription.alterarPlano.mutate({
+                      plano: planoSelecionado,
+                      maxEstafetas: customMaxEstafetas,
+                      podeLiveDispatch: toggleLiveDispatch,
+                      podeFechoFinanceiro: toggleFecho,
+                      podeExportarPdf: togglePdf,
+                    });
+                  }}
+                  disabled={subscription.alterarPlano.isPending}
+                  className="gap-2 text-xs font-semibold"
+                >
+                  {subscription.alterarPlano.isPending && <Loader2 className="size-3.5 animate-spin" />}
+                  Gravar Configurações do Plano
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )}
+
+    {/* Bloco 1: Manutenção da Plataforma */}
+    {secaoAtiva === "manutencao" && (
+      <div className="max-w-2xl mx-auto animate-in fade-in-50 duration-200">
+        <Card className="border-destructive/30 shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-destructive">
-              <HardHat className="size-5" /> Estado da Plataforma
+              <HardHat className="size-5" /> Estado da Plataforma & Manutenção Global
             </CardTitle>
             <CardDescription>
-              Tranque o acesso a todos os colaboradores para atualizações críticas.
+              Tranque o acesso a todos os colaboradores para atualizações críticas de banco ou infraestrutura.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 pt-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="maintenance" className="font-medium text-base">Modo Manutenção</Label>
+            <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+              <div className="space-y-0.5">
+                <Label htmlFor="maintenance" className="font-semibold text-base cursor-pointer">Modo Manutenção</Label>
+                <p className="text-xs text-muted-foreground">
+                  Status atual: {isInMaintenance ? "Plataforma Trancada" : "Operação Normal em Produção"}
+                </p>
+              </div>
               <Switch 
                 id="maintenance" 
                 checked={isInMaintenance} 
@@ -628,12 +842,59 @@ function GodEnvironment() {
                 disabled={toggleMaintenance.isPending || isCheckingMaintenance} 
               />
             </div>
-            <p className="text-xs text-muted-foreground">
-              Se ativo, todas as empresas e estafetas verão uma página de "Estamos em manutenção" até ser desligado, preservando apenas as sessões GOD.
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Se ativo, todas as empresas e estafetas verão uma página de "Estamos em manutenção" até ser desligado, preservando apenas as sessões autenticadas como GOD no Supabase.
             </p>
           </CardContent>
         </Card>
 
+        {/* Alerta de Supersessão & Reiniciar Instância */}
+        <div className="mt-8 p-4 border border-destructive bg-destructive/10 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+          <div>
+            <h4 className="text-sm font-bold text-destructive flex items-center gap-2">
+              <ShieldAlert className="size-4" /> Alerta de Supersessão
+            </h4>
+            <p className="text-xs text-destructive/80 mt-1">Qualquer ação neste painel afeta a integridade global da frota e relatórios de todos os clientes.</p>
+          </div>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" size="sm" disabled={isRestarting}>
+                {isRestarting ? (
+                  <RefreshCw className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <PowerOff className="mr-2 size-4" />
+                )}
+                {isRestarting ? "Reiniciando..." : "Reiniciar Instância"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+                  <ShieldAlert className="size-5" /> Confirmar Reinicialização da Instância
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  Esta ação forçará o flush de buffers em memória, reiniciará os workers de background e invalidará todos os caches transacionais do ecossistema. Deseja prosseguir?
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction 
+                  onClick={handleRestartInstance}
+                  className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+                >
+                  Reiniciar Imediatamente
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </div>
+    )}
+
+    {/* Bloco 2 & Bloco GOD: Base de Dados, Mocks & Reset */}
+    {secaoAtiva === "banco" && (
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 animate-in fade-in-50 duration-200">
         {/* Bloco 2: Mocks / Dados de Teste */}
         <Card>
           <CardHeader className="pb-3">
@@ -835,10 +1096,13 @@ function GodEnvironment() {
             </div>
           </CardContent>
         </Card>
+      </div>
+    )}
 
-        {/* Bloco 3: Gestão de Empresas / Módulos */}
-
-        <Card className="md:col-span-2 lg:col-span-1">
+    {/* Bloco 3: Gestão de Empresas / Módulos */}
+    {secaoAtiva === "tenants" && (
+      <div className="animate-in fade-in-50 duration-200">
+        <Card className="w-full shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-amber-600">
               <Building2 className="size-5" /> Empresas & Módulos
@@ -928,9 +1192,11 @@ function GodEnvironment() {
           </CardContent>
         </Card>
       </div>
+    )}
 
-      {/* Bloco 4: Emulador Operacional & Bypass de Testes (TICKET-SEC-06) */}
-      <div className="mt-8 space-y-4">
+    {/* Bloco 4: Emulador Operacional & Bypass de Testes (TICKET-SEC-06) */}
+    {secaoAtiva === "emulador" && (
+      <div className="space-y-4 animate-in fade-in-50 duration-200">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <h3 className="text-lg font-semibold tracking-tight flex items-center gap-2 text-indigo-600">
@@ -1158,47 +1424,8 @@ function GodEnvironment() {
           </Card>
         </div>
       </div>
-      
-      {/* Alerta de Supersessão */}
-      <div className="mt-8 p-4 border border-destructive bg-destructive/10 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-         <div>
-            <h4 className="text-sm font-bold text-destructive flex items-center gap-2">
-               <ShieldAlert className="size-4" /> Alerta de Supersessão
-            </h4>
-            <p className="text-xs text-destructive/80 mt-1">Qualquer ação neste painel afeta a integridade global da frota e relatórios de todos os clientes.</p>
-         </div>
-         <AlertDialog>
-           <AlertDialogTrigger asChild>
-             <Button variant="destructive" size="sm" disabled={isRestarting}>
-                {isRestarting ? (
-                  <RefreshCw className="mr-2 size-4 animate-spin" />
-                ) : (
-                  <PowerOff className="mr-2 size-4" />
-                )}
-                {isRestarting ? "Reiniciando..." : "Reiniciar Instância"}
-             </Button>
-           </AlertDialogTrigger>
-           <AlertDialogContent>
-             <AlertDialogHeader>
-               <AlertDialogTitle className="flex items-center gap-2 text-destructive">
-                 <ShieldAlert className="size-5" /> Confirmar Reinicialização da Instância
-               </AlertDialogTitle>
-               <AlertDialogDescription>
-                 Esta ação forçará o flush de buffers em memória, reiniciará os workers de background e invalidará todos os caches transacionais do ecossistema. Deseja prosseguir?
-               </AlertDialogDescription>
-             </AlertDialogHeader>
-             <AlertDialogFooter>
-               <AlertDialogCancel>Cancelar</AlertDialogCancel>
-               <AlertDialogAction 
-                 onClick={handleRestartInstance}
-                 className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-               >
-                 Reiniciar Imediatamente
-               </AlertDialogAction>
-             </AlertDialogFooter>
-           </AlertDialogContent>
-         </AlertDialog>
-      </div>
+    )}
+  </div>
 
       {/* Modal de Auditoria do Tenant */}
       <Dialog open={auditOpen} onOpenChange={setAuditOpen}>

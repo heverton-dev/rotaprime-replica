@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Crown, Shield, Briefcase, Truck } from "lucide-react";
+import { Eye, EyeOff, Shield, Briefcase, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -120,32 +120,18 @@ function AuthPage() {
                 {busy ? "A autenticar…" : "Entrar"}
               </Button>
 
-              {/* Atalhos com credenciais do .env */}
+              {/* Atalhos para navegação demonstrativa de empresas */}
               <div className="pt-2 border-t border-border/60">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 text-center sm:text-left">
-                  Atalhos de Acesso (.env)
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 text-center">
+                  Perfis de Demonstração
                 </p>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-3 gap-1.5">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     disabled={busy}
-                    className="h-7 text-[11px] border-primary/40 text-primary hover:bg-primary/10 font-semibold justify-start truncate px-2"
-                    onClick={() => {
-                      setEmail("hevertoneduardoperes@gmail.com");
-                      setPassword("@#Khen741963");
-                      void entrarComCredenciais("hevertoneduardoperes@gmail.com", "@#Khen741963");
-                    }}
-                  >
-                    <Crown className="size-3 mr-1 shrink-0" /> User GOD
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    className="h-7 text-[11px] justify-start truncate px-2"
+                    className="h-7 text-[11px] justify-center px-1.5"
                     onClick={() => {
                       setEmail("admin@prime.com");
                       setPassword("Admin@2026!");
@@ -159,7 +145,7 @@ function AuthPage() {
                     variant="outline"
                     size="sm"
                     disabled={busy}
-                    className="h-7 text-[11px] justify-start truncate px-2"
+                    className="h-7 text-[11px] justify-center px-1.5"
                     onClick={() => {
                       setEmail("gestor@prime.com");
                       setPassword("Gestor@2026!");
@@ -173,7 +159,7 @@ function AuthPage() {
                     variant="outline"
                     size="sm"
                     disabled={busy}
-                    className="h-7 text-[11px] justify-start truncate px-2"
+                    className="h-7 text-[11px] justify-center px-1.5"
                     onClick={() => {
                       setEmail("estafeta@prime.com");
                       setPassword("Estafeta@2026!");
@@ -184,6 +170,7 @@ function AuthPage() {
                   </Button>
                 </div>
               </div>
+
 
               <p className="text-[10px] text-muted-foreground text-center leading-normal pt-1">
                 Sem registo público. Acessos atribuídos pela administração.
