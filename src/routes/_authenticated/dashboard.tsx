@@ -127,7 +127,11 @@ function DashboardError({ error, reset }: { error: unknown; reset?: () => void }
             Ocorreu uma falha na obtenção dos indicadores operacionais:{" "}
             {error instanceof Error ? error.message : String(error)}
           </p>
-          <Button variant="outline" size="sm" onClick={() => (reset ? reset() : window.location.reload())}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => (reset ? reset() : window.location.reload())}
+          >
             <RefreshCw className="mr-1.5 size-4" />
             Tentar novamente
           </Button>
@@ -142,10 +146,13 @@ function Dashboard() {
   const navigate = Route.useNavigate();
 
   const hoje = hojeISO();
-  const periodo: Periodo = useMemo(() => ({
-    inicio: search.inicio ?? hoje,
-    fim: search.fim ?? hoje,
-  }), [search.inicio, search.fim, hoje]);
+  const periodo: Periodo = useMemo(
+    () => ({
+      inicio: search.inicio ?? hoje,
+      fim: search.fim ?? hoje,
+    }),
+    [search.inicio, search.fim, hoje],
+  );
 
   const { inicio, fim } = periodo;
   const estado = search.estado ?? "todos";
@@ -303,7 +310,18 @@ function Dashboard() {
       veiculos.data ?? [],
       { rotaId, estado, estafetaId, veiculoId, busca, agora },
     );
-  }, [rotas.data, paradas.data, custos.data, veiculos.data, rotaId, estado, estafetaId, veiculoId, busca, agora]);
+  }, [
+    rotas.data,
+    paradas.data,
+    custos.data,
+    veiculos.data,
+    rotaId,
+    estado,
+    estafetaId,
+    veiculoId,
+    busca,
+    agora,
+  ]);
 
   const paginacaoRotas = usePaginacao(kpis.rotasFiltradas, 10);
 
@@ -382,7 +400,11 @@ function Dashboard() {
   };
 
   const estaCarregando =
-    rotas.isPending || paradas.isPending || veiculos.isPending || perfis.isPending || custos.isPending;
+    rotas.isPending ||
+    paradas.isPending ||
+    veiculos.isPending ||
+    perfis.isPending ||
+    custos.isPending;
   const temErro =
     rotas.isError || paradas.isError || veiculos.isError || perfis.isError || custos.isError;
   const erroMsg =
@@ -413,47 +435,36 @@ function Dashboard() {
       ? `Meta de ${SLA_PARADA_MIN} min por parada`
       : "Sem paradas concluídas no período";
   const slaTone =
-    kpis.slaCumprido !== null
-      ? kpis.slaCumprido >= 90
-        ? "success"
-        : "destructive"
-      : "muted";
+    kpis.slaCumprido !== null ? (kpis.slaCumprido >= 90 ? "success" : "destructive") : "muted";
 
-  const permMediaFormatada =
-    kpis.permanenciaMedia !== null ? `${kpis.permanenciaMedia} min` : "—";
+  const permMediaFormatada = kpis.permanenciaMedia !== null ? `${kpis.permanenciaMedia} min` : "—";
 
   const exportarPdf = async () => {
-    try {
-      await exportarRelatorioPdf({
-        titulo: "Painel de Controlo — Indicadores Operacionais e Financeiros",
-        subtitulo: `Período selecionado: ${inicio} a ${fim}`,
-        departamento: "Direção de Operações & Gestão DSP",
-        kpis: [
-          { label: "Rotas Filtradas", valor: kpis.rotasFiltradas.length },
-          { label: "Total Paradas", valor: kpis.totalParadas },
-          { label: "Concluídas", valor: kpis.concluidas },
-          { label: "Taxa Conclusão", valor: `${kpis.taxaConclusao}%` },
-          { label: "Resultado Líquido", valor: euro(kpis.resultadoLiquido) },
-        ],
-        colunas: ["Rota", "Data", "Estado", "Concluídas", "Total Paradas"],
-        linhas: kpis.rotasFiltradas.map((r) => {
-          const paradasRota = kpis.paradasPorRota.get(r.id) ?? [];
-          return [
-            r.nome,
-            r.data,
-            ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS]?.label ?? r.estado,
-            String(paradasRota.filter((s) => s.estado === "concluida").length),
-            String(paradasRota.length),
-          ];
-        }),
-        nomeArquivo: `prime-router-painel-controlo-${inicio}-${fim}`,
-      });
-      toast.success("Relatório PDF descarregado com sucesso.");
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      toast.error(`Falha ao exportar PDF: ${msg}`);
-      throw err;
-    }
+    await exportarRelatorioPdf({
+      titulo: "Painel de Controlo — Indicadores Operacionais e Financeiros",
+      subtitulo: `Período selecionado: ${inicio} a ${fim}`,
+      departamento: "Direção de Operações & Gestão DSP",
+      kpis: [
+        { label: "Rotas Filtradas", valor: kpis.rotasFiltradas.length },
+        { label: "Total Paradas", valor: kpis.totalParadas },
+        { label: "Concluídas", valor: kpis.concluidas },
+        { label: "Taxa Conclusão", valor: `${kpis.taxaConclusao}%` },
+        { label: "Resultado Líquido", valor: euro(kpis.resultadoLiquido) },
+      ],
+      colunas: ["Rota", "Data", "Estado", "Concluídas", "Total Paradas"],
+      linhas: kpis.rotasFiltradas.map((r) => {
+        const paradasRota = kpis.paradasPorRota.get(r.id) ?? [];
+        return [
+          r.nome,
+          r.data,
+          ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS]?.label ?? r.estado,
+          String(paradasRota.filter((s) => s.estado === "concluida").length),
+          String(paradasRota.length),
+        ];
+      }),
+      nomeArquivo: `prime-router-painel-controlo-${inicio}-${fim}`,
+    });
+    toast.success("Relatório PDF descarregado com sucesso.");
   };
 
   return (
@@ -519,9 +530,16 @@ function Dashboard() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-destructive">
                 <AlertCircle className="size-4 shrink-0" />
-                <span className="font-semibold text-sm">Falha na sincronização dos dados do painel</span>
+                <span className="font-semibold text-sm">
+                  Falha na sincronização dos dados do painel
+                </span>
               </div>
-              <Button variant="outline" size="sm" onClick={recarregarTodos} className="h-8 gap-1.5 text-xs">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={recarregarTodos}
+                className="h-8 gap-1.5 text-xs"
+              >
                 <RefreshCw className="size-3.5" />
                 Recarregar
               </Button>
@@ -677,13 +695,11 @@ function Dashboard() {
                 <div>
                   <h3 className="text-base font-semibold text-foreground">{rotuloRotas}</h3>
                   <p className="text-xs text-muted-foreground">
-                    A exibir {paginacaoRotas.visiveis.length} de {kpis.rotasFiltradas.length} rotas filtradas
+                    A exibir {paginacaoRotas.visiveis.length} de {kpis.rotasFiltradas.length} rotas
+                    filtradas
                   </p>
                 </div>
-                <Link
-                  to="/rotas"
-                  className="text-xs font-medium text-primary hover:underline"
-                >
+                <Link to="/rotas" className="text-xs font-medium text-primary hover:underline">
                   Gestão de rotas →
                 </Link>
               </div>
@@ -693,7 +709,10 @@ function Dashboard() {
                   {kpis.rotasFiltradas.length === 0 ? (
                     <div className="p-8 text-center text-sm text-muted-foreground">
                       <p>{rotuloSemRotas}</p>
-                      <Link to="/rotas" className="mt-2 inline-block font-semibold text-primary underline">
+                      <Link
+                        to="/rotas"
+                        className="mt-2 inline-block font-semibold text-primary underline"
+                      >
                         Criar rota
                       </Link>
                     </div>
@@ -701,9 +720,7 @@ function Dashboard() {
                     paginacaoRotas.visiveis.map((r) => {
                       const paradasDaRota = kpis.paradasPorRota.get(r.id) ?? [];
                       const total = paradasDaRota.length;
-                      const feitas = paradasDaRota.filter(
-                        (s) => s.estado === "concluida",
-                      ).length;
+                      const feitas = paradasDaRota.filter((s) => s.estado === "concluida").length;
                       const e = ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS];
                       const pct = total ? Math.round((feitas / total) * 100) : 0;
                       return (
@@ -714,7 +731,9 @@ function Dashboard() {
                           className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-accent/60"
                         >
                           <div className="min-w-0">
-                            <span className="truncate text-sm font-semibold text-foreground">{r.nome}</span>
+                            <span className="truncate text-sm font-semibold text-foreground">
+                              {r.nome}
+                            </span>
                             <p className="mt-0.5 text-xs text-muted-foreground">
                               {r.data} · {euro(Number(r.valor_por_parada))} por parada
                             </p>
@@ -735,9 +754,7 @@ function Dashboard() {
                 </CardContent>
               </Card>
 
-              {kpis.rotasFiltradas.length > 0 ? (
-                <Paginacao estado={paginacaoRotas} />
-              ) : null}
+              {kpis.rotasFiltradas.length > 0 ? <Paginacao estado={paginacaoRotas} /> : null}
             </div>
 
             <p className="mt-4 text-xs text-muted-foreground">
