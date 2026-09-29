@@ -82,8 +82,10 @@ export function calcularKpisPainel(
 ): KpisPainelResultado {
   const rotaIdFiltro = filtros.rotaId && filtros.rotaId !== "todas" ? filtros.rotaId : null;
   const estadoFiltro = filtros.estado && filtros.estado !== "todos" ? filtros.estado : null;
-  const estafetaIdFiltro = filtros.estafetaId && filtros.estafetaId !== "todos" ? filtros.estafetaId : null;
-  const veiculoIdFiltro = filtros.veiculoId && filtros.veiculoId !== "todos" ? filtros.veiculoId : null;
+  const estafetaIdFiltro =
+    filtros.estafetaId && filtros.estafetaId !== "todos" ? filtros.estafetaId : null;
+  const veiculoIdFiltro =
+    filtros.veiculoId && filtros.veiculoId !== "todos" ? filtros.veiculoId : null;
   const buscaFiltro = filtros.busca?.trim().toLowerCase() || null;
   const agoraIso = (filtros.agora ?? new Date()).toISOString();
 
@@ -176,7 +178,7 @@ export function calcularKpisPainel(
     if (c.estado === "rejeitado") return false;
     if (rotaIdFiltro && c.route_id !== rotaIdFiltro) return false;
     if (
-      (estafetaIdFiltro || veiculoIdFiltro || buscaFiltro) &&
+      (estadoFiltro || estafetaIdFiltro || veiculoIdFiltro || buscaFiltro) &&
       c.route_id &&
       !idsFiltrados.has(c.route_id)
     ) {
@@ -272,7 +274,9 @@ export async function buscarParadasPorRotas(
     while (continuar) {
       const { data, error } = await supabaseClient
         .from("stops")
-        .select("id, route_id, ordem, cliente, morada, estado, lat, lng, iniciada_em, concluida_em, tipo")
+        .select(
+          "id, route_id, ordem, cliente, morada, estado, lat, lng, iniciada_em, concluida_em, tipo",
+        )
         .in("route_id", chunk)
         .order("ordem")
         .range(de, de + limite - 1);
