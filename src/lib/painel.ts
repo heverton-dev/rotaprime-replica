@@ -1,4 +1,5 @@
 import { minutosEntre, SLA_PARADA_MIN } from "./domain";
+import { podeAcessarGestao, type AppRole } from "./auth";
 import type { IncidenteOperacional } from "@/components/dashboard/IncidentesTicker";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -316,4 +317,31 @@ export async function buscarParadasPorRotas(
   }
 
   return todasParadas;
+}
+
+/**
+ * Determina o destino de redirecionamento para acesso ao painel de controlo.
+ * Retorna "/auth" se não houver usuário autenticado, "/app" em caso de erro na
+ * consulta de permissões (fail-closed) ou se o usuário não possuir papel de gestão
+ * (ex: estafeta). Retorna null se o acesso for autorizado.
+ */
+export function destinoAcessoPainel(
+  user: { id: string } | null | undefined,
+  roles: AppRole[] | string[] | null | undefined,
+  erro?: unknown,
+): string | null {
+  if (!user) {
+    return "/auth";
+  }
+
+  if (erro) {
+    return "/app";
+  }
+
+  const papeis = (roles ?? []) as AppRole[];
+  if (!podeAcessarGestao(papeis)) {
+    return "/app";
+  }
+
+  return null;
 }

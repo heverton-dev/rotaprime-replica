@@ -34,6 +34,7 @@ import {
   gerarIncidentesPainel,
   buscarParadasPorRotas,
   buscarTodasPaginas,
+  destinoAcessoPainel,
   type RotaPainel,
   type CustoPainel,
   type VeiculoPainel,
@@ -56,23 +57,25 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       data: { user },
       error: userErr,
     } = await supabase.auth.getUser();
-    if (userErr || !user) {
-      throw redirect({ to: "/auth" });
+
+    const destinoSemUser = destinoAcessoPainel(user, [], userErr);
+    if (destinoSemUser) {
+      throw redirect({ to: destinoSemUser });
     }
 
     const { data: rolesData, error: rolesErr } = await supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", user.id);
+      .eq("user_id", user!.id);
 
     if (rolesErr) {
       console.warn("[Dashboard:beforeLoad] Erro ao consultar permissões:", rolesErr);
-      throw redirect({ to: "/app" });
     }
 
     const roles = (rolesData ?? []).map((r) => r.role as AppRole);
-    if (!podeAcessarGestao(roles)) {
-      throw redirect({ to: "/app" });
+    const destino = destinoAcessoPainel(user, roles, rolesErr);
+    if (destino) {
+      throw redirect({ to: destino });
     }
   },
   head: () => ({
