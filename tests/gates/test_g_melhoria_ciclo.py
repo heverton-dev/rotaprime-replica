@@ -105,6 +105,12 @@ VALOR = ("Log financeiro removido do console (A-001) e comparação mensal entre
          "o gestor passa a ver tendência sem exportar dados e sem vazar valores.")
 
 
+def _env_limpo() -> dict:
+    """Sem GIT_* herdados: dentro de um hook (ex.: commit por pathspec) o git exporta GIT_INDEX_FILE,
+    e o repositório temporário passaria a usar o índice do repositório real."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | {"PYTHONIOENCODING": "utf-8"}
+
+
 class Repo:
     """Repositório git temporário com a rota foo e a CLI real apontada para ele."""
 
@@ -135,20 +141,20 @@ class Repo:
         p.write_text(texto, encoding="utf-8")
 
     def git(self, *args: str) -> None:
-        subprocess.run(["git", *args], cwd=self.raiz, capture_output=True, check=True)
+        subprocess.run(["git", *args], cwd=self.raiz, capture_output=True, check=True, env=_env_limpo())
 
     def commit(self, msg: str) -> None:
         self.git("add", "-A")
         self.git("commit", "-q", "--no-verify", "-m", msg)
 
     def cli(self, *args: str) -> subprocess.CompletedProcess:
-        env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+        env = _env_limpo()
         return subprocess.run([sys.executable, str(self.raiz / "scripts/melhoria/app_melhoria.py"), *args],
                               cwd=self.raiz, capture_output=True, text=True, encoding="utf-8", env=env)
 
     def gate(self) -> int:
         return subprocess.run([sys.executable, str(self.raiz / "gates/G_MELHORIA_ROTA.py"), str(self.raiz)],
-                              capture_output=True).returncode
+                              capture_output=True, env=_env_limpo()).returncode
 
     def erros(self) -> list:
         return C.validar_pipeline(self.pasta, self.raiz)
