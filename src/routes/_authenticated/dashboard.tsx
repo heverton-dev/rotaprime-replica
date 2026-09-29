@@ -37,14 +37,24 @@ import {
   buscarTodasPaginas,
   destinoAcessoPainel,
   filtrarPerfisEstafeta,
+  normalizarPeriodoPainel,
+  REGEX_DATA_ISO,
   type RotaPainel,
   type CustoPainel,
   type VeiculoPainel,
 } from "@/lib/painel";
 
 const dashboardSearchSchema = z.object({
-  inicio: z.string().optional(),
-  fim: z.string().optional(),
+  inicio: z
+    .string()
+    .regex(REGEX_DATA_ISO, "Data de início inválida: use YYYY-MM-DD")
+    .optional()
+    .catch(undefined),
+  fim: z
+    .string()
+    .regex(REGEX_DATA_ISO, "Data de fim inválida: use YYYY-MM-DD")
+    .optional()
+    .catch(undefined),
   estado: z.string().optional(),
   rotaId: z.string().optional(),
   estafetaId: z.string().optional(),
@@ -149,10 +159,7 @@ function Dashboard() {
 
   const hoje = hojeISO();
   const periodo: Periodo = useMemo(
-    () => ({
-      inicio: search.inicio ?? hoje,
-      fim: search.fim ?? hoje,
-    }),
+    () => normalizarPeriodoPainel({ inicio: search.inicio, fim: search.fim }, hoje),
     [search.inicio, search.fim, hoje],
   );
 

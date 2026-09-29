@@ -405,3 +405,44 @@ export function filtrarPerfisEstafeta(
   );
   return perfis.filter((perfil) => idsEstafeta.has(perfil.id));
 }
+
+/** Formato de data aceite na URL: YYYY-MM-DD, o único comparável com a coluna `date`. */
+export const REGEX_DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Indica se o valor é uma data ISO YYYY-MM-DD realmente existente no calendário.
+ * Sem esta checagem, `?inicio=abc` chega intacto ao `.gte`/`.lte` e o PostgREST
+ * devolve erro; `?inicio=2026-02-31` passa num regex frouxo e produz um painel
+ * vazio sem explicação (A-009).
+ */
+export function ehDataIsoValida(valor: string | null | undefined): valor is string {
+  if (typeof valor !== "string" || !REGEX_DATA_ISO.test(valor)) return false;
+
+  const [ano = 0, mes = 0, dia = 0] = valor.split("-").map(Number);
+  if (mes < 1 || mes > 12) return false;
+
+  // `Date.UTC(ano, mes, 0)` devolve o último dia do mês `mes` (mes é 1-based).
+  const diasNoMes = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return dia >= 1 && dia <= diasNoMes;
+}
+
+export interface PeriodoUrlPainel {
+  inicio: string | null | undefined;
+  fim: string | null | undefined;
+}
+
+/**
+ * Converte as datas da URL num período utilizável: descarta o que não é uma data
+ * ISO válida (usando `hoje` como padrão) e troca as datas quando `inicio > fim`.
+ * Garante que nenhuma comparação `.gte`/`.lte` receba lixo e que o intervalo
+ * chegue ao PostgREST sempre ordenado (A-009).
+ */
+export function normalizarPeriodoPainel(
+  url: PeriodoUrlPainel,
+  hoje: string,
+): { inicio: string; fim: string } {
+  const inicio = ehDataIsoValida(url.inicio) ? url.inicio : hoje;
+  const fim = ehDataIsoValida(url.fim) ? url.fim : hoje;
+
+  return inicio <= fim ? { inicio, fim } : { inicio: fim, fim: inicio };
+}
