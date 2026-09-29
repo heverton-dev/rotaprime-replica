@@ -730,7 +730,7 @@ function Dashboard() {
               </Card>
 
               {kpis.rotasFiltradas.length > 0 ? (
-                <Paginacao paginacao={paginacaoRotas} />
+                <Paginacao estado={paginacaoRotas} />
               ) : null}
             </div>
 
