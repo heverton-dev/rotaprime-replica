@@ -36,6 +36,7 @@ import {
   buscarParadasPorRotas,
   buscarTodasPaginas,
   destinoAcessoPainel,
+  filtrarPerfisEstafeta,
   type RotaPainel,
   type CustoPainel,
   type VeiculoPainel,
@@ -265,14 +266,18 @@ function Dashboard() {
     },
   });
 
-  // 4. Consulta de Estafetas / Perfis
+  // 4. Consulta de Estafetas / Perfis (restrita ao papel estafeta)
   const perfis = useQuery({
     queryKey: ["perfis-painel"],
     refetchInterval: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("id, nome").order("nome");
-      if (error) throw error;
-      return (data ?? []) as Array<{ id: string; nome: string | null }>;
+      const [papeis, perfisBrutos] = await Promise.all([
+        supabase.from("user_roles").select("user_id, role"),
+        supabase.from("profiles").select("id, nome").order("nome"),
+      ]);
+      if (papeis.error) throw papeis.error;
+      if (perfisBrutos.error) throw perfisBrutos.error;
+      return filtrarPerfisEstafeta(perfisBrutos.data ?? [], papeis.data ?? []);
     },
   });
 

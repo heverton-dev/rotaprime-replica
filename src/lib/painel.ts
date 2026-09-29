@@ -380,3 +380,28 @@ export function calcularEstaCarregandoPainel(consultas: EstadoConsultasPainel): 
     consultas.custos.isPending
   );
 }
+
+export interface PerfilPainel {
+  id: string;
+  nome: string | null;
+}
+
+export interface PapelUsuario {
+  user_id: string;
+  role: string;
+}
+
+/**
+ * Restringe o seletor "Estafeta" aos perfis com papel `estafeta` em user_roles.
+ * Sem o filtro, gestores e administradores aparecem no seletor e, ao serem
+ * escolhidos, devolvem sempre zero rotas — erro aparente de dados (A-008).
+ */
+export function filtrarPerfisEstafeta(
+  perfis: PerfilPainel[],
+  papeis: PapelUsuario[],
+): PerfilPainel[] {
+  const idsEstafeta = new Set(
+    papeis.filter((papel) => papel.role === "estafeta").map((papel) => papel.user_id),
+  );
+  return perfis.filter((perfil) => idsEstafeta.has(perfil.id));
+}
