@@ -17,3 +17,6 @@ Thumbs.db
 
 .output/
 .playwright-mcp/
+
+# Documentação local (não versionada)
+/docs/
