@@ -427,6 +427,14 @@ class TestAprovacaoEEvolucao(Base):
         self.assertEqual(res.returncode, 1)
         self.assertIn("RELATORIO-01-ACHADOS.md", res.stdout)
 
+    def test_aprovacao_resiste_a_crlf(self) -> None:
+        self.r.ciclo01_corrigido()
+        arq = self.r.pasta / "correcao-foo-01/PLANO-EVOLUCAO.md"
+        arq.write_bytes(arq.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        self.assertEqual(self.r.erros(), [])
+        arq.write_bytes(arq.read_bytes().replace(b"\r\n", b"\n"))
+        self.assertEqual(self.r.erros(), [])
+
     def test_registrar_sem_aprovacao(self) -> None:
         self.r.ciclo01_auditado()
         self.r.cli("plano", "foo", "--ciclo", "01")

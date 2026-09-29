@@ -19,6 +19,7 @@ guarda compara o gerado com o arquivo (desatualizado = reprovado).
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
@@ -502,7 +503,10 @@ def ler_n_tickets(plano: Path) -> int:
 
 def hash_plano(sub: Path) -> Optional[str]:
     arq = sub / ARQ_PLANO
-    return N.sha256(arq) if arq.is_file() else None
+    if not arq.is_file():
+        return None
+    # Conteúdo normalizado (LF): CRLF do Windows vs LF do checkout não invalida a aprovação
+    return hashlib.sha256(N.ler(arq).encode("utf-8")).hexdigest()
 
 
 def aprovacao(sub: Path, por: str, modo: str) -> dict:
