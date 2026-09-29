@@ -11,6 +11,8 @@ import {
   BotaoExportarPdf,
   StatSkeleton,
   ListSkeleton,
+  Paginacao,
+  usePaginacao,
   type FiltroAtivo,
   type Periodo,
 } from "@/shared";
@@ -249,6 +251,8 @@ function Dashboard() {
     );
   }, [rotas.data, paradas.data, custos.data, veiculos.data, rotaId, estado, agora]);
 
+  const paginacaoRotas = usePaginacao(kpis.rotasFiltradas, 10);
+
   const incidentes = useMemo(() => {
     return gerarIncidentesPainel(kpis.paradasFiltradas, kpis.emAtraso);
   }, [kpis.paradasFiltradas, kpis.emAtraso]);
@@ -440,119 +444,166 @@ function Dashboard() {
               ]}
             />
 
-            <KpiStrip
-              className="mt-4"
-              ariaLabel="Indicadores de serviço"
-              itens={[
-                {
-                  label: "Pendentes",
-                  valor: String(kpis.pendentes),
-                  contexto: `${percentagem(kpis.pendentes, kpis.totalParadas)}% das paradas`,
-                },
-                {
-                  label: "SLA cumprido",
-                  valor: slaFormatado,
-                  contexto: slaContexto,
-                  tone: slaTone,
-                },
-                {
-                  label: "Permanência média",
-                  valor: permMediaFormatada,
-                  contexto: `${kpis.permanenciasMin.length} paradas com tempo registado`,
-                },
-                {
-                  label: "Alertas SLA",
-                  valor: String(kpis.emAtraso.length),
-                  contexto: kpis.emAtraso.length ? `Acima de ${SLA_PARADA_MIN} min` : "Sem alertas",
-                  tone: kpis.emAtraso.length ? "destructive" : "success",
-                },
-              ]}
-            />
+            <div className="mt-4 space-y-4">
+              <div>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Alertas de SLA & Desempenho
+                </h3>
+                <KpiStrip
+                  ariaLabel="Alertas de SLA e Desempenho"
+                  itens={[
+                    {
+                      label: "Alertas críticos",
+                      valor: String(kpis.emAtraso.length),
+                      contexto: kpis.emAtraso.length
+                        ? `Acima de ${SLA_PARADA_MIN} min no local`
+                        : "Nenhum atraso crítico",
+                      tone: kpis.emAtraso.length ? "destructive" : "success",
+                    },
+                    {
+                      label: "SLA cumprido",
+                      valor: slaFormatado,
+                      contexto: slaContexto,
+                      tone: slaTone,
+                    },
+                    {
+                      label: "Permanência média",
+                      valor: permMediaFormatada,
+                      contexto: `${kpis.permanenciasMin.length} paradas com tempo registado`,
+                    },
+                    {
+                      label: "Pendentes",
+                      valor: String(kpis.pendentes),
+                      contexto: `${percentagem(kpis.pendentes, kpis.totalParadas)}% das paradas`,
+                      tone: kpis.pendentes ? "warning" : "muted",
+                    },
+                  ]}
+                />
 
-            <div className="mt-4">
-              <div className="space-y-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Financeiro do período</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3 text-sm">
-                    <DataRow label="Proventos por parada atendida" valor={euro(kpis.proventos)} />
-                    <DataRow label={rotuloCustos} valor={euro(kpis.totalCustos)} />
-                    <DataRow
-                      label="Resultado"
-                      valor={euro(kpis.resultadoLiquido)}
-                      tone={kpis.resultadoLiquido >= 0 ? "success" : "destructive"}
-                    />
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Alertas de SLA</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    {kpis.emAtraso.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        Nenhuma parada acima de {SLA_PARADA_MIN} minutos de permanência.
-                      </p>
-                    ) : (
-                      kpis.emAtraso.map((s) => (
-                        <div key={s.id} className="flex items-center justify-between gap-2 text-sm">
-                          <span className="truncate">
+                {kpis.emAtraso.length > 0 ? (
+                  <Card className="mt-2 border-destructive/20 bg-destructive/5">
+                    <CardHeader className="py-2.5">
+                      <CardTitle className="text-xs font-semibold text-destructive">
+                        Paradas em atraso crítico ({kpis.emAtraso.length})
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-1.5 pb-2.5 text-xs">
+                      {kpis.emAtraso.map((s) => (
+                        <div key={s.id} className="flex items-center justify-between gap-2">
+                          <span className="truncate text-foreground font-medium">
                             #{s.ordem} {s.cliente}
                           </span>
                           <StatusBadge
-                            tone="warning"
-                            label={`${s.minutosNoLocal} min`}
+                            tone="destructive"
+                            label={`${s.minutosNoLocal} min no local`}
                           />
                         </div>
-                      ))
-                    )}
-                  </CardContent>
-                </Card>
+                      ))}
+                    </CardContent>
+                  </Card>
+                ) : null}
+              </div>
+
+              <div>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Financeiro do período
+                </h3>
+                <KpiStrip
+                  ariaLabel="Financeiro do período"
+                  itens={[
+                    {
+                      label: "Proventos estimados",
+                      valor: euro(kpis.proventos),
+                      contexto: "Por paradas atendidas",
+                      tone: "info",
+                    },
+                    {
+                      label: rotuloCustos,
+                      valor: euro(kpis.totalCustos),
+                      contexto: `${(custos.data ?? []).length} despesas registadas`,
+                      tone: kpis.totalCustos > 0 ? "warning" : "muted",
+                    },
+                    {
+                      label: "Resultado operacional",
+                      valor: euro(kpis.resultadoLiquido),
+                      contexto:
+                        kpis.proventos > 0
+                          ? `${Math.round((kpis.resultadoLiquido / kpis.proventos) * 100)}% de margem líquida`
+                          : "Sem proventos no período",
+                      tone: kpis.resultadoLiquido >= 0 ? "success" : "destructive",
+                    },
+                  ]}
+                />
               </div>
             </div>
 
-            <Card className="mt-4">
-              <CardHeader>
-                <CardTitle className="text-base">{rotuloRotas}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {kpis.rotasFiltradas.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {rotuloSemRotas}{" "}
-                    <Link to="/rotas" className="font-semibold text-primary-text">
-                      Criar rota
-                    </Link>
+            <div className="mt-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-semibold text-foreground">{rotuloRotas}</h3>
+                  <p className="text-xs text-muted-foreground">
+                    A exibir {paginacaoRotas.visiveis.length} de {kpis.rotasFiltradas.length} rotas filtradas
                   </p>
-                ) : (
-                  kpis.rotasFiltradas.map((r) => {
-                    const paradasDaRota = kpis.paradasPorRota.get(r.id) ?? [];
-                    const total = paradasDaRota.length;
-                    const feitas = paradasDaRota.filter(
-                      (s) => s.estado === "concluida",
-                    ).length;
-                    const e = ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS];
-                    return (
-                      <Link
-                        key={r.id}
-                        to="/rotas/$id"
-                        params={{ id: r.id }}
-                        className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-3 transition-colors hover:bg-accent"
-                      >
-                        <span className="min-w-0 truncate text-sm font-semibold">{r.nome}</span>
-                        <span className="flex shrink-0 items-center gap-3 text-sm">
-                          <span className="numeric-data">
-                            {feitas}/{total}
-                          </span>
-                          <StatusBadge label={e?.label ?? r.estado} tone={e?.tone ?? "muted"} />
-                        </span>
+                </div>
+                <Link
+                  to="/rotas"
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  Gestão de rotas →
+                </Link>
+              </div>
+
+              <Card className="overflow-hidden">
+                <CardContent className="divide-y divide-border p-0">
+                  {kpis.rotasFiltradas.length === 0 ? (
+                    <div className="p-8 text-center text-sm text-muted-foreground">
+                      <p>{rotuloSemRotas}</p>
+                      <Link to="/rotas" className="mt-2 inline-block font-semibold text-primary underline">
+                        Criar rota
                       </Link>
-                    );
-                  })
-                )}
-              </CardContent>
-            </Card>
+                    </div>
+                  ) : (
+                    paginacaoRotas.visiveis.map((r) => {
+                      const paradasDaRota = kpis.paradasPorRota.get(r.id) ?? [];
+                      const total = paradasDaRota.length;
+                      const feitas = paradasDaRota.filter(
+                        (s) => s.estado === "concluida",
+                      ).length;
+                      const e = ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS];
+                      const pct = total ? Math.round((feitas / total) * 100) : 0;
+                      return (
+                        <Link
+                          key={r.id}
+                          to="/rotas/$id"
+                          params={{ id: r.id }}
+                          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-accent/60"
+                        >
+                          <div className="min-w-0">
+                            <span className="truncate text-sm font-semibold text-foreground">{r.nome}</span>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {r.data} · {euro(Number(r.valor_por_parada))} por parada
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-4 text-sm">
+                            <div className="text-right">
+                              <span className="numeric-data font-medium">
+                                {feitas}/{total}
+                              </span>
+                              <span className="ml-1 text-xs text-muted-foreground">({pct}%)</span>
+                            </div>
+                            <StatusBadge label={e?.label ?? r.estado} tone={e?.tone ?? "muted"} />
+                          </div>
+                        </Link>
+                      );
+                    })
+                  )}
+                </CardContent>
+              </Card>
+
+              {kpis.rotasFiltradas.length > 0 ? (
+                <Paginacao paginacao={paginacaoRotas} />
+              ) : null}
+            </div>
 
             <p className="mt-4 text-xs text-muted-foreground">
               Estados das paradas:{" "}
