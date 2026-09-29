@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import {
   DataRow,
   FilterBar,
@@ -9,21 +9,65 @@ import {
   exportarRelatorioPdf,
   hojeISO,
   BotaoExportarPdf,
+  StatSkeleton,
+  ListSkeleton,
   type FiltroAtivo,
   type Periodo,
 } from "@/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FileDown } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
+import { podeAcessarGestao, type AppRole } from "@/lib/auth";
 import { AdminShell } from "@/components/AdminShell";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { euro, minutosEntre, ROUTE_ESTADOS, SLA_PARADA_MIN, STOP_ESTADOS } from "@/lib/domain";
-import { IncidentesTicker, type IncidenteOperacional } from "@/components/dashboard/IncidentesTicker";
+import { IncidentesTicker } from "@/components/dashboard/IncidentesTicker";
+import {
+  calcularKpisPainel,
+  gerarIncidentesPainel,
+  buscarParadasPorRotas,
+  type RotaPainel,
+  type CustoPainel,
+  type VeiculoPainel,
+} from "@/lib/painel";
+
+const dashboardSearchSchema = z.object({
+  inicio: z.string().optional(),
+  fim: z.string().optional(),
+  estado: z.string().optional(),
+  rotaId: z.string().optional(),
+});
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  validateSearch: dashboardSearchSchema,
+  beforeLoad: async () => {
+    const {
+      data: { user },
+      error: userErr,
+    } = await supabase.auth.getUser();
+    if (userErr || !user) {
+      throw redirect({ to: "/auth" });
+    }
+
+    const { data: rolesData, error: rolesErr } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id);
+
+    if (rolesErr) {
+      console.warn("[Dashboard:beforeLoad] Erro ao consultar permissões:", rolesErr);
+      throw redirect({ to: "/app" });
+    }
+
+    const roles = (rolesData ?? []).map((r) => r.role as AppRole);
+    if (!podeAcessarGestao(roles)) {
+      throw redirect({ to: "/app" });
+    }
+  },
   head: () => ({
     meta: [
       { title: "Painel de controlo" },
@@ -35,29 +79,103 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { property: "og:description", content: "Indicadores operacionais e alertas de SLA do dia." },
     ],
   }),
+  pendingComponent: DashboardPending,
+  errorComponent: DashboardError,
   component: Dashboard,
 });
 
+function DashboardPending() {
+  return (
+    <AdminShell
+      titulo="Painel de controlo"
+      descricao="Indicadores operacionais, financeiros e de serviço por período."
+    >
+      <div className="space-y-4">
+        <StatSkeleton quantidade={6} />
+        <StatSkeleton quantidade={4} />
+        <ListSkeleton linhas={5} />
+      </div>
+    </AdminShell>
+  );
+}
+
+function DashboardError({ error, reset }: { error: unknown; reset?: () => void }) {
+  return (
+    <AdminShell
+      titulo="Painel de controlo"
+      descricao="Indicadores operacionais, financeiros e de serviço por período."
+    >
+      <Card className="border-destructive/30 bg-destructive/5">
+        <CardHeader>
+          <div className="flex items-center gap-2 text-destructive">
+            <AlertCircle className="size-5" />
+            <CardTitle className="text-base">Erro ao carregar o painel</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p className="text-muted-foreground">
+            Ocorreu uma falha na obtenção dos indicadores operacionais:{" "}
+            {error instanceof Error ? error.message : String(error)}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => (reset ? reset() : window.location.reload())}>
+            <RefreshCw className="mr-1.5 size-4" />
+            Tentar novamente
+          </Button>
+        </CardContent>
+      </Card>
+    </AdminShell>
+  );
+}
+
 function Dashboard() {
-  const { isGestor, roles } = useAuth();
-  const navigate = useNavigate();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
 
-  useEffect(() => {
-    if (roles.length > 0 && !isGestor) void navigate({ to: "/app", replace: true });
-  }, [roles, isGestor, navigate]);
+  const hoje = hojeISO();
+  const periodo: Periodo = useMemo(() => ({
+    inicio: search.inicio ?? hoje,
+    fim: search.fim ?? hoje,
+  }), [search.inicio, search.fim, hoje]);
 
-  const periodoInicial = (): Periodo => {
-    const hoje = hojeISO();
-    return { inicio: hoje, fim: hoje };
-  };
-  const [periodo, setPeriodo] = useState<Periodo>(periodoInicial);
   const { inicio, fim } = periodo;
-  const [estado, setEstado] = useState("todos");
-  const [rotaId, setRotaId] = useState("todas");
-  const [aExportar, setAExportar] = useState(false);
+  const estado = search.estado ?? "todos";
+  const rotaId = search.rotaId ?? "todas";
 
+  const setPeriodo = (p: Periodo) => {
+    void navigate({
+      search: (ant: Record<string, string | undefined>) => ({
+        ...ant,
+        inicio: p.inicio,
+        fim: p.fim,
+      }),
+      replace: true,
+    });
+  };
+
+  const setEstado = (novoEstado: string) => {
+    void navigate({
+      search: (ant: Record<string, string | undefined>) => ({
+        ...ant,
+        estado: novoEstado === "todos" ? undefined : novoEstado,
+      }),
+      replace: true,
+    });
+  };
+
+  const setRotaId = (novaRota: string) => {
+    void navigate({
+      search: (ant: Record<string, string | undefined>) => ({
+        ...ant,
+        rotaId: novaRota === "todas" ? undefined : novaRota,
+      }),
+      replace: true,
+    });
+  };
+
+  // 1. Consulta de Rotas do período (com polling de 30s)
   const rotas = useQuery({
     queryKey: ["rotas-painel", inicio, fim],
+    refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("delivery_routes")
@@ -66,119 +184,76 @@ function Dashboard() {
         .lte("data", fim)
         .order("nome");
       if (error) throw error;
-      return data;
+      return (data ?? []) as RotaPainel[];
     },
   });
 
+  const rotaIds = useMemo(() => (rotas.data ?? []).map((r) => r.id), [rotas.data]);
+  const rotaIdsKey = rotaIds.join(",");
+
+  // 2. Consulta de Paradas em lote (chunking seguro e paginação contra limites PostgREST)
   const paradas = useQuery({
-    queryKey: ["paradas-hoje", rotas.data?.map((r) => r.id).join(",")],
+    queryKey: ["paradas-painel", rotaIdsKey],
     enabled: !!rotas.data,
+    refetchInterval: 30_000,
     queryFn: async () => {
-      const ids = (rotas.data ?? []).map((r) => r.id);
-      if (ids.length === 0) return [];
-      const { data, error } = await supabase
-        .from("stops")
-        .select(
-          "id, route_id, ordem, cliente, morada, estado, lat, lng, iniciada_em, concluida_em, tipo",
-        )
-        .in("route_id", ids)
-        .order("ordem");
-      if (error) throw error;
-      return data;
+      if (rotaIds.length === 0) return [];
+      return await buscarParadasPorRotas(supabase, rotaIds);
     },
   });
 
+  // 3. Consulta de Veículos
   const veiculos = useQuery({
-    queryKey: ["veiculos"],
+    queryKey: ["veiculos-painel"],
+    refetchInterval: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.from("vehicles").select("id, matricula, estado");
       if (error) throw error;
-      return data;
+      return (data ?? []) as VeiculoPainel[];
     },
   });
 
+  // 4. Consulta de Custos (excluindo rejeitados e trazendo route_id para filtros de rota)
   const custos = useQuery({
     queryKey: ["custos-painel", inicio, fim],
+    refetchInterval: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("expenses")
-        .select("valor")
+        .select("id, valor, estado, route_id, data")
+        .neq("estado", "rejeitado")
         .gte("data", inicio)
         .lte("data", fim);
       if (error) throw error;
-      return data;
+      return (data ?? []) as CustoPainel[];
     },
   });
 
-  const rotasFiltradas = useMemo(
-    () =>
-      (rotas.data ?? []).filter(
-        (r) =>
-          (rotaId === "todas" || r.id === rotaId) && (estado === "todos" || r.estado === estado),
-      ),
-    [rotas.data, rotaId, estado],
-  );
-  const idsFiltrados = new Set(rotasFiltradas.map((r) => r.id));
-  const lista = (paradas.data ?? []).filter((s) => idsFiltrados.has(s.route_id));
-  const concluidas = lista.filter((s) => s.estado === "concluida").length;
-  const insucessos = lista.filter((s) => s.estado === "insucesso" || s.estado === "reversa").length;
-  const emAtraso = lista.filter(
-    (s) =>
-      s.estado === "em_curso" &&
-      (minutosEntre(s.iniciada_em, s.concluida_em) ?? 0) > SLA_PARADA_MIN,
-  );
-  const totalCustos = (custos.data ?? []).reduce((t, c) => t + Number(c.valor), 0);
-  const proventos = rotasFiltradas.reduce((t, r) => {
-    const n = lista.filter((s) => s.route_id === r.id && s.estado === "concluida").length;
-    return t + n * Number(r.valor_por_parada);
-  }, 0);
-  const pendentes = lista.filter((s) => s.estado === "pendente").length;
-  const taxaConclusao = lista.length ? Math.round((concluidas / lista.length) * 100) : 0;
-  const permanencias = lista
-    .map((s) => minutosEntre(s.iniciada_em, s.concluida_em))
-    .filter((m): m is number => m != null && m > 0);
-  const permanenciaMedia = permanencias.length
-    ? Math.round(permanencias.reduce((total, minutos) => total + minutos, 0) / permanencias.length)
-    : 0;
-  const slaCumprido = permanencias.length
-    ? Math.round(
-        (permanencias.filter((m) => m <= SLA_PARADA_MIN).length / permanencias.length) * 100,
-      )
-    : 100;
+  // 5. Relógio para atualização de SLA e timestamp ao vivo
+  const [agora, setAgora] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setAgora(new Date());
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, []);
 
-  const percentagem = (parte: number, total: number) =>
-    total ? Math.round((parte / total) * 100) : 0;
-  const carrinhasAtivas = (veiculos.data ?? []).filter((v) => v.estado === "ativa").length;
+  // 6. Cálculo memoizado de KPIs e Incidentes (agregação pura)
+  const kpis = useMemo(() => {
+    return calcularKpisPainel(
+      rotas.data ?? [],
+      paradas.data ?? [],
+      custos.data ?? [],
+      veiculos.data ?? [],
+      { rotaId, estado, agora },
+    );
+  }, [rotas.data, paradas.data, custos.data, veiculos.data, rotaId, estado, agora]);
 
-  const incidentes: IncidenteOperacional[] = useMemo(() => {
-    const itens: IncidenteOperacional[] = [];
-    for (const s of lista) {
-      if (s.estado === "insucesso") {
-        itens.push({
-          id: `ins-${s.id}`,
-          tipo: "insucesso",
-          titulo: `Insucesso: #${s.ordem} ${s.cliente}`,
-          detalhe: s.morada,
-          horaIso: s.concluida_em,
-          rotaId: s.route_id,
-          paradaId: s.id,
-        });
-      }
-    }
-    for (const s of emAtraso) {
-      itens.push({
-        id: `sla-${s.id}`,
-        tipo: "sla_atraso",
-        titulo: `Atraso SLA: #${s.ordem} ${s.cliente}`,
-        detalhe: `${minutosEntre(s.iniciada_em, s.concluida_em)} min no local (limite ${SLA_PARADA_MIN} min)`,
-        horaIso: s.iniciada_em,
-        rotaId: s.route_id,
-        paradaId: s.id,
-      });
-    }
-    return itens;
-  }, [lista, emAtraso]);
+  const incidentes = useMemo(() => {
+    return gerarIncidentesPainel(kpis.paradasFiltradas, kpis.emAtraso);
+  }, [kpis.paradasFiltradas, kpis.emAtraso]);
 
+  // Opções e filtros
   const opcoesEstado = [
     { valor: "todos", label: "Todos" },
     ...Object.entries(ROUTE_ESTADOS).map(([valor, item]) => ({ valor, label: item.label })),
@@ -205,28 +280,70 @@ function Dashboard() {
   }
 
   const limparFiltros = () => {
-    setEstado("todos");
-    setRotaId("todas");
-    setPeriodo(periodoInicial());
+    void navigate({
+      search: {},
+      replace: true,
+    });
   };
 
+  const recarregarTodos = () => {
+    void rotas.refetch();
+    void paradas.refetch();
+    void veiculos.refetch();
+    void custos.refetch();
+  };
+
+  const estaCarregando = rotas.isPending || paradas.isPending || veiculos.isPending || custos.isPending;
+  const temErro = rotas.isError || paradas.isError || veiculos.isError || custos.isError;
+  const erroMsg =
+    rotas.error?.message || paradas.error?.message || veiculos.error?.message || custos.error?.message;
+
+  // Rótulos dinâmicos conforme período
+  const isHoje = inicio === hojeISO() && fim === hojeISO();
+  const rotuloRotas = isHoje ? "Rotas de hoje" : `Rotas do período (${inicio} a ${fim})`;
+  const rotuloCustos = isHoje
+    ? "Custos operacionais de hoje"
+    : rotaId !== "todas"
+      ? "Custos da rota no período"
+      : "Custos operacionais do período";
+  const rotuloSemRotas = isHoje
+    ? "Ainda não há rotas para hoje."
+    : "Ainda não há rotas registadas para o período selecionado.";
+
+  const percentagem = (parte: number, total: number) =>
+    total ? Math.round((parte / total) * 100) : 0;
+
+  const slaFormatado = kpis.slaCumprido !== null ? `${kpis.slaCumprido}%` : "—";
+  const slaContexto =
+    kpis.permanenciasMin.length > 0
+      ? `Meta de ${SLA_PARADA_MIN} min por parada`
+      : "Sem paradas concluídas no período";
+  const slaTone =
+    kpis.slaCumprido !== null
+      ? kpis.slaCumprido >= 90
+        ? "success"
+        : "destructive"
+      : "muted";
+
+  const permMediaFormatada =
+    kpis.permanenciaMedia !== null ? `${kpis.permanenciaMedia} min` : "—";
+
   const exportarPdf = async () => {
-    setAExportar(true);
     try {
       await exportarRelatorioPdf({
         titulo: "Painel de Controlo — Indicadores Operacionais e Financeiros",
         subtitulo: `Período selecionado: ${inicio} a ${fim}`,
         departamento: "Direção de Operações & Gestão DSP",
         kpis: [
-          { label: "Rotas Filtradas", valor: rotasFiltradas.length },
-          { label: "Total Paradas", valor: lista.length },
-          { label: "Concluídas", valor: concluidas },
-          { label: "Taxa Conclusão", valor: `${taxaConclusao}%` },
-          { label: "Resultado Líquido", valor: euro(proventos - totalCustos) },
+          { label: "Rotas Filtradas", valor: kpis.rotasFiltradas.length },
+          { label: "Total Paradas", valor: kpis.totalParadas },
+          { label: "Concluídas", valor: kpis.concluidas },
+          { label: "Taxa Conclusão", valor: `${kpis.taxaConclusao}%` },
+          { label: "Resultado Líquido", valor: euro(kpis.resultadoLiquido) },
         ],
         colunas: ["Rota", "Data", "Estado", "Concluídas", "Total Paradas"],
-        linhas: rotasFiltradas.map((r) => {
-          const paradasRota = lista.filter((s) => s.route_id === r.id);
+        linhas: kpis.rotasFiltradas.map((r) => {
+          const paradasRota = kpis.paradasPorRota.get(r.id) ?? [];
           return [
             r.nome,
             r.data,
@@ -237,8 +354,11 @@ function Dashboard() {
         }),
         nomeArquivo: `prime-router-painel-controlo-${inicio}-${fim}`,
       });
-    } finally {
-      setAExportar(false);
+      toast.success("Relatório PDF descarregado com sucesso.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      toast.error(`Falha ao exportar PDF: ${msg}`);
+      throw err;
     }
   };
 
@@ -254,6 +374,26 @@ function Dashboard() {
         <FiltroSelect rotulo="Rota" valor={rotaId} onChange={setRotaId} opcoes={opcoesRota} />
       </FilterBar>
 
+      {temErro ? (
+        <Card className="mb-4 border-destructive/30 bg-destructive/5">
+          <CardHeader className="py-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-destructive">
+                <AlertCircle className="size-4 shrink-0" />
+                <span className="font-semibold text-sm">Falha na sincronização dos dados do painel</span>
+              </div>
+              <Button variant="outline" size="sm" onClick={recarregarTodos} className="h-8 gap-1.5 text-xs">
+                <RefreshCw className="size-3.5" />
+                Recarregar
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="py-2 text-xs text-muted-foreground">
+            {erroMsg ?? "Não foi possível carregar as informações mais recentes do servidor."}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <div id="relatorio-painel">
         <div className="mb-4 hidden print:block">
           <h2 className="text-xl font-bold">Prime Router — Relatório operacional</h2>
@@ -263,154 +403,165 @@ function Dashboard() {
         </div>
 
         <div className="mb-4">
-          <IncidentesTicker incidentes={incidentes} />
+          <IncidentesTicker incidentes={incidentes} ultimaAtualizacao={agora} />
         </div>
 
-        <KpiStrip
-          ariaLabel="Indicadores de produção"
-          itens={[
-            { label: "Rotas", valor: String(rotasFiltradas.length) },
-            { label: "Paradas", valor: String(lista.length) },
-            { label: "Concluídas", valor: String(concluidas) },
-            {
-              label: "Taxa de conclusão",
-              valor: `${taxaConclusao}%`,
-              contexto: `${concluidas} de ${lista.length} paradas`,
-              tone: lista.length ? "success" : "muted",
-            },
-            {
-              label: "Insucessos / reversa",
-              valor: String(insucessos),
-              contexto: `${percentagem(insucessos, lista.length)}% das paradas`,
-              tone: insucessos ? "destructive" : "muted",
-            },
-            {
-              label: "Carrinhas ativas",
-              valor: String(carrinhasAtivas),
-              contexto: `de ${(veiculos.data ?? []).length} na frota`,
-            },
-          ]}
-        />
-
-        <KpiStrip
-          className="mt-4"
-          ariaLabel="Indicadores de serviço"
-          itens={[
-            {
-              label: "Pendentes",
-              valor: String(pendentes),
-              contexto: `${percentagem(pendentes, lista.length)}% das paradas`,
-            },
-            {
-              label: "SLA cumprido",
-              valor: `${slaCumprido}%`,
-              contexto: `Meta de ${SLA_PARADA_MIN} min por parada`,
-              tone: slaCumprido >= 90 ? "success" : "destructive",
-            },
-            {
-              label: "Permanência média",
-              valor: `${permanenciaMedia} min`,
-              contexto: `${permanencias.length} paradas com tempo registado`,
-            },
-            {
-              label: "Alertas SLA",
-              valor: String(emAtraso.length),
-              contexto: emAtraso.length ? `Acima de ${SLA_PARADA_MIN} min` : "Sem alertas",
-              tone: emAtraso.length ? "destructive" : "success",
-            },
-          ]}
-        />
-
-        <div className="mt-4">
+        {estaCarregando ? (
           <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Financeiro do período</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <DataRow label="Proventos por parada atendida" valor={euro(proventos)} />
-                <DataRow label="Custos operacionais do mês" valor={euro(totalCustos)} />
-                <DataRow
-                  label="Resultado"
-                  valor={euro(proventos - totalCustos)}
-                  tone={proventos - totalCustos >= 0 ? "success" : "destructive"}
-                />
-              </CardContent>
-            </Card>
+            <StatSkeleton quantidade={6} />
+            <StatSkeleton quantidade={4} />
+            <ListSkeleton linhas={4} />
+          </div>
+        ) : (
+          <>
+            <KpiStrip
+              ariaLabel="Indicadores de produção"
+              itens={[
+                { label: "Rotas", valor: String(kpis.rotasFiltradas.length) },
+                { label: "Paradas", valor: String(kpis.totalParadas) },
+                { label: "Concluídas", valor: String(kpis.concluidas) },
+                {
+                  label: "Taxa de conclusão",
+                  valor: `${kpis.taxaConclusao}%`,
+                  contexto: `${kpis.concluidas} de ${kpis.totalParadas} paradas`,
+                  tone: kpis.totalParadas ? "success" : "muted",
+                },
+                {
+                  label: "Insucessos / reversa",
+                  valor: String(kpis.insucessos),
+                  contexto: `${percentagem(kpis.insucessos, kpis.totalParadas)}% das paradas`,
+                  tone: kpis.insucessos ? "destructive" : "muted",
+                },
+                {
+                  label: "Carrinhas ativas",
+                  valor: String(kpis.carrinhasAtivas),
+                  contexto: `de ${(veiculos.data ?? []).length} na frota`,
+                },
+              ]}
+            />
 
-            <Card>
+            <KpiStrip
+              className="mt-4"
+              ariaLabel="Indicadores de serviço"
+              itens={[
+                {
+                  label: "Pendentes",
+                  valor: String(kpis.pendentes),
+                  contexto: `${percentagem(kpis.pendentes, kpis.totalParadas)}% das paradas`,
+                },
+                {
+                  label: "SLA cumprido",
+                  valor: slaFormatado,
+                  contexto: slaContexto,
+                  tone: slaTone,
+                },
+                {
+                  label: "Permanência média",
+                  valor: permMediaFormatada,
+                  contexto: `${kpis.permanenciasMin.length} paradas com tempo registado`,
+                },
+                {
+                  label: "Alertas SLA",
+                  valor: String(kpis.emAtraso.length),
+                  contexto: kpis.emAtraso.length ? `Acima de ${SLA_PARADA_MIN} min` : "Sem alertas",
+                  tone: kpis.emAtraso.length ? "destructive" : "success",
+                },
+              ]}
+            />
+
+            <div className="mt-4">
+              <div className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Financeiro do período</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3 text-sm">
+                    <DataRow label="Proventos por parada atendida" valor={euro(kpis.proventos)} />
+                    <DataRow label={rotuloCustos} valor={euro(kpis.totalCustos)} />
+                    <DataRow
+                      label="Resultado"
+                      valor={euro(kpis.resultadoLiquido)}
+                      tone={kpis.resultadoLiquido >= 0 ? "success" : "destructive"}
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Alertas de SLA</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {kpis.emAtraso.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        Nenhuma parada acima de {SLA_PARADA_MIN} minutos de permanência.
+                      </p>
+                    ) : (
+                      kpis.emAtraso.map((s) => (
+                        <div key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                          <span className="truncate">
+                            #{s.ordem} {s.cliente}
+                          </span>
+                          <StatusBadge
+                            tone="warning"
+                            label={`${s.minutosNoLocal} min`}
+                          />
+                        </div>
+                      ))
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+
+            <Card className="mt-4">
               <CardHeader>
-                <CardTitle className="text-base">Alertas de SLA</CardTitle>
+                <CardTitle className="text-base">{rotuloRotas}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {emAtraso.length === 0 ? (
+                {kpis.rotasFiltradas.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    Nenhuma parada acima de {SLA_PARADA_MIN} minutos de permanência.
+                    {rotuloSemRotas}{" "}
+                    <Link to="/rotas" className="font-semibold text-primary-text">
+                      Criar rota
+                    </Link>
                   </p>
                 ) : (
-                  emAtraso.map((s) => (
-                    <div key={s.id} className="flex items-center justify-between gap-2 text-sm">
-                      <span className="truncate">
-                        #{s.ordem} {s.cliente}
-                      </span>
-                      <StatusBadge
-                        tone="warning"
-                        label={`${minutosEntre(s.iniciada_em, s.concluida_em)} min`}
-                      />
-                    </div>
-                  ))
+                  kpis.rotasFiltradas.map((r) => {
+                    const paradasDaRota = kpis.paradasPorRota.get(r.id) ?? [];
+                    const total = paradasDaRota.length;
+                    const feitas = paradasDaRota.filter(
+                      (s) => s.estado === "concluida",
+                    ).length;
+                    const e = ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS];
+                    return (
+                      <Link
+                        key={r.id}
+                        to="/rotas/$id"
+                        params={{ id: r.id }}
+                        className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-3 transition-colors hover:bg-accent"
+                      >
+                        <span className="min-w-0 truncate text-sm font-semibold">{r.nome}</span>
+                        <span className="flex shrink-0 items-center gap-3 text-sm">
+                          <span className="numeric-data">
+                            {feitas}/{total}
+                          </span>
+                          <StatusBadge label={e?.label ?? r.estado} tone={e?.tone ?? "muted"} />
+                        </span>
+                      </Link>
+                    );
+                  })
                 )}
               </CardContent>
             </Card>
-          </div>
-        </div>
 
-        <Card className="mt-4">
-          <CardHeader>
-            <CardTitle className="text-base">Rotas de hoje</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {rotasFiltradas.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Ainda não há rotas para hoje.{" "}
-                <Link to="/rotas" className="font-semibold text-primary-text">
-                  Criar rota
-                </Link>
-              </p>
-            ) : (
-              rotasFiltradas.map((r) => {
-                const total = lista.filter((s) => s.route_id === r.id).length;
-                const feitas = lista.filter(
-                  (s) => s.route_id === r.id && s.estado === "concluida",
-                ).length;
-                const e = ROUTE_ESTADOS[r.estado as keyof typeof ROUTE_ESTADOS];
-                return (
-                  <Link
-                    key={r.id}
-                    to="/rotas/$id"
-                    params={{ id: r.id }}
-                    className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-3 transition-colors hover:bg-accent"
-                  >
-                    <span className="min-w-0 truncate text-sm font-semibold">{r.nome}</span>
-                    <span className="flex shrink-0 items-center gap-3 text-sm">
-                      <span className="numeric-data">
-                        {feitas}/{total}
-                      </span>
-                      <StatusBadge label={e?.label ?? r.estado} tone={e?.tone ?? "muted"} />
-                    </span>
-                  </Link>
-                );
-              })
-            )}
-          </CardContent>
-        </Card>
-
-        <p className="mt-4 text-xs text-muted-foreground">
-          Estados das paradas:{" "}
-          {Object.values(STOP_ESTADOS)
-            .map((s) => s.label)
-            .join(" · ")}
-        </p>
+            <p className="mt-4 text-xs text-muted-foreground">
+              Estados das paradas:{" "}
+              {Object.values(STOP_ESTADOS)
+                .map((s) => s.label)
+                .join(" · ")}
+            </p>
+          </>
+        )}
       </div>
     </AdminShell>
   );

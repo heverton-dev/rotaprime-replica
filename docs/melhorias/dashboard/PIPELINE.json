@@ -1,0 +1,17 @@
+{
+  "slug": "dashboard",
+  "rota": "dashboard",
+  "branch": null,
+  "commit_base": "0975abe",
+  "criado_em": "2026-09-29",
+  "ciclos": [
+    {
+      "nn": 1,
+      "commit": "0975abe",
+      "decisao": null,
+      "commit_correcao": null
+    }
+  ],
+  "melhorias": null,
+  "final": null
+}

@@ -58,6 +58,8 @@ Convergence Funnel: All flows converge into `aidd-master` (Modular VSA) -> `aidd
 - `/aidd-tdd`: Strict Red-Green-Refactor cycle with zero stubs invariant across all language runtimes.
 - `/aidd-diagnose`: 5-phase scientific fault triage integrated with `code-review-graph`.
 - `/aidd-handoff`: Compact session context serialization directly into `secoes/`.
+- `/aidd-evolution`: Technical evolution pipeline executing PLANO-EVOLUCAO tickets sequentially in ephemeral worktrees with quality gates. Invocations: `/evolucao`, `/aidd-evolucao`, `python ecossistema.py evolucao`.
+- `/app-melhoria <route>`: Phased route pipeline (Phase 0 folder → Phase 01 audit/fix loop ≤3 cycles → Phase 02 feature audit/implement → Phase 03 before×after report), fixes delegated to `/aidd-evolution`. Engine: `python scripts/melhoria/app_melhoria.py` (or `python ecossistema.py melhoria`). Gate: `gates/G_MELHORIA_ROTA.py`.
 
 <!-- code-review-graph MCP tools -->
 ## MCP Tools: code-review-graph

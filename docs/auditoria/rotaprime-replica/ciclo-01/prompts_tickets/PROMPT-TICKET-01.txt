@@ -1,0 +1,16 @@
+ROLE: Builder. Ecosystem AIDD. Ticket 1. Target tool: rotaprime-replica.
+DIMENSION: D1
+DELIVER: src/styles/scrollbar.css
+
+STEPS:
+- Add 4px global scrollbar styles for WebKit and Firefox in the project's global CSS.
+- Ensure colors match the dark/light design system tokens.
+- Verify layout responsiveness and absence of unwanted horizontal scroll.
+
+RULES:
+1. Write failing test first. Run. Assert exit 1.
+2. Implement. Zero stubs. Real pytest tests. Run. Assert exit 0.
+3. Work inside ephemeral Git Worktree only.
+4. Capture real exit code: redirect to file, read $? same line. Never trust pipes.
+5. NEVER edit docs/auditoria/CONFIG-EXECUCAO-USUARIO.json.
+6. Deliver exactly: src/styles/scrollbar.css

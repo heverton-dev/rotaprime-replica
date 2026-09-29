@@ -1,0 +1,808 @@
+{
+  "versao": 1,
+  "rota": "dashboard",
+  "rota_normalizada": "dashboard",
+  "slug": "dashboard",
+  "commit": "0975abe",
+  "profundidade": 2,
+  "primarios": [
+    "src/routes/_authenticated/dashboard.tsx"
+  ],
+  "layouts": [
+    "src/routes/_authenticated/route.tsx"
+  ],
+  "arquivos": {
+    "src/components/AdminShell.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 719,
+      "sha256": "fd6fce10e94d8cadbfa13039b0ab44ca109b2e7ba3de9f98aa84cc560d1b2e3b",
+      "varrido": true,
+      "grande": true,
+      "sinais": {
+        "web_storage": [
+          164,
+          169
+        ],
+        "acesso_dados": [
+          240
+        ],
+        "use_effect": [
+          86,
+          163,
+          184,
+          189,
+          227
+        ]
+      },
+      "imports_locais": [
+        "src/components/ui/button.tsx",
+        "src/components/ui/command.tsx",
+        "src/components/ui/dialog.tsx",
+        "src/components/ui/tooltip.tsx",
+        "src/integrations/supabase/client.ts",
+        "src/lib/auth.tsx",
+        "src/lib/domain.ts",
+        "src/lib/navegacao.ts",
+        "src/lib/pwa.ts",
+        "src/lib/tema.ts",
+        "src/lib/utils.ts",
+        "src/shared/index.ts"
+      ]
+    },
+    "src/components/dashboard/IncidentesTicker.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 80,
+      "sha256": "248e2a6a36b090c88622413f67b7f73ef18a7299a621e068f2d5d05ec7f1529d",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/lib/domain.ts"
+      ]
+    },
+    "src/components/ui/button.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 49,
+      "sha256": "e39813b666ba434660ec088356a0349246b6803a4e99961295d0c82bab1ab862",
+      "varrido": false
+    },
+    "src/components/ui/card.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 55,
+      "sha256": "e6d240f315f23186e4f7c0e6ac4fe3f2ccfc3dfdcc9b49bc2607fa5802819bda",
+      "varrido": false
+    },
+    "src/components/ui/command.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 143,
+      "sha256": "ba8c0f8b23044ce9a5066e66d7ab7be3a3c79bfc4a0ab7dfae6ffafe439145a3",
+      "varrido": false
+    },
+    "src/components/ui/dialog.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 104,
+      "sha256": "bef301c94c43c6eb442d56d49c225cadef0c0122aa05b346285399280646939e",
+      "varrido": false
+    },
+    "src/components/ui/tooltip.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 32,
+      "sha256": "3f3d63a9352de18acee49202bfe03f0880b382800509820783a40319e6ff3e78",
+      "varrido": false
+    },
+    "src/integrations/supabase/client.ts": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 82,
+      "sha256": "da85f3b1f1554cdaf529365a3172fb266b73e01cd0cae4a11c27efd11a9665ab",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "console": [
+          57
+        ]
+      },
+      "imports_locais": [
+        "src/integrations/supabase/previewAuthStorage.ts",
+        "src/integrations/supabase/types.ts",
+        "src/integrations/supabase/client.ts"
+      ]
+    },
+    "src/integrations/supabase/previewAuthStorage.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 93,
+      "sha256": "c11f61a80071f876a237b06f902f5e278283044e7202d28b33b8341b9fceafa2",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "web_storage": [
+          4,
+          18,
+          74,
+          77,
+          80,
+          82,
+          83,
+          84,
+          89
+        ]
+      },
+      "imports_locais": []
+    },
+    "src/integrations/supabase/types.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 944,
+      "sha256": "73809223c9f5b100443909949ff212361b04d5389ba8e742bf6fc6ebfa3d1447",
+      "varrido": false
+    },
+    "src/lib/auth.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 88,
+      "sha256": "4570f036181cf17476b00f6ca3389a0948e8efcf5eecf80b2059ccbdc3c95eb6",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "acesso_dados": [
+          36,
+          39,
+          57,
+          58
+        ],
+        "use_effect": [
+          35,
+          48
+        ]
+      },
+      "imports_locais": [
+        "src/integrations/supabase/client.ts"
+      ]
+    },
+    "src/lib/domain.ts": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 115,
+      "sha256": "a67e0c7143524656027c3b05a0dd3bdb8b94f405aaab3439aab89bea5c6b1402",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": []
+    },
+    "src/lib/navegacao.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 222,
+      "sha256": "1ba653c5d62c17735f2d86d80c91887142deda3797bf72c42854b8eabcdd260c",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/lib/auth.tsx"
+      ]
+    },
+    "src/lib/pwa.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 80,
+      "sha256": "8a45135821e6c7cf47da3633fec3eac95df5f289cc7a0b3583d1efe24d249fb4",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "console": [
+          16,
+          19,
+          74
+        ],
+        "use_effect": [
+          43
+        ]
+      },
+      "imports_locais": []
+    },
+    "src/lib/tema.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 69,
+      "sha256": "9db716148b62049741d28f794d28d8e59cf3372b20b5ec7d7c49fbf8453b43cc",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "web_storage": [
+          9,
+          30,
+          31,
+          69
+        ],
+        "catch_vazio": [
+          69
+        ],
+        "use_effect": [
+          38,
+          45
+        ]
+      },
+      "imports_locais": []
+    },
+    "src/lib/utils.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 6,
+      "sha256": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": []
+    },
+    "src/routes/_authenticated/dashboard.tsx": {
+      "papel": "primario",
+      "nivel": 0,
+      "loc": 417,
+      "sha256": "09b019c9064431513ceadbd2473b8fa1bd1a16e0e388d0b53403a317108d4535",
+      "varrido": true,
+      "grande": true,
+      "sinais": {
+        "acesso_dados": [
+          94
+        ],
+        "use_effect": [
+          45
+        ]
+      },
+      "imports_locais": [
+        "src/components/AdminShell.tsx",
+        "src/components/dashboard/IncidentesTicker.tsx",
+        "src/components/ui/button.tsx",
+        "src/components/ui/card.tsx",
+        "src/integrations/supabase/client.ts",
+        "src/lib/auth.tsx",
+        "src/lib/domain.ts",
+        "src/shared/index.ts"
+      ],
+      "caminho_rota": "/_authenticated/dashboard",
+      "opcoes_rota": {
+        "beforeLoad": false,
+        "loader": false,
+        "validateSearch": false,
+        "errorComponent": false,
+        "pendingComponent": false,
+        "notFoundComponent": false,
+        "head": true
+      }
+    },
+    "src/routes/_authenticated/route.tsx": {
+      "papel": "layout",
+      "nivel": 0,
+      "loc": 27,
+      "sha256": "183a080933db6ead6eba7ba1047576dc402893c9c406a5948fd4f77b65afecea",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "acesso_dados": [
+          7
+        ]
+      },
+      "imports_locais": [
+        "src/integrations/supabase/client.ts"
+      ]
+    },
+    "src/shared/format.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 25,
+      "sha256": "ec28090e6ef91bddb74c0f363ee2927b9252311111b19106ae3edb94858d4de7",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/lib/domain.ts"
+      ]
+    },
+    "src/shared/hooks/usePaginacao.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 44,
+      "sha256": "b19c23e34002f9aad7146e6aafc3b5417e418ee4148191cbcea77f6f0c02bd83",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "use_effect": [
+          17
+        ]
+      },
+      "imports_locais": []
+    },
+    "src/shared/hooks/useVersaoTema.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 25,
+      "sha256": "5af24a74529d50f9276b1f931f1f668fd355a2677ca392a8ed6102fce1ca1b12",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "use_effect": [
+          10
+        ]
+      },
+      "imports_locais": []
+    },
+    "src/shared/imagem.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 69,
+      "sha256": "af19fea6704834305d6c6d8be72d2968ecf78938b5f860ab55fde58a1d4cbf3e",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": []
+    },
+    "src/shared/index.ts": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 45,
+      "sha256": "a4652854a38ff339b87ce49f48233d443dd51a41b6d1226afb1995f1ee4327c8",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/format.ts",
+        "src/shared/hooks/usePaginacao.ts",
+        "src/shared/hooks/useVersaoTema.ts",
+        "src/shared/imagem.ts",
+        "src/shared/pdf.ts",
+        "src/shared/tones.ts",
+        "src/shared/ui/AcoesCabecalho.tsx",
+        "src/shared/ui/AnimatedNumber.tsx",
+        "src/shared/ui/BotaoExportarPdf.tsx",
+        "src/shared/ui/CampoData.tsx",
+        "src/shared/ui/DataField.tsx",
+        "src/shared/ui/DataTable.tsx",
+        "src/shared/ui/FilterBar.tsx",
+        "src/shared/ui/FormField.tsx",
+        "src/shared/ui/FotoInput.tsx",
+        "src/shared/ui/IconButton.tsx",
+        "src/shared/ui/KpiStrip.tsx",
+        "src/shared/ui/Logo.tsx",
+        "src/shared/ui/MobileFilterPills.tsx",
+        "src/shared/ui/MobilePagedCardList.tsx",
+        "src/shared/ui/Modal.tsx",
+        "src/shared/ui/PageHeader.tsx",
+        "src/shared/ui/PagedList.tsx",
+        "src/shared/ui/Paginacao.tsx",
+        "src/shared/ui/SearchInput.tsx",
+        "src/shared/ui/Section.tsx",
+        "src/shared/ui/SegmentedTabs.tsx",
+        "src/shared/ui/Skeletons.tsx",
+        "src/shared/ui/StatusBadge.tsx",
+        "src/shared/ui/SuccessCheck.tsx",
+        "src/shared/ui/contextoMovel.ts"
+      ]
+    },
+    "src/shared/pdf.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 527,
+      "sha256": "5b4aa3e508c2f3d86dfad6b710bda6ea83943b9972b67f9176c87e08e796117e",
+      "varrido": true,
+      "grande": true,
+      "sinais": {
+        "console": [
+          95,
+          115
+        ],
+        "supressao_lint_ts": [
+          391
+        ],
+        "cor_hardcoded": [
+          110,
+          111,
+          227
+        ]
+      },
+      "imports_locais": []
+    },
+    "src/shared/tones.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 54,
+      "sha256": "36adc1191846126f64b05a737475cd5960781fb6a27ba5d82315cae0946159b9",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": []
+    },
+    "src/shared/ui/AcoesCabecalho.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 167,
+      "sha256": "c00dc36f0a082ac9cadf1e7a93f11ec070b46fb6080bd7329188c1c7c0a98fd1",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "key_indice": [
+          141
+        ]
+      },
+      "imports_locais": [
+        "src/components/ui/button.tsx",
+        "src/components/ui/dropdown-menu.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/AnimatedNumber.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 35,
+      "sha256": "840c58581743200c2675cb6a786ff87a420ebfba823ef4681b0871fd7a74b102",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "use_effect": [
+          12
+        ]
+      },
+      "imports_locais": [
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/BotaoExportarPdf.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 58,
+      "sha256": "8361679bbf7d4b992cdadc84162d404a0adfcbc878c848d5d2ebef63bacd219b",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/ui/button.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/CampoData.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 136,
+      "sha256": "4e8fe1b0cbaff4b8a8ab47146782db9c04b0b54e8184032ca4e45bac9cb5b3f0",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/ui/button.tsx",
+        "src/components/ui/calendar.tsx",
+        "src/components/ui/popover.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/DataField.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 31,
+      "sha256": "0d050eda84acfa3f87c242bd91bc75848d59f262bd1262f11718444004189caa",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/tones.ts",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/DataTable.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 137,
+      "sha256": "4664467b97a1781ded6c68a0e09596b4891fecdb506629e0ac7a4e2e0e3a297e",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/hooks/usePaginacao.ts",
+        "src/shared/ui/Paginacao.tsx",
+        "src/shared/ui/Section.tsx",
+        "src/shared/ui/Skeletons.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/FilterBar.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 322,
+      "sha256": "133261629105f50e868db4fdb744e0fa3a9abc21e5c25b9d16f2ce0f49d486c7",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/ui/CampoData.tsx",
+        "src/shared/ui/SearchInput.tsx",
+        "src/shared/ui/contextoMovel.ts",
+        "src/components/ui/button.tsx",
+        "src/components/ui/calendar.tsx",
+        "src/components/ui/popover.tsx",
+        "src/components/ui/select.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/FormField.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 52,
+      "sha256": "360da2fd82ee5b14e128c32be78d8882b2ef3a1b108d62bc433100108b3c07e7",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/ui/input.tsx",
+        "src/components/ui/label.tsx"
+      ]
+    },
+    "src/shared/ui/FotoInput.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 113,
+      "sha256": "8dad02480f41707b6dbd1c6dd459691e78ee6142d555a1775ed253b16261cd88",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "img_sem_alt": [
+          60
+        ]
+      },
+      "imports_locais": [
+        "src/shared/imagem.ts",
+        "src/components/ui/button.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/IconButton.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 67,
+      "sha256": "329d4a1870e707b05f23bca32931d592374e5883d6092edf3a43f722c4a75b43",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/ui/button.tsx",
+        "src/components/ui/tooltip.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/KpiStrip.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 89,
+      "sha256": "e60b5d0673c9af6bc27f296ec0f28242a8df8ec6d5b8aa6438399231741ff642",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/tones.ts",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/Logo.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 105,
+      "sha256": "79baf0a60b42f592f776f4cdd9ec79e84a3b6be1baeab74c14a1f7d353a468b2",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "cor_hardcoded": [
+          44,
+          58,
+          65,
+          66,
+          67,
+          72,
+          74
+        ]
+      },
+      "imports_locais": [
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/MobileFilterPills.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 75,
+      "sha256": "a9b489eda467f5a3ca4d3e0e8a968de0783b1a98dc01c2313095ca83bd0fca48",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/MobilePagedCardList.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 108,
+      "sha256": "becb3c51c7cf4f02bb751920591efaeee52c73703cff68e734ba60ecdc12eca4",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/hooks/usePaginacao.ts",
+        "src/components/ui/button.tsx",
+        "src/components/ui/card.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/Modal.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 199,
+      "sha256": "6d49295fb1d217955a648891322b634da9b722d253ee72da55764dc4feec610c",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/ui/button.tsx",
+        "src/components/ui/dialog.tsx",
+        "src/components/ui/sheet.tsx",
+        "src/hooks/use-mobile.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/PageHeader.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 42,
+      "sha256": "29edd94ce9dc8c1aff4214e3f2f64081869676013f3502f5290751c7d0a20a6e",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/PagedList.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 58,
+      "sha256": "eb49dd44d2b33af91512047bb5304b89e675e8f10114a8cf7579671a3910f104",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/hooks/usePaginacao.ts",
+        "src/shared/ui/Paginacao.tsx",
+        "src/shared/ui/Section.tsx",
+        "src/shared/ui/Skeletons.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/Paginacao.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 89,
+      "sha256": "5f7c911f14bc3f9b032ecb6f3f9111190a840a7a60ca01339c33c54bfe61da91",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/hooks/usePaginacao.ts",
+        "src/components/ui/button.tsx",
+        "src/components/ui/select.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/SearchInput.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 48,
+      "sha256": "874454c8c26fccef5c20376bf99c077ac99447e8dc46e2b212bca56ff2758bf5",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/ui/contextoMovel.ts",
+        "src/components/ui/input.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/Section.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 47,
+      "sha256": "3308ea52ca916b38f6f4f45c199e6e96f7f78f0c5c5b8b72bb593eed553fb766",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/ui/card.tsx",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/SegmentedTabs.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 127,
+      "sha256": "68e33c513e0b58df753c0e96bc7984acfde109ce4f7e81cf3c33a77cab5441fa",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/ui/contextoMovel.ts",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/Skeletons.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 47,
+      "sha256": "e4ddd970ca40204bc9b7410c04a75c366de6a71eea00ea67eb026d4a1baad7e6",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "key_indice": [
+          12,
+          40
+        ]
+      },
+      "imports_locais": [
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/StatusBadge.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 25,
+      "sha256": "ac8111b1d7936a732795af86888ad550a75f0ab95b47a91510fbf88b2f0b5f33",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/tones.ts",
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/SuccessCheck.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 33,
+      "sha256": "0c6c41e151f763c0a208cb4e110d19e1e2de37645bc7e3a71c0a6a25ed09e155",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/lib/utils.ts"
+      ]
+    },
+    "src/shared/ui/contextoMovel.ts": {
+      "papel": "dependencia",
+      "nivel": 2,
+      "loc": 11,
+      "sha256": "5ed563a8c1571d8c2478b00c201dbe188c72de8f77597567e73391f3653be3af",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": []
+    }
+  },
+  "testes_relacionados": [
+    "tests/conciliacao-ui.test.ts",
+    "tests/dashboard-ticker.test.ts",
+    "tests/seguranca-auditoria.test.ts",
+    "tests/shared-triade.test.ts"
+  ],
+  "totais_sinais": {
+    "acesso_dados": 7,
+    "catch_vazio": 1,
+    "console": 6,
+    "cor_hardcoded": 10,
+    "img_sem_alt": 1,
+    "key_indice": 3,
+    "supressao_lint_ts": 1,
+    "use_effect": 14,
+    "web_storage": 15
+  }
+}

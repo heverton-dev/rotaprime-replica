@@ -14,15 +14,23 @@ export interface IncidenteOperacional {
 
 interface IncidentesTickerProps {
   incidentes: IncidenteOperacional[];
+  ultimaAtualizacao?: Date | null;
 }
 
-export function IncidentesTicker({ incidentes }: IncidentesTickerProps) {
+export function IncidentesTicker({ incidentes, ultimaAtualizacao }: IncidentesTickerProps) {
+  const rotuloAtualizacao = ultimaAtualizacao
+    ? `Atualizado às ${ultimaAtualizacao.toLocaleTimeString("pt-PT")}`
+    : "Atualização ao vivo";
+
   if (incidentes.length === 0) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-600 dark:text-emerald-400">
-        <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
-        <span className="font-medium">Operação em pleno ritmo</span>
-        <span className="text-muted-foreground">— Zero incidentes críticos ou alertas não resolvidos no período.</span>
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center gap-2">
+          <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
+          <span className="font-medium">Operação em pleno ritmo</span>
+          <span className="text-muted-foreground">— Zero incidentes críticos ou alertas não resolvidos no período.</span>
+        </div>
+        <span className="text-[11px] text-muted-foreground shrink-0">{rotuloAtualizacao}</span>
       </div>
     );
   }
@@ -34,7 +42,7 @@ export function IncidentesTicker({ incidentes }: IncidentesTickerProps) {
           <ShieldAlert className="size-4" />
           <span>Ticker de Incidentes em Tempo Real ({incidentes.length})</span>
         </div>
-        <span className="text-[11px] text-muted-foreground">Atualização ao vivo</span>
+        <span className="text-[11px] text-muted-foreground">{rotuloAtualizacao}</span>
       </div>
 
       <div className="divide-y divide-border/40 max-h-48 overflow-y-auto pr-1">

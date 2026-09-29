@@ -422,7 +422,23 @@ def _normalizar_ws(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def _validar_evidencia(item: Item, refs_linha: List[Tuple[str, int]], raiz: Path) -> List[str]:
+def _obter_linhas_no_commit(caminho_rel: str, commit: str, raiz: Path) -> Optional[List[str]]:
+    try:
+        res = subprocess.run(
+            ["git", "show", f"{commit}:{caminho_rel}"],
+            cwd=raiz,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return res.stdout.splitlines()
+    except Exception:
+        return None
+
+
+def _validar_evidencia(
+    item: Item, refs_linha: List[Tuple[str, int]], raiz: Path, commit: Optional[str] = None
+) -> List[str]:
     evid = item.campos.get("Evidência", "")
     trechos = [t for t in re.findall(r"`([^`]+)`", evid) if t.strip()]
     if not trechos:
@@ -439,6 +455,14 @@ def _validar_evidencia(item: Item, refs_linha: List[Tuple[str, int]], raiz: Path
             if alvo in _normalizar_ws(janela):
                 encontrado = True
                 break
+            # Fallback histórico: se o código foi corrigido na working tree, valida no commit auditado
+            if commit and commit != "sem-commit":
+                linhas_commit = _obter_linhas_no_commit(caminho, commit, raiz)
+                if linhas_commit is not None:
+                    janela_commit = " ".join(linhas_commit[max(0, linha - 4): linha + 3])
+                    if alvo in _normalizar_ws(janela_commit):
+                        encontrado = True
+                        break
         if not encontrado:
             erros.append(f"{item.ident}: trecho de evidência `{trecho[:60]}` não existe a ±3 linhas de nenhum 'Onde'")
     return erros
@@ -474,7 +498,9 @@ def _validar_sequencia(itens: List[Item], prefixo: str) -> List[str]:
     return erros
 
 
-def validar_achados(texto: str, raiz: Path = RAIZ) -> Tuple[List[str], List[Item]]:
+def validar_achados(
+    texto: str, raiz: Path = RAIZ, commit: Optional[str] = None
+) -> Tuple[List[str], List[Item]]:
     itens = parse_itens(texto)
     erros = _validar_sequencia(itens, "A")
     for it in itens:
@@ -488,7 +514,7 @@ def validar_achados(texto: str, raiz: Path = RAIZ) -> Tuple[List[str], List[Item
             erros += e
         erros += _exigir_texto(it, "O que é", 30)
         if it.campos.get("Tipo") in TIPOS_EXIGEM_EVIDENCIA or "Evidência" in it.campos:
-            erros += _validar_evidencia(it, refs_linha, raiz)
+            erros += _validar_evidencia(it, refs_linha, raiz, commit=commit)
         plano = it.campos.get("Plano de ação")
         if plano is None:
             erros.append(f"{it.ident}: campo obrigatório ausente 'Plano de ação'")
@@ -582,6 +608,9 @@ def aplicar_resumo(texto: str, bloco: str) -> str:
 # ---------------------------------------------------------------------------
 
 def validar_pasta(pasta: Path, raiz: Path = RAIZ) -> List[str]:
+    if (pasta / "PIPELINE.json").is_file():  # layout em fases (Fase 0..03): regras em ciclo.py
+        import ciclo
+        return ciclo.validar_pipeline(pasta, raiz)
     erros: List[str] = []
     arq_ctx = pasta / ARQ_CONTEXTO
     if not arq_ctx.is_file():
@@ -608,7 +637,7 @@ def validar_pasta(pasta: Path, raiz: Path = RAIZ) -> List[str]:
         if f"Commit: `{commit}`" not in texto:
             erros.append(f"{nome}: cabeçalho sem 'Commit: `{commit}`' do CONTEXTO.json")
         if tipo == "achados":
-            e, itens = validar_achados(texto, raiz)
+            e, itens = validar_achados(texto, raiz, commit=commit)
             ids_achados = [i.ident for i in itens]
         else:
             e, itens = validar_melhorias(texto, ids_achados, raiz)

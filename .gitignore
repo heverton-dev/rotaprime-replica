@@ -18,5 +18,6 @@ Thumbs.db
 .output/
 .playwright-mcp/
 
-# Documentação local (não versionada)
-/docs/
+# /app-melhoria: artefatos compilados localmente para o pipeline de evolução
+/docs/melhorias/**/PLANO-EVOLUCAO.json
+/docs/melhorias/**/prompts_tickets/

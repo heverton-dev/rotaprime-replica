@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRIME ROUTER — 5 Modelos de Arquitetura GOD Mode</title>
+  
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="alternate icon" type="image/x-icon" href="./favicon.ico">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --color-primary: #D32729; /* Vermelho CTT */
+      --color-primary-hover: #B51D20;
+      --color-primary-light: #FFEDED;
+      --color-graphite: #22252A; /* Grafite Sede */
+      --color-graphite-dark: #16181B;
+      --color-card-bg: #FFFFFF;
+      --color-bg-light: #F4F5F7;
+      --color-text-dark: #1A1D20;
+      --color-text-muted: #6C757D;
+      --color-border: #E5E7EB;
+      --color-success: #10B981;
+      --color-warning: #F59E0B;
+      --color-info: #0284C7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--color-graphite-dark);
+      color: var(--color-text-dark);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* BARRA SUPERIOR DE SELEÇÃO DE MODELOS */
+    header.top-selector {
+      background: #1C1F24;
+      border-bottom: 2px solid #2D3139;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand img {
+      width: 26px;
+      height: 26px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: 0.5px;
+    }
+
+    .model-buttons {
+      display: flex;
+      gap: 6px;
+      background: #121417;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid #2D3139;
+    }
+
+    .btn-model {
+      background: transparent;
+      border: none;
+      color: #9CA3AF;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-model:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-model.active {
+      background: var(--color-primary);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(211, 39, 41, 0.4);
+    }
+
+    .model-info-pill {
+      font-size: 11px;
+      color: #9CA3AF;
+      background: #252930;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid #374151;
+    }
+
+    /* VIEWPORT PRINCIPAL */
+    main.viewport {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .model-container {
+      width: 100%;
+      height: 100%;
+      max-width: 1480px;
+      background: var(--color-bg-light);
+      border-radius: 12px;
+      border: 1px solid #374151;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .model-container.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.995); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* FRAME DO MOCKUP */
+    .mock-shell-header {
+      background: var(--color-graphite);
+      color: #FFFFFF;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+    }
+
+    .shell-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .shell-badge {
+      background: rgba(211, 39, 41, 0.2);
+      color: #FF5A5D;
+      border: 1px solid rgba(211, 39, 41, 0.4);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .mock-shell-body {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* COMPONENTES REUTILIZÁVEIS DOS MÓDULOS DO GOD */
+    .module-card {
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+      margin-bottom: 12px;
+    }
+
+    .module-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--color-graphite);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .module-card-desc {
+      font-size: 11.5px;
+      color: var(--color-text-muted);
+      line-height: 1.4;
+      margin-bottom: 12px;
+    }
+
+    .action-btn {
+      background: var(--color-graphite);
+      color: #FFFFFF;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .action-btn:hover {
+      background: #000000;
+    }
+
+    .action-btn.danger {
+      background: #DC2626;
+    }
+    .action-btn.danger:hover {
+      background: #B91C1C;
+    }
+
+    .action-btn.primary {
+      background: var(--color-primary);
+    }
+    .action-btn.primary:hover {
+      background: var(--color-primary-hover);
+    }
+
+    /* ========================================================
+       MODELO 1: TABS SUPERIORES EM SEGMENTO (LINEAR)
+       ======================================================== */
+    .m1-nav-tabs {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--color-border);
+      padding: 0 20px;
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .m1-tab {
+      padding: 12px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .m1-tab:hover {
+      color: var(--color-text-dark);
+    }
+
+    .m1-tab.active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+    }
+
+    .m1-content-area {
+      flex: 1;
+      padding: 18px 24px;
+      overflow-y: auto;
+    }
+
+    /* ========================================================
+       MODELO 2: SUB-SIDEBAR LATERAL DEDICADA
+       ======================================================== */
+    .m2-sidebar {
+      width: 240px;
+      background: #FFFFFF;
+      border-right: 1px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      padding: 14px 10px;
+    }
+
+    .m2-side-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 6px;
+      color: var(--color-text-dark);
+      font-size: 12px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 4px;
+      transition: all 0.2s;
+    }
+
+    .m2-side-btn:hover {
+      background: var(--color-bg-light);
+    }
+
+    .m2-side-btn.active {
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+    }
+
+    .m2-content-area {
+      flex: 1;
+      padding: 18px 24px;
+      overflow-y: auto;
+      background: #F8F9FA;
+    }
+
+    /* ========================================================
+       MODELO 3: COCKPIT EM CARDS EXPANSÍVEIS
+       ======================================================== */
+    .m3-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      padding: 24px;
+      height: 100%;
+      align-content: start;
+      overflow-y: auto;
+    }
+
+    .m3-cockpit-card {
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.2s;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .m3-cockpit-card:hover {
+      border-color: var(--color-primary);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+      transform: translateY(-2px);
+    }
+
+    /* ========================================================
+       MODELO 4: BREADCRUMBS & TILES (SUB-ROTAS)
+       ======================================================== */
+    .m4-container {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      background: #FFFFFF;
+    }
+
+    .m4-header-bar {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .m4-breadcrumbs {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--color-text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .m4-breadcrumbs strong {
+      color: var(--color-primary);
+    }
+
+    /* ========================================================
+       MODELO 5: SPLIT-VIEW DEVOPS
+       ======================================================== */
+    .m5-split-container {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      flex: 1;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .m5-left-panel {
+      background: #FFFFFF;
+      border-right: 1px solid var(--color-border);
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .m5-right-panel {
+      background: #F8F9FA;
+      padding: 18px 24px;
+      overflow-y: auto;
+    }
+
+    /* TABELA DE TENANTS REUTILIZADA */
+    .mock-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      background: #FFFFFF;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--color-border);
+    }
+
+    .mock-table th {
+      background: #22252A;
+      color: #FFFFFF;
+      padding: 8px 12px;
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .mock-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .pill-status {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .pill-active { background: #ECFDF5; color: #065F46; }
+    .pill-trial { background: #FEF3C7; color: #92400E; }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA DE SELEÇÃO DOS 5 MODELOS -->
+  <header class="top-selector">
+    <div class="brand">
+      <img src="./favicon.svg" alt="Pin">
+      <span class="brand-title">PRIME ROUTER — Refatoração Visual do GOD Mode</span>
+    </div>
+
+    <div class="model-buttons">
+      <button class="btn-model active" onclick="switchModel(1)">
+        <span>1. Tabs Superiores</span>
+      </button>
+      <button class="btn-model" onclick="switchModel(2)">
+        <span>2. Sub-Sidebar</span>
+      </button>
+      <button class="btn-model" onclick="switchModel(3)">
+        <span>3. Cockpit Cards</span>
+      </button>
+      <button class="btn-model" onclick="switchModel(4)">
+        <span>4. Sub-Rotas URL</span>
+      </button>
+      <button class="btn-model" onclick="switchModel(5)">
+        <span>5. Split DevOps</span>
+      </button>
+    </div>
+
+    <div class="model-info-pill">
+      Selecione um modelo acima para interagir
+    </div>
+  </header>
+
+  <!-- VIEWPORT INTERATIVA -->
+  <main class="viewport">
+
+    <!-- ========================================================
+         MODELO 1: TABS SUPERIORES EM SEGMENTO (LINEAR / APPLE)
+         ======================================================== -->
+    <div class="model-container active" id="model-1">
+      <div class="mock-shell-header">
+        <div class="shell-brand">
+          <span>GOD Environment</span>
+          <span class="shell-badge">Modelo 1: Tabs Superiores</span>
+        </div>
+        <div style="font-size: 11.5px; color: #9CA3AF;">
+          Status Base: <strong style="color: #10B981;">Online (18 tabelas)</strong> | Sessão: <strong>hevertoneduardoperes@gmail.com</strong>
+        </div>
+      </div>
+
+      <!-- Segmented Tabs -->
+      <nav class="m1-nav-tabs">
+        <div class="m1-tab active" onclick="m1SwitchTab('emulador')">⚡ Emulador Operacional</div>
+        <div class="m1-tab" onclick="m1SwitchTab('banco')">💾 Banco & Mocks</div>
+        <div class="m1-tab" onclick="m1SwitchTab('saas')">💳 Planos SaaS & Quotas</div>
+        <div class="m1-tab" onclick="m1SwitchTab('tenants')">🏢 Multi-Tenants (2)</div>
+        <div class="m1-tab" onclick="m1SwitchTab('manutencao')">🛡️ Modo Manutenção</div>
+      </nav>
+
+      <!-- Conteúdo do Modelo 1 -->
+      <div class="m1-content-area" id="m1-content">
+        <!-- Renderizado dinamicamente por JS -->
+      </div>
+    </div>
+
+
+    <!-- ========================================================
+         MODELO 2: SUB-SIDEBAR DEDICADA (STRIPE / AWS)
+         ======================================================== -->
+    <div class="model-container" id="model-2">
+      <div class="mock-shell-header">
+        <div class="shell-brand">
+          <span>GOD Environment</span>
+          <span class="shell-badge" style="background: rgba(2, 132, 199, 0.2); color: #38BDF8; border-color: rgba(2, 132, 199, 0.4);">
+            Modelo 2: Sub-Sidebar Lateral
+          </span>
+        </div>
+        <div style="font-size: 11.5px; color: #9CA3AF;">
+          Navegação vertical rápida sem perda de contexto
+        </div>
+      </div>
+
+      <div class="mock-shell-body">
+        <aside class="m2-sidebar">
+          <div style="font-size: 10px; font-weight: 700; color: #9CA3AF; text-transform: uppercase; margin-bottom: 8px; padding-left: 8px;">
+            Módulos God
+          </div>
+          <button class="m2-side-btn active" onclick="m2Switch('emulador')">
+            <span>⚡ Emulador & Bypass</span>
+            <span style="font-size: 9px; background: #D32729; color: #FFF; padding: 1px 5px; border-radius: 10px;">Ativo</span>
+          </button>
+          <button class="m2-side-btn" onclick="m2Switch('banco')">
+            <span>💾 Banco & Seed</span>
+          </button>
+          <button class="m2-side-btn" onclick="m2Switch('saas')">
+            <span>💳 Planos & Quotas</span>
+          </button>
+          <button class="m2-side-btn" onclick="m2Switch('tenants')">
+            <span>🏢 Empresas (Tenants)</span>
+            <span style="font-size: 10px; color: #6B7280;">2</span>
+          </button>
+          <button class="m2-side-btn" onclick="m2Switch('manutencao')">
+            <span>🛡️ Manutenção Global</span>
+          </button>
+        </aside>
+
+        <main class="m2-content-area" id="m2-content">
+          <!-- Renderizado dinamicamente por JS -->
+        </main>
+      </div>
+    </div>
+
+
+    <!-- ========================================================
+         MODELO 3: COCKPIT EM CARDS (VERCEL / CLOUDFLARE)
+         ======================================================== -->
+    <div class="model-container" id="model-3">
+      <div class="mock-shell-header">
+        <div class="shell-brand">
+          <span>GOD Environment</span>
+          <span class="shell-badge" style="background: rgba(16, 185, 129, 0.2); color: #34D399; border-color: rgba(16, 185, 129, 0.4);">
+            Modelo 3: Cockpit em Cards
+          </span>
+        </div>
+        <div style="font-size: 11.5px; color: #9CA3AF;">
+          Visão panorâmica em mosaico com drill-down instantâneo
+        </div>
+      </div>
+
+      <div class="m3-grid">
+        <div class="m3-cockpit-card" style="border-top: 4px solid #D32729;" onclick="alert('Abre o modal/drawer de Emulador!')">
+          <div style="font-size: 11px; font-weight: 700; color: #D32729; text-transform: uppercase;">Operação</div>
+          <h3 style="font-size: 15px; font-weight: 700; margin: 4px 0 8px;">⚡ Emulador & Bypass</h3>
+          <p style="font-size: 12px; color: #6B7280; line-height: 1.4;">Simulação rápida de turnos, check-in, paradas e chamadas de emergência SOS na rota.</p>
+          <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; color: #10B981; font-weight: 600;">● 4 Ferramentas Prontas</span>
+            <span style="font-size: 11px; color: #D32729; font-weight: 700;">Abrir →</span>
+          </div>
+        </div>
+
+        <div class="m3-cockpit-card" style="border-top: 4px solid #0284C7;" onclick="alert('Abre o modal de Banco & Mocks!')">
+          <div style="font-size: 11px; font-weight: 700; color: #0284C7; text-transform: uppercase;">Persistência</div>
+          <h3 style="font-size: 15px; font-weight: 700; margin: 4px 0 8px;">💾 Saúde da Base & Mocks</h3>
+          <p style="font-size: 12px; color: #6B7280; line-height: 1.4;">18 tabelas ativas no Supabase. Injeção de dados de demonstração ou limpeza total.</p>
+          <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; color: #6B7280;">2.410 Linhas Registradas</span>
+            <span style="font-size: 11px; color: #0284C7; font-weight: 700;">Gerenciar →</span>
+          </div>
+        </div>
+
+        <div class="m3-cockpit-card" style="border-top: 4px solid #F59E0B;" onclick="alert('Abre o modal de Planos SaaS!')">
+          <div style="font-size: 11px; font-weight: 700; color: #F59E0B; text-transform: uppercase;">Monetização</div>
+          <h3 style="font-size: 15px; font-weight: 700; margin: 4px 0 8px;">💳 Planos & Quotas SaaS</h3>
+          <p style="font-size: 12px; color: #6B7280; line-height: 1.4;">Parametrização do plano da empresa atual (Starter, Pro, Enterprise) e limites de estafetas.</p>
+          <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; color: #6B7280;">Plano Atual: Starter</span>
+            <span style="font-size: 11px; color: #F59E0B; font-weight: 700;">Ajustar →</span>
+          </div>
+        </div>
+
+        <div class="m3-cockpit-card" style="border-top: 4px solid #22252A;" onclick="alert('Abre o painel de Tenants!')">
+          <div style="font-size: 11px; font-weight: 700; color: #4B5563; text-transform: uppercase;">Multi-Empresa</div>
+          <h3 style="font-size: 15px; font-weight: 700; margin: 4px 0 8px;">🏢 Gestão de Tenants</h3>
+          <p style="font-size: 12px; color: #6B7280; line-height: 1.4;">Controle de instâncias conectadas: Prime Holder SA (Produção) e Express Logistics (Trial).</p>
+          <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; color: #10B981; font-weight: 600;">2 Instâncias Ativas</span>
+            <span style="font-size: 11px; color: #22252A; font-weight: 700;">Ver Tabela →</span>
+          </div>
+        </div>
+
+        <div class="m3-cockpit-card" style="border-top: 4px solid #DC2626;" onclick="alert('Abre o painel de Manutenção!')">
+          <div style="font-size: 11px; font-weight: 700; color: #DC2626; text-transform: uppercase;">Segurança Global</div>
+          <h3 style="font-size: 15px; font-weight: 700; margin: 4px 0 8px;">🛡️ Modo Manutenção</h3>
+          <p style="font-size: 12px; color: #6B7280; line-height: 1.4;">Trava em tempo real todas as sessões de empresas comuns via broadcast no Supabase.</p>
+          <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; color: #10B981; font-weight: 600;">● Sistema Desbloqueado</span>
+            <span style="font-size: 11px; color: #DC2626; font-weight: 700;">Bloquear →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ========================================================
+         MODELO 4: SUB-ROTAS / URL (GITHUB SETTINGS)
+         ======================================================== -->
+    <div class="model-container" id="model-4">
+      <div class="mock-shell-header">
+        <div class="shell-brand">
+          <span>GOD Environment</span>
+          <span class="shell-badge" style="background: rgba(245, 158, 11, 0.2); color: #FBBF24; border-color: rgba(245, 158, 11, 0.4);">
+            Modelo 4: Sub-Rotas por URL
+          </span>
+        </div>
+        <div style="font-size: 11.5px; color: #9CA3AF;">
+          Rotas indexadas: /god/emulador, /god/banco, /god/tenants
+        </div>
+      </div>
+
+      <div class="m4-container">
+        <div class="m4-header-bar">
+          <div class="m4-breadcrumbs">
+            <span>root</span> / <span>admin</span> / <span>god</span> / <strong id="m4-crumb">emulador</strong>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="action-btn" onclick="m4Navigate('emulador')">/emulador</button>
+            <button class="action-btn" onclick="m4Navigate('banco')">/banco</button>
+            <button class="action-btn" onclick="m4Navigate('saas')">/saas</button>
+            <button class="action-btn" onclick="m4Navigate('tenants')">/tenants</button>
+          </div>
+        </div>
+
+        <div style="flex: 1; padding: 20px; overflow-y: auto;" id="m4-content">
+          <!-- Conteúdo dinâmico -->
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ========================================================
+         MODELO 5: SPLIT-VIEW DEVOPS (TERMINAL / CONSOLE)
+         ======================================================== -->
+    <div class="model-container" id="model-5">
+      <div class="mock-shell-header">
+        <div class="shell-brand">
+          <span>GOD Environment</span>
+          <span class="shell-badge" style="background: rgba(139, 92, 246, 0.2); color: #A78BFA; border-color: rgba(139, 92, 246, 0.4);">
+            Modelo 5: Split-View DevOps
+          </span>
+        </div>
+        <div style="font-size: 11.5px; color: #9CA3AF;">
+          Lado esquerdo: Ações Rápidas | Lado direito: Inspetor de Dados
+        </div>
+      </div>
+
+      <div class="m5-split-container">
+        <!-- Lado Esquerdo: Ações e Comandos Rápidos -->
+        <div class="m5-left-panel">
+          <h4 style="font-size: 12px; font-weight: 700; color: #D32729; text-transform: uppercase; margin-bottom: 12px;">
+            ⚡ Comandos de Controle Rápido
+          </h4>
+
+          <div class="module-card">
+            <div class="module-card-title">Trava de Manutenção</div>
+            <p class="module-card-desc">Bloqueia acesso a todas as empresas.</p>
+            <button class="action-btn danger">Ativar Manutenção Global</button>
+          </div>
+
+          <div class="module-card">
+            <div class="module-card-title">Limpeza Geral (Purge)</div>
+            <p class="module-card-desc">Elimina todos os registros operacionais.</p>
+            <button class="action-btn danger">Zerar Base de Dados</button>
+          </div>
+
+          <div class="module-card">
+            <div class="module-card-title">Injetar Demonstração</div>
+            <p class="module-card-desc">Cria rotas, estafetas e despesas fictícias.</p>
+            <button class="action-btn primary">Popular Mocks Completos</button>
+          </div>
+        </div>
+
+        <!-- Lado Direito: Visualizador de Tenants e Dados -->
+        <div class="m5-right-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h4 style="font-size: 14px; font-weight: 700; color: var(--color-graphite);">
+              🏢 Empresas & Instâncias Conectadas
+            </h4>
+            <button class="action-btn primary">+ Nova Empresa</button>
+          </div>
+
+          <table class="mock-table">
+            <thead>
+              <tr>
+                <th>Empresa</th>
+                <th>Tipo</th>
+                <th>Status</th>
+                <th>Usuários</th>
+                <th>Última Atividade</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Prime Holder SA</strong></td>
+                <td><span class="pill-status pill-active">Produção</span></td>
+                <td><span style="color: #10B981; font-weight: 600;">● Ativo</span></td>
+                <td>14 ativos</td>
+                <td>Há 4 min</td>
+                <td><button class="action-btn" style="padding: 2px 8px;">Auditar</button></td>
+              </tr>
+              <tr>
+                <td><strong>Express Logistics</strong></td>
+                <td><span class="pill-status pill-trial">Trial</span></td>
+                <td><span style="color: #10B981; font-weight: 600;">● Ativo</span></td>
+                <td>6 ativos</td>
+                <td>Há 18 min</td>
+                <td><button class="action-btn" style="padding: 2px 8px;">Auditar</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // Templates de Conteúdo Compartilhado para os Modelos 1, 2 e 4
+    const MODULE_TEMPLATES = {
+      emulador: `
+        <div class="module-card">
+          <div class="module-card-title">
+            <span>⚡ Simulação de Turnos e Ponto</span>
+            <span class="pill-status pill-active">Disponível</span>
+          </div>
+          <p class="module-card-desc">Gera eventos imediatos de check-in, pausa para almoço e encerramento de turno sem necessidade de deslocamento físico do estafeta.</p>
+          <div style="display: flex; gap: 8px;">
+            <button class="action-btn primary" onclick="alert('Turno simulado com sucesso!')">Simular Início de Turno (Check-in)</button>
+            <button class="action-btn" onclick="alert('Pausa de 45m registrada!')">Simular Pausa Almoço</button>
+            <button class="action-btn" onclick="alert('Checkout finalizado!')">Simular Fim de Expediente</button>
+          </div>
+        </div>
+
+        <div class="module-card">
+          <div class="module-card-title">
+            <span>📦 Injeção de Parada Concluída</span>
+            <span style="font-size: 11px; color: #6B7280;">Bypass Geofencing</span>
+          </div>
+          <p class="module-card-desc">Conclui a primeira parada pendente na base ignorando a validação de proximidade geográfica de 120m para testes de despacho.</p>
+          <button class="action-btn primary" onclick="alert('Parada baixada como entregue!')">Concluir Próxima Parada</button>
+        </div>
+      `,
+
+      banco: `
+        <div class="module-card" style="border-left: 4px solid #0284C7;">
+          <div class="module-card-title">
+            <span>💾 Status Geral da Base de Dados</span>
+            <button class="action-btn" style="padding: 3px 8px;" onclick="alert('Recarregando contadores...')">↻ Atualizar</button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0;">
+            <div style="background: #F3F4F6; padding: 10px; border-radius: 6px; text-align: center;">
+              <div style="font-size: 18px; font-weight: 800; color: #D32729;">12</div>
+              <div style="font-size: 10px; color: #6B7280;">Rotas Ativas</div>
+            </div>
+            <div style="background: #F3F4F6; padding: 10px; border-radius: 6px; text-align: center;">
+              <div style="font-size: 18px; font-weight: 800; color: #22252A;">184</div>
+              <div style="font-size: 10px; color: #6B7280;">Paradas no Banco</div>
+            </div>
+            <div style="background: #F3F4F6; padding: 10px; border-radius: 6px; text-align: center;">
+              <div style="font-size: 18px; font-weight: 800; color: #10B981;">8</div>
+              <div style="font-size: 10px; color: #6B7280;">Estafetas Registados</div>
+            </div>
+            <div style="background: #F3F4F6; padding: 10px; border-radius: 6px; text-align: center;">
+              <div style="font-size: 18px; font-weight: 800; color: #F59E0B;">24</div>
+              <div style="font-size: 10px; color: #6B7280;">Despesas OCR</div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="action-btn primary" onclick="alert('Injetando dados de teste...')">+ Injetar Massa de Demonstração (Mocks)</button>
+            <button class="action-btn danger" onclick="alert('Confirmar reset da base...')">⚠ Reset Total da Base de Dados</button>
+          </div>
+        </div>
+      `,
+
+      saas: `
+        <div class="module-card">
+          <div class="module-card-title">
+            <span>💳 Controle de Assinatura da Empresa Atual</span>
+            <span class="pill-status pill-active">Plano: Starter</span>
+          </div>
+          <p class="module-card-desc">Ajuste em tempo real dos limites contratuais da transportadora conectada.</p>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px;">
+            <div style="background: #F8F9FA; padding: 12px; border-radius: 8px; border: 1px solid #E5E7EB;">
+              <div style="font-size: 11px; font-weight: 700;">Limite de Estafetas</div>
+              <div style="font-size: 20px; font-weight: 800; color: #D32729; margin: 4px 0;">5 Motoristas</div>
+              <button class="action-btn" style="font-size: 10px; padding: 2px 6px;">Editar Quota</button>
+            </div>
+            <div style="background: #F8F9FA; padding: 12px; border-radius: 8px; border: 1px solid #E5E7EB;">
+              <div style="font-size: 11px; font-weight: 700;">Despacho ao Vivo</div>
+              <div style="font-size: 14px; font-weight: 700; color: #10B981; margin: 8px 0;">● Ativo</div>
+              <button class="action-btn" style="font-size: 10px; padding: 2px 6px;">Alternar</button>
+            </div>
+            <div style="background: #F8F9FA; padding: 12px; border-radius: 8px; border: 1px solid #E5E7EB;">
+              <div style="font-size: 11px; font-weight: 700;">Exportação SAF-T</div>
+              <div style="font-size: 14px; font-weight: 700; color: #10B981; margin: 8px 0;">● Ativo</div>
+              <button class="action-btn" style="font-size: 10px; padding: 2px 6px;">Alternar</button>
+            </div>
+          </div>
+        </div>
+      `,
+
+      tenants: `
+        <div class="module-card">
+          <div class="module-card-title">
+            <span>🏢 Instâncias Multi-Tenant Registadas</span>
+            <button class="action-btn primary" onclick="alert('Modal de criação de empresa!')">+ Novo Tenant</button>
+          </div>
+          <table class="mock-table" style="margin-top: 10px;">
+            <thead>
+              <tr>
+                <th>Nome da Empresa</th>
+                <th>Tipo</th>
+                <th>Status</th>
+                <th>Módulos Ativos</th>
+                <th>Última Atividade</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Prime Holder SA</strong></td>
+                <td><span class="pill-status pill-active">Produção</span></td>
+                <td><span style="color: #10B981; font-weight: 600;">● Ativo</span></td>
+                <td>Financeiro, Rotas</td>
+                <td>Há 4 min</td>
+                <td><button class="action-btn" style="padding: 2px 8px;">Gerenciar</button></td>
+              </tr>
+              <tr>
+                <td><strong>Express Logistics</strong></td>
+                <td><span class="pill-status pill-trial">Trial</span></td>
+                <td><span style="color: #10B981; font-weight: 600;">● Ativo</span></td>
+                <td>Rotas, App Estafeta</td>
+                <td>Há 18 min</td>
+                <td><button class="action-btn" style="padding: 2px 8px;">Gerenciar</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `,
+
+      manutencao: `
+        <div class="module-card" style="border-left: 4px solid #DC2626;">
+          <div class="module-card-title">
+            <span>🛡️ Bloqueio Global (Lockdown)</span>
+            <span style="color: #10B981; font-weight: 700;">● Sistema Operacional</span>
+          </div>
+          <p class="module-card-desc">Quando acionado, todas as requisições de empresas normais e estafetas recebem aviso de manutenção programada em tempo real via canal Supabase Broadcast.</p>
+          <button class="action-btn danger" onclick="alert('Modo manutenção ativado! Apenas GOD consegue navegar.')">
+            Ativar Modo de Manutenção Imediato
+          </button>
+        </div>
+      `
+    };
+
+    // Alternar entre os 5 Modelos
+    function switchModel(n) {
+      document.querySelectorAll('.btn-model').forEach((b, i) => {
+        b.classList.toggle('active', i + 1 === n);
+      });
+      document.querySelectorAll('.model-container').forEach((c, i) => {
+        c.classList.toggle('active', i + 1 === n);
+      });
+    }
+
+    // Controle Modelo 1
+    function m1SwitchTab(tabKey) {
+      document.querySelectorAll('.m1-tab').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('m1-content').innerHTML = MODULE_TEMPLATES[tabKey] || '';
+    }
+
+    // Controle Modelo 2
+    function m2Switch(modKey) {
+      document.querySelectorAll('.m2-side-btn').forEach(b => b.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      document.getElementById('m2-content').innerHTML = MODULE_TEMPLATES[modKey] || '';
+    }
+
+    // Controle Modelo 4
+    function m4Navigate(routeKey) {
+      document.getElementById('m4-crumb').textContent = routeKey;
+      document.getElementById('m4-content').innerHTML = MODULE_TEMPLATES[routeKey] || '';
+    }
+
+    // Inicialização
+    document.getElementById('m1-content').innerHTML = MODULE_TEMPLATES.emulador;
+    document.getElementById('m2-content').innerHTML = MODULE_TEMPLATES.emulador;
+    document.getElementById('m4-content').innerHTML = MODULE_TEMPLATES.emulador;
+  </script>
+</body>
+</html>

@@ -4,7 +4,15 @@ import type { Session, User } from "@supabase/supabase-js";
 
 export type AppRole = "god" | "super_admin" | "admin" | "colaborador" | "estafeta";
 
-const GESTAO: AppRole[] = ["god", "super_admin", "admin", "colaborador"];
+export const ROLES_GESTAO: AppRole[] = ["god", "super_admin", "admin", "colaborador"];
+
+export function isGodRole(roles: AppRole[]): boolean {
+  return roles.includes("god");
+}
+
+export function podeAcessarGestao(roles: AppRole[]): boolean {
+  return isGodRole(roles) || roles.some((r) => ROLES_GESTAO.includes(r));
+}
 
 type AuthValue = {
   session: Session | null;
@@ -53,13 +61,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     let active = true;
     void (async () => {
-      const [{ data: r }, { data: p }] = await Promise.all([
-        supabase.from("user_roles").select("role").eq("user_id", userId),
-        supabase.from("profiles").select("nome").eq("id", userId).maybeSingle(),
-      ]);
-      if (!active) return;
-      setRoles(((r ?? []) as { role: AppRole }[]).map((x) => x.role));
-      setNome(p?.nome ?? "");
+      try {
+        const [{ data: r, error: errRoles }, { data: p, error: errPerfil }] = await Promise.all([
+          supabase.from("user_roles").select("role").eq("user_id", userId),
+          supabase.from("profiles").select("nome").eq("id", userId).maybeSingle(),
+        ]);
+        if (!active) return;
+        if (errRoles || errPerfil) {
+          console.warn("[Auth] Erro ao carregar permissões do usuário:", errRoles || errPerfil);
+        }
+        setRoles(((r ?? []) as { role: AppRole }[]).map((x) => x.role));
+        setNome(p?.nome ?? "");
+      } catch (err) {
+        if (!active) return;
+        console.error("[Auth] Falha inesperada ao consultar permissões:", err);
+        setRoles([]);
+        setNome("");
+      }
     })();
     return () => {
       active = false;
@@ -67,8 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const value = useMemo<AuthValue>(() => {
-    const isGodUser = roles.includes("god") || session?.user?.email === "hevertoneduardoperes@gmail.com";
-    const isGestorUser = isGodUser || roles.some((r) => GESTAO.includes(r));
+    const isGodUser = isGodRole(roles);
+    const isGestorUser = podeAcessarGestao(roles);
     return {
       session,
       user: session?.user ?? null,

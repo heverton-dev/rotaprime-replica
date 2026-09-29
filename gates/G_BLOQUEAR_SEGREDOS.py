@@ -20,7 +20,7 @@ from pathlib import Path
 
 EXCLUDED_DIRS = {
     ".git", "__pycache__", "node_modules", ".venv", "venv",
-    "dist", "build", ".mypy_cache", ".pytest_cache", "gates",
+    "dist", "build", ".output", ".mypy_cache", ".pytest_cache", "gates",
 }
 
 BINARY_EXTENSIONS = {

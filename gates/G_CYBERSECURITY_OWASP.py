@@ -21,7 +21,7 @@ from pathlib import Path
 
 EXCLUDED_DIRS = {
     ".git", "__pycache__", "node_modules", ".venv", "venv",
-    "dist", "build", ".mypy_cache", ".pytest_cache",
+    "dist", "build", ".output", ".mypy_cache", ".pytest_cache",
     # "gates": os proprios scripts de gate contem os padroes de regex como
     # literais de string, o que dispara falso-positivo contra si mesmo.
     "gates",

@@ -3,6 +3,8 @@ import { FileDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { toast } from "sonner";
+
 export function BotaoExportarPdf({
   onExportar,
   disabled,
@@ -28,6 +30,10 @@ export function BotaoExportarPdf({
     try {
       setACarregar(true);
       await onExportar();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      toast.error(`Falha ao exportar PDF: ${msg}`);
+      console.error("[BotaoExportarPdf] Erro na exportação:", err);
     } finally {
       setACarregar(false);
     }
