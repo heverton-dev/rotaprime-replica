@@ -62,6 +62,7 @@ export type MapPonto = {
   onClick?: () => void;
   alerta?: boolean;
   ordem?: number;
+  estadoSinal?: "ativo" | "sem_sinal" | "fora_turno";
 };
 
 function iconeCarrinha(ponto: MapPonto) {
@@ -99,9 +100,22 @@ function iconeCarrinha(ponto: MapPonto) {
 
 function iconeEstafeta(ponto: MapPonto) {
   const elemento = document.createElement("div");
-  elemento.className = ponto.alerta
-    ? "courier-map-marker courier-map-marker--alerta"
-    : "courier-map-marker";
+  const estado = ponto.estadoSinal ?? "ativo";
+
+  const classes = ["courier-map-marker"];
+  if (ponto.alerta) {
+    classes.push("courier-map-marker--alerta");
+  }
+
+  if (estado === "fora_turno") {
+    classes.push("courier-map-marker--fora-turno");
+  } else if (estado === "sem_sinal") {
+    classes.push("courier-map-marker--sem-sinal");
+  } else {
+    classes.push("courier-map-marker--ativo");
+  }
+
+  elemento.className = classes.join(" ");
 
   if (ponto.fotoUrl) {
     const imagem = document.createElement("img");
@@ -112,6 +126,25 @@ function iconeEstafeta(ponto: MapPonto) {
     const iniciais = document.createElement("span");
     iniciais.textContent = ponto.iniciais ?? "E";
     elemento.appendChild(iniciais);
+  }
+
+  // Ícone de Wi-Fi cortado para estafeta sem sinal
+  if (estado === "sem_sinal") {
+    const badgeWifi = document.createElement("div");
+    badgeWifi.className = "courier-badge-wifioff";
+    badgeWifi.title = "Sem sinal GPS";
+    badgeWifi.innerHTML = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="2" x2="22" y1="2" y2="22"></line>
+        <path d="M8.5 16.429a5 5 0 0 1 7 0"></path>
+        <path d="M5 12.859a10 10 0 0 1 5.17-2.69"></path>
+        <path d="M19 12.859a10 10 0 0 0-2.007-1.523"></path>
+        <path d="M2 8.82a15 15 0 0 1 4.177-2.643"></path>
+        <path d="M22 8.82a15 15 0 0 0-11.288-3.764"></path>
+        <line x1="12" x2="12.01" y1="20" y2="20"></line>
+      </svg>
+    `;
+    elemento.appendChild(badgeWifi);
   }
 
   return divIcon({

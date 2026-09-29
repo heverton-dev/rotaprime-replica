@@ -5,6 +5,8 @@ import {
   BotaoExportarPdf,
   Paginacao,
   usePaginacao,
+  StatSkeleton,
+  ListSkeleton,
   type Periodo,
 } from "@/shared";
 import { useEffect, useMemo, useState } from "react";
@@ -58,19 +60,24 @@ const dashboardSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  ssr: false,
   validateSearch: dashboardSearchSchema,
   beforeLoad: async () => {
+    if (typeof window === "undefined") return;
     const {
       data: { user },
       error: userErr,
     } = await supabase.auth.getUser();
-    const destinoSemUser = destinoAcessoPainel(user, [], userErr);
-    if (destinoSemUser) throw redirect({ to: destinoSemUser });
+
+    if (!user || userErr) {
+      const destinoSemUser = destinoAcessoPainel(null, [], userErr);
+      throw redirect({ to: destinoSemUser ?? "/auth" });
+    }
 
     const { data: rolesData, error: rolesErr } = await supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", user!.id);
+      .eq("user_id", user.id);
 
     if (rolesErr) console.warn("[Dashboard:beforeLoad] Erro ao consultar permissões:", rolesErr);
     const roles = (rolesData ?? []).map((r) => r.role as AppRole);
@@ -350,7 +357,11 @@ function Dashboard() {
         </div>
 
         {estaCarregando ? (
-          <DashboardPending />
+          <div className="space-y-4">
+            <StatSkeleton quantidade={6} />
+            <StatSkeleton quantidade={4} />
+            <ListSkeleton linhas={5} />
+          </div>
         ) : (
           <>
             <PainelKpisProducao kpis={kpis} totalVeiculosFrota={(veiculos.data ?? []).length} />

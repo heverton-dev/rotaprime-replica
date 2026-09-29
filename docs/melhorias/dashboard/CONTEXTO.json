@@ -3,7 +3,7 @@
   "rota": "dashboard",
   "rota_normalizada": "dashboard",
   "slug": "dashboard",
-  "commit": "6214e32",
+  "commit": "e84259d",
   "profundidade": 2,
   "primarios": [
     "src/routes/_authenticated/dashboard.tsx"
@@ -50,6 +50,21 @@
         "src/shared/index.ts"
       ]
     },
+    "src/components/dashboard/DashboardEstados.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 52,
+      "sha256": "1672e8cf1f66f45df2dcd88ed818a1d6d7a50fd25b02ebeef57b063ab2f0e626",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/AdminShell.tsx",
+        "src/components/ui/button.tsx",
+        "src/components/ui/card.tsx",
+        "src/shared/index.ts"
+      ]
+    },
     "src/components/dashboard/IncidentesTicker.tsx": {
       "papel": "dependencia",
       "nivel": 1,
@@ -62,16 +77,119 @@
         "src/lib/domain.ts"
       ]
     },
-    "src/components/ui/button.tsx": {
+    "src/components/dashboard/PainelAlertaErro.tsx": {
       "papel": "dependencia",
       "nivel": 1,
+      "loc": 40,
+      "sha256": "2f955cf2629ed1af3b4dcc3ca85d43edfd88132b5677f81e73753510a4c7f029",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/ui/button.tsx",
+        "src/components/ui/card.tsx"
+      ]
+    },
+    "src/components/dashboard/PainelBarraFiltros.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 108,
+      "sha256": "f3f2a94b19d9815dc2a7d43bb26fad8170d98947e2c78f5f2d802814fad4a927",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/shared/index.ts"
+      ]
+    },
+    "src/components/dashboard/PainelFinanceiro.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 51,
+      "sha256": "2e45b05a77f464a5488b8603126461b4462bfa4b552447b29f0a02e45db35d26",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/lib/domain.ts",
+        "src/lib/painel.ts",
+        "src/shared/index.ts"
+      ]
+    },
+    "src/components/dashboard/PainelKpisProducao.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 40,
+      "sha256": "f07d133495b6ae21c8622a438e2d5037d83721e6294053506946cb3b27f100fd",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/lib/painel.ts",
+        "src/shared/index.ts"
+      ]
+    },
+    "src/components/dashboard/PainelListaRotas.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 87,
+      "sha256": "dd36879040987742ca893c90cb8fc0dafb865f1a2e76be595f7cd3f3d3ef683d",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/ui/card.tsx",
+        "src/lib/domain.ts",
+        "src/lib/painel.ts",
+        "src/shared/index.ts"
+      ]
+    },
+    "src/components/dashboard/PainelSla.tsx": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 81,
+      "sha256": "eed25c3e6ba30159a484049d8b1bc2f9b08877862f5ba5eae5e401546301c2ca",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/components/ui/card.tsx",
+        "src/lib/domain.ts",
+        "src/lib/painel.ts",
+        "src/shared/index.ts"
+      ]
+    },
+    "src/components/dashboard/usePainelFiltros.ts": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 216,
+      "sha256": "15689ab5f8c7aa930db5f1d87db2aa7c60840cfd00ec4ba55e8562eb5c5636fe",
+      "varrido": true,
+      "grande": false,
+      "sinais": {
+        "tipo_any": [
+          16
+        ],
+        "supressao_lint_ts": [
+          15
+        ]
+      },
+      "imports_locais": [
+        "src/lib/domain.ts",
+        "src/lib/painel.ts",
+        "src/shared/index.ts"
+      ]
+    },
+    "src/components/ui/button.tsx": {
+      "papel": "dependencia",
+      "nivel": 2,
       "loc": 49,
       "sha256": "e39813b666ba434660ec088356a0349246b6803a4e99961295d0c82bab1ab862",
       "varrido": false
     },
     "src/components/ui/card.tsx": {
       "papel": "dependencia",
-      "nivel": 1,
+      "nivel": 2,
       "loc": 55,
       "sha256": "e6d240f315f23186e4f7c0e6ac4fe3f2ccfc3dfdcc9b49bc2607fa5802819bda",
       "varrido": false
@@ -196,12 +314,13 @@
     "src/lib/painel.ts": {
       "papel": "dependencia",
       "nivel": 1,
-      "loc": 293,
-      "sha256": "b42788a7d3083ed0d88a8988b3fc964dcf33c984e0aa1e96817f16a2e23a8c17",
+      "loc": 448,
+      "sha256": "c9173ce727bfe833d352dfe4819e91f196aae37092284aa646f575ee4cee08c0",
       "varrido": true,
-      "grande": false,
+      "grande": true,
       "sinais": {},
       "imports_locais": [
+        "src/lib/auth.tsx",
         "src/lib/domain.ts",
         "src/components/dashboard/IncidentesTicker.tsx"
       ]
@@ -262,28 +381,35 @@
     "src/routes/_authenticated/dashboard.tsx": {
       "papel": "primario",
       "nivel": 0,
-      "loc": 748,
-      "sha256": "02c0ffec5e396f7db777182f5cae5dd27418c3d7ced0a78745280a11d7cec997",
+      "loc": 388,
+      "sha256": "2ee31d6f43afe869b46dacd02952731413055fc3e59c3febc2872f823f2a5262",
       "varrido": true,
-      "grande": true,
+      "grande": false,
       "sinais": {
         "console": [
-          68
+          75
         ],
         "acesso_dados": [
-          57,
-          249,
-          260
+          66,
+          132,
+          143,
+          144
         ],
         "use_effect": [
-          284
+          240
         ]
       },
       "imports_locais": [
         "src/components/AdminShell.tsx",
+        "src/components/dashboard/DashboardEstados.tsx",
         "src/components/dashboard/IncidentesTicker.tsx",
-        "src/components/ui/button.tsx",
-        "src/components/ui/card.tsx",
+        "src/components/dashboard/PainelAlertaErro.tsx",
+        "src/components/dashboard/PainelBarraFiltros.tsx",
+        "src/components/dashboard/PainelFinanceiro.tsx",
+        "src/components/dashboard/PainelKpisProducao.tsx",
+        "src/components/dashboard/PainelListaRotas.tsx",
+        "src/components/dashboard/PainelSla.tsx",
+        "src/components/dashboard/usePainelFiltros.ts",
         "src/integrations/supabase/client.ts",
         "src/lib/auth.tsx",
         "src/lib/domain.ts",
@@ -479,8 +605,8 @@
     "src/shared/ui/BotaoExportarPdf.tsx": {
       "papel": "dependencia",
       "nivel": 2,
-      "loc": 64,
-      "sha256": "fac561cc061c6afdadf5a6c5fc8ef8ffbb0d2650a8a11fd090cc24215172f781",
+      "loc": 61,
+      "sha256": "8f5ac2a376946028f263a34a8d17db1e4f05547eb2e9540c5350e255f7bde33c",
       "varrido": true,
       "grande": false,
       "sinais": {
@@ -818,19 +944,29 @@
   "testes_relacionados": [
     "tests/auth-roles.test.ts",
     "tests/conciliacao-ui.test.ts",
+    "tests/dashboard-contagem-despesas.test.ts",
+    "tests/dashboard-exportacao-toasts.test.ts",
+    "tests/dashboard-filtro-estafeta-perfis.test.ts",
+    "tests/dashboard-guarda-e-paradas.test.ts",
+    "tests/dashboard-paginacao-servidor.test.ts",
+    "tests/dashboard-paginacao.test.ts",
+    "tests/dashboard-periodo-url.test.ts",
+    "tests/dashboard-skeleton-erro.test.ts",
+    "tests/dashboard-tamanho-modularizacao.test.ts",
     "tests/dashboard-ticker.test.ts",
     "tests/painel.test.ts",
     "tests/seguranca-auditoria.test.ts",
     "tests/shared-triade.test.ts"
   ],
   "totais_sinais": {
-    "acesso_dados": 9,
+    "acesso_dados": 10,
     "catch_vazio": 1,
     "console": 10,
     "cor_hardcoded": 10,
     "img_sem_alt": 1,
     "key_indice": 3,
-    "supressao_lint_ts": 1,
+    "supressao_lint_ts": 2,
+    "tipo_any": 1,
     "use_effect": 14,
     "web_storage": 15
   }

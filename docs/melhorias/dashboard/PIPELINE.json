@@ -21,9 +21,29 @@
       "nn": 2,
       "commit": "6214e32",
       "decisao": "corrigir",
+      "commit_correcao": "e84259d"
+    },
+    {
+      "nn": 3,
+      "commit": "e84259d",
+      "decisao": "encerrar",
       "commit_correcao": null
     }
   ],
-  "melhorias": null,
-  "final": null
+  "melhorias": {
+    "commit": "e84259d",
+    "commit_implementacao": "e84259d",
+    "aprovacao": {
+      "plano_sha256": "0b6d407de77e44745c755f8907526b4ef2d532f0e09ea34f186518cd420ffe1d",
+      "em": "2026-09-29",
+      "por": "Heverton-dev",
+      "modo": "flag"
+    }
+  },
+  "final": {
+    "commit": "e84259d",
+    "diffstat": "161 files changed, 19784 insertions(+), 520 deletions(-)",
+    "testes_antes": 31,
+    "testes_depois": 43
+  }
 }

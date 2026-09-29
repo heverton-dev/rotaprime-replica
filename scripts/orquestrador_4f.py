@@ -533,9 +533,17 @@ def fechar_worktree(wt_path, repo_root, tentativas=12, intervalo=5):
 
 def configs_mcp_locais():
     """Arquivos de registro de MCP por harness (mesma fonte que o G_UNIVERSAL_HARNESS confere)."""
-    import gestor_dependencias
-    return [Path(os.path.relpath(d["caminho"], gestor_dependencias.ROOT_DIR))
-            for d in gestor_dependencias.DESTINOS_MCP.values()]
+    try:
+        import gestor_dependencias
+        return [Path(os.path.relpath(d["caminho"], gestor_dependencias.ROOT_DIR))
+                for d in gestor_dependencias.DESTINOS_MCP.values()]
+    except ImportError:
+        candidatos = [
+            Path(".agent/mcp.json"),
+            Path(".claude/mcp.json"),
+            Path(".cursor/mcp.json"),
+        ]
+        return [c for c in candidatos]
 
 
 def preparar_worktree_gate_final(wt_path, repo_root):
