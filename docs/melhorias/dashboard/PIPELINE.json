@@ -9,7 +9,13 @@
       "nn": 1,
       "commit": "0975abe",
       "decisao": "corrigir",
-      "commit_correcao": null
+      "commit_correcao": "7780bc0",
+      "aprovacao": {
+        "plano_sha256": "dd2e109aa18538be364a288cc8cd07debb1a5374f501331495bba9f8aa62e06d",
+        "em": "2026-09-29",
+        "por": "Heverton-dev",
+        "modo": "flag"
+      }
     }
   ],
   "melhorias": null,
