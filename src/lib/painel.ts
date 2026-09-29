@@ -348,3 +348,35 @@ export function destinoAcessoPainel(
 
   return null;
 }
+
+export interface EstadoConsultasPainel {
+  rotas: { isPending: boolean; isError?: boolean; data?: unknown };
+  paradas: { isPending: boolean; isLoading?: boolean; isError?: boolean };
+  veiculos: { isPending: boolean; isError?: boolean };
+  perfis: { isPending: boolean; isError?: boolean };
+  custos: { isPending: boolean; isError?: boolean };
+}
+
+/**
+ * Calcula se os indicadores e listas do painel devem exibir o skeleton de carregamento.
+ * Ignora o estado pendente de consultas dependentes (ex: paradas) quando a consulta
+ * primária (rotas) falhou, evitando que o painel fique em skeleton perpétuo junto
+ * ao alerta de erro de sincronização.
+ */
+export function calcularEstaCarregandoPainel(consultas: EstadoConsultasPainel): boolean {
+  if (consultas.rotas.isError) {
+    return false;
+  }
+
+  const paradasCarregando = Boolean(
+    consultas.paradas.isLoading ?? (consultas.rotas.data && consultas.paradas.isPending),
+  );
+
+  return (
+    consultas.rotas.isPending ||
+    paradasCarregando ||
+    consultas.veiculos.isPending ||
+    consultas.perfis.isPending ||
+    consultas.custos.isPending
+  );
+}

@@ -31,6 +31,7 @@ import { euro, minutosEntre, ROUTE_ESTADOS, SLA_PARADA_MIN, STOP_ESTADOS } from 
 import { IncidentesTicker } from "@/components/dashboard/IncidentesTicker";
 import {
   calcularKpisPainel,
+  calcularEstaCarregandoPainel,
   gerarIncidentesPainel,
   buscarParadasPorRotas,
   buscarTodasPaginas,
@@ -399,12 +400,13 @@ function Dashboard() {
     void custos.refetch();
   };
 
-  const estaCarregando =
-    rotas.isPending ||
-    paradas.isPending ||
-    veiculos.isPending ||
-    perfis.isPending ||
-    custos.isPending;
+  const estaCarregando = calcularEstaCarregandoPainel({
+    rotas,
+    paradas,
+    veiculos,
+    perfis,
+    custos,
+  });
   const temErro =
     rotas.isError || paradas.isError || veiculos.isError || perfis.isError || custos.isError;
   const erroMsg =
