@@ -16,6 +16,12 @@
         "por": "Heverton-dev",
         "modo": "flag"
       }
+    },
+    {
+      "nn": 2,
+      "commit": "6214e32",
+      "decisao": "corrigir",
+      "commit_correcao": null
     }
   ],
   "melhorias": null,

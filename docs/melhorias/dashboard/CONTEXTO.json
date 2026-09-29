@@ -3,7 +3,7 @@
   "rota": "dashboard",
   "rota_normalizada": "dashboard",
   "slug": "dashboard",
-  "commit": "0975abe",
+  "commit": "6214e32",
   "profundidade": 2,
   "primarios": [
     "src/routes/_authenticated/dashboard.tsx"
@@ -53,8 +53,8 @@
     "src/components/dashboard/IncidentesTicker.tsx": {
       "papel": "dependencia",
       "nivel": 1,
-      "loc": 80,
-      "sha256": "248e2a6a36b090c88622413f67b7f73ef18a7299a621e068f2d5d05ec7f1529d",
+      "loc": 88,
+      "sha256": "dc0037c0a423d2e7135d0b554ea549bda9e0805b867e0418a593a29d2e57168c",
       "varrido": true,
       "grande": false,
       "sinais": {},
@@ -147,20 +147,24 @@
     "src/lib/auth.tsx": {
       "papel": "dependencia",
       "nivel": 1,
-      "loc": 88,
-      "sha256": "4570f036181cf17476b00f6ca3389a0948e8efcf5eecf80b2059ccbdc3c95eb6",
+      "loc": 106,
+      "sha256": "4f6c774fe051f15d28c65619db67a68b5b5e0a670e09f644813ac6319ea28673",
       "varrido": true,
       "grande": false,
       "sinais": {
+        "console": [
+          71,
+          77
+        ],
         "acesso_dados": [
-          36,
-          39,
-          57,
-          58
+          44,
+          47,
+          66,
+          67
         ],
         "use_effect": [
-          35,
-          48
+          43,
+          56
         ]
       },
       "imports_locais": [
@@ -187,6 +191,19 @@
       "sinais": {},
       "imports_locais": [
         "src/lib/auth.tsx"
+      ]
+    },
+    "src/lib/painel.ts": {
+      "papel": "dependencia",
+      "nivel": 1,
+      "loc": 293,
+      "sha256": "b42788a7d3083ed0d88a8988b3fc964dcf33c984e0aa1e96817f16a2e23a8c17",
+      "varrido": true,
+      "grande": false,
+      "sinais": {},
+      "imports_locais": [
+        "src/lib/domain.ts",
+        "src/components/dashboard/IncidentesTicker.tsx"
       ]
     },
     "src/lib/pwa.ts": {
@@ -245,16 +262,21 @@
     "src/routes/_authenticated/dashboard.tsx": {
       "papel": "primario",
       "nivel": 0,
-      "loc": 417,
-      "sha256": "09b019c9064431513ceadbd2473b8fa1bd1a16e0e388d0b53403a317108d4535",
+      "loc": 748,
+      "sha256": "02c0ffec5e396f7db777182f5cae5dd27418c3d7ced0a78745280a11d7cec997",
       "varrido": true,
       "grande": true,
       "sinais": {
+        "console": [
+          68
+        ],
         "acesso_dados": [
-          94
+          57,
+          249,
+          260
         ],
         "use_effect": [
-          45
+          284
         ]
       },
       "imports_locais": [
@@ -265,15 +287,16 @@
         "src/integrations/supabase/client.ts",
         "src/lib/auth.tsx",
         "src/lib/domain.ts",
+        "src/lib/painel.ts",
         "src/shared/index.ts"
       ],
       "caminho_rota": "/_authenticated/dashboard",
       "opcoes_rota": {
-        "beforeLoad": false,
+        "beforeLoad": true,
         "loader": false,
-        "validateSearch": false,
-        "errorComponent": false,
-        "pendingComponent": false,
+        "validateSearch": true,
+        "errorComponent": true,
+        "pendingComponent": true,
         "notFoundComponent": false,
         "head": true
       }
@@ -456,11 +479,15 @@
     "src/shared/ui/BotaoExportarPdf.tsx": {
       "papel": "dependencia",
       "nivel": 2,
-      "loc": 58,
-      "sha256": "8361679bbf7d4b992cdadc84162d404a0adfcbc878c848d5d2ebef63bacd219b",
+      "loc": 64,
+      "sha256": "fac561cc061c6afdadf5a6c5fc8ef8ffbb0d2650a8a11fd090cc24215172f781",
       "varrido": true,
       "grande": false,
-      "sinais": {},
+      "sinais": {
+        "console": [
+          36
+        ]
+      },
       "imports_locais": [
         "src/components/ui/button.tsx",
         "src/lib/utils.ts"
@@ -789,15 +816,17 @@
     }
   },
   "testes_relacionados": [
+    "tests/auth-roles.test.ts",
     "tests/conciliacao-ui.test.ts",
     "tests/dashboard-ticker.test.ts",
+    "tests/painel.test.ts",
     "tests/seguranca-auditoria.test.ts",
     "tests/shared-triade.test.ts"
   ],
   "totais_sinais": {
-    "acesso_dados": 7,
+    "acesso_dados": 9,
     "catch_vazio": 1,
-    "console": 6,
+    "console": 10,
     "cor_hardcoded": 10,
     "img_sem_alt": 1,
     "key_indice": 3,
