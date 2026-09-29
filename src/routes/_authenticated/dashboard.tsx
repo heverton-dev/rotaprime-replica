@@ -13,6 +13,7 @@ import {
   ListSkeleton,
   Paginacao,
   usePaginacao,
+  SearchInput,
   type FiltroAtivo,
   type Periodo,
 } from "@/shared";
@@ -42,6 +43,9 @@ const dashboardSearchSchema = z.object({
   fim: z.string().optional(),
   estado: z.string().optional(),
   rotaId: z.string().optional(),
+  estafetaId: z.string().optional(),
+  veiculoId: z.string().optional(),
+  busca: z.string().optional(),
 });
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -142,6 +146,9 @@ function Dashboard() {
   const { inicio, fim } = periodo;
   const estado = search.estado ?? "todos";
   const rotaId = search.rotaId ?? "todas";
+  const estafetaId = search.estafetaId ?? "todos";
+  const veiculoId = search.veiculoId ?? "todos";
+  const busca = search.busca ?? "";
 
   const setPeriodo = (p: Periodo) => {
     void navigate({
@@ -169,6 +176,36 @@ function Dashboard() {
       search: (ant: Record<string, string | undefined>) => ({
         ...ant,
         rotaId: novaRota === "todas" ? undefined : novaRota,
+      }),
+      replace: true,
+    });
+  };
+
+  const setEstafetaId = (novoEstafeta: string) => {
+    void navigate({
+      search: (ant: Record<string, string | undefined>) => ({
+        ...ant,
+        estafetaId: novoEstafeta === "todos" ? undefined : novoEstafeta,
+      }),
+      replace: true,
+    });
+  };
+
+  const setVeiculoId = (novoVeiculo: string) => {
+    void navigate({
+      search: (ant: Record<string, string | undefined>) => ({
+        ...ant,
+        veiculoId: novoVeiculo === "todos" ? undefined : novoVeiculo,
+      }),
+      replace: true,
+    });
+  };
+
+  const setBusca = (novaBusca: string) => {
+    void navigate({
+      search: (ant: Record<string, string | undefined>) => ({
+        ...ant,
+        busca: novaBusca.trim() ? novaBusca : undefined,
       }),
       replace: true,
     });
@@ -215,7 +252,18 @@ function Dashboard() {
     },
   });
 
-  // 4. Consulta de Custos (excluindo rejeitados e trazendo route_id para filtros de rota)
+  // 4. Consulta de Estafetas / Perfis
+  const perfis = useQuery({
+    queryKey: ["perfis-painel"],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profiles").select("id, nome").order("nome");
+      if (error) throw error;
+      return (data ?? []) as Array<{ id: string; nome: string | null }>;
+    },
+  });
+
+  // 5. Consulta de Custos (excluindo rejeitados e trazendo route_id para filtros de rota)
   const custos = useQuery({
     queryKey: ["custos-painel", inicio, fim],
     refetchInterval: 60_000,
@@ -231,7 +279,7 @@ function Dashboard() {
     },
   });
 
-  // 5. Relógio para atualização de SLA e timestamp ao vivo
+  // 6. Relógio para atualização de SLA e timestamp ao vivo
   const [agora, setAgora] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => {
@@ -240,16 +288,16 @@ function Dashboard() {
     return () => clearInterval(timer);
   }, []);
 
-  // 6. Cálculo memoizado de KPIs e Incidentes (agregação pura)
+  // 7. Cálculo memoizado de KPIs e Incidentes (agregação pura)
   const kpis = useMemo(() => {
     return calcularKpisPainel(
       rotas.data ?? [],
       paradas.data ?? [],
       custos.data ?? [],
       veiculos.data ?? [],
-      { rotaId, estado, agora },
+      { rotaId, estado, estafetaId, veiculoId, busca, agora },
     );
-  }, [rotas.data, paradas.data, custos.data, veiculos.data, rotaId, estado, agora]);
+  }, [rotas.data, paradas.data, custos.data, veiculos.data, rotaId, estado, estafetaId, veiculoId, busca, agora]);
 
   const paginacaoRotas = usePaginacao(kpis.rotasFiltradas, 10);
 
@@ -259,12 +307,20 @@ function Dashboard() {
 
   // Opções e filtros
   const opcoesEstado = [
-    { valor: "todos", label: "Todos" },
+    { valor: "todos", label: "Todos os estados" },
     ...Object.entries(ROUTE_ESTADOS).map(([valor, item]) => ({ valor, label: item.label })),
   ];
   const opcoesRota = [
-    { valor: "todas", label: "Todas" },
+    { valor: "todas", label: "Todas as rotas" },
     ...(rotas.data ?? []).map((r) => ({ valor: r.id, label: r.nome })),
+  ];
+  const opcoesEstafeta = [
+    { valor: "todos", label: "Todos os estafetas" },
+    ...(perfis.data ?? []).map((p) => ({ valor: p.id, label: p.nome || "Sem nome" })),
+  ];
+  const opcoesVeiculo = [
+    { valor: "todos", label: "Todas as viaturas" },
+    ...(veiculos.data ?? []).map((v) => ({ valor: v.id, label: v.matricula })),
   ];
 
   const filtrosAtivos: FiltroAtivo[] = [];
@@ -282,6 +338,27 @@ function Dashboard() {
       onRemover: () => setRotaId("todas"),
     });
   }
+  if (estafetaId !== "todos") {
+    filtrosAtivos.push({
+      id: "estafeta",
+      label: `Estafeta: ${(perfis.data ?? []).find((p) => p.id === estafetaId)?.nome ?? "selecionado"}`,
+      onRemover: () => setEstafetaId("todos"),
+    });
+  }
+  if (veiculoId !== "todos") {
+    filtrosAtivos.push({
+      id: "veiculo",
+      label: `Viatura: ${(veiculos.data ?? []).find((v) => v.id === veiculoId)?.matricula ?? "selecionada"}`,
+      onRemover: () => setVeiculoId("todos"),
+    });
+  }
+  if (busca) {
+    filtrosAtivos.push({
+      id: "busca",
+      label: `Pesquisa: "${busca}"`,
+      onRemover: () => setBusca(""),
+    });
+  }
 
   const limparFiltros = () => {
     void navigate({
@@ -294,13 +371,20 @@ function Dashboard() {
     void rotas.refetch();
     void paradas.refetch();
     void veiculos.refetch();
+    void perfis.refetch();
     void custos.refetch();
   };
 
-  const estaCarregando = rotas.isPending || paradas.isPending || veiculos.isPending || custos.isPending;
-  const temErro = rotas.isError || paradas.isError || veiculos.isError || custos.isError;
+  const estaCarregando =
+    rotas.isPending || paradas.isPending || veiculos.isPending || perfis.isPending || custos.isPending;
+  const temErro =
+    rotas.isError || paradas.isError || veiculos.isError || perfis.isError || custos.isError;
   const erroMsg =
-    rotas.error?.message || paradas.error?.message || veiculos.error?.message || custos.error?.message;
+    rotas.error?.message ||
+    paradas.error?.message ||
+    veiculos.error?.message ||
+    perfis.error?.message ||
+    custos.error?.message;
 
   // Rótulos dinâmicos conforme período
   const isHoje = inicio === hojeISO() && fim === hojeISO();
@@ -373,9 +457,54 @@ function Dashboard() {
       acoes={<BotaoExportarPdf onExportar={exportarPdf} />}
     >
       <FilterBar ativos={filtrosAtivos} onLimpar={limparFiltros}>
-        <PeriodoFiltro valor={periodo} onChange={setPeriodo} idPrefixo="painel" />
-        <FiltroSelect rotulo="Estado" valor={estado} onChange={setEstado} opcoes={opcoesEstado} />
-        <FiltroSelect rotulo="Rota" valor={rotaId} onChange={setRotaId} opcoes={opcoesRota} />
+        <div className="flex w-full flex-col gap-2.5">
+          {/* Linha 1: Pesquisa Rápida e Filtro de Período */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full">
+            <div className="flex-1 min-w-0">
+              <SearchInput
+                placeholder="Pesquisar rota por nome…"
+                valor={busca}
+                onChange={setBusca}
+                className="w-full sm:w-full sm:max-w-none"
+              />
+            </div>
+            <div className="shrink-0 w-full sm:w-auto">
+              <PeriodoFiltro valor={periodo} onChange={setPeriodo} idPrefixo="painel" />
+            </div>
+          </div>
+
+          {/* Linha 2: Seletores Operacionais em Grid Simétrico */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 w-full">
+            <FiltroSelect
+              rotulo="Estado"
+              valor={estado}
+              onChange={setEstado}
+              opcoes={opcoesEstado}
+              className="w-full min-w-0"
+            />
+            <FiltroSelect
+              rotulo="Rota"
+              valor={rotaId}
+              onChange={setRotaId}
+              opcoes={opcoesRota}
+              className="w-full min-w-0"
+            />
+            <FiltroSelect
+              rotulo="Estafeta"
+              valor={estafetaId}
+              onChange={setEstafetaId}
+              opcoes={opcoesEstafeta}
+              className="w-full min-w-0"
+            />
+            <FiltroSelect
+              rotulo="Viatura"
+              valor={veiculoId}
+              onChange={setVeiculoId}
+              opcoes={opcoesVeiculo}
+              className="w-full min-w-0"
+            />
+          </div>
+        </div>
       </FilterBar>
 
       {temErro ? (

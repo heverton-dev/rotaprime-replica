@@ -127,4 +127,36 @@ describe("A-009 / A-003 / A-005 / A-011: Agregação pura do Painel de Controlo"
     assert.equal(incidentes[0].tipo, "sla_atraso");
     assert.equal(incidentes[0].paradaId, "s3");
   });
+
+  it("filtra rotas e custos por estafetaId, veiculoId e termo de busca", () => {
+    const rotas: RotaPainel[] = [
+      { id: "r1", nome: "Rota Sintra Matinal", data: "2026-09-29", estado: "em_curso", estafeta_id: "user-1", vehicle_id: "v-1", valor_por_parada: 2 },
+      { id: "r2", nome: "Rota Cascais Tarde", data: "2026-09-29", estado: "em_curso", estafeta_id: "user-2", vehicle_id: "v-2", valor_por_parada: 2 },
+    ];
+    const paradas: ParadaPainel[] = [
+      { id: "s1", route_id: "r1", ordem: 1, cliente: "Cli A", morada: "Rua A", estado: "concluida" },
+      { id: "s2", route_id: "r2", ordem: 1, cliente: "Cli B", morada: "Rua B", estado: "concluida" },
+    ];
+    const custos: CustoPainel[] = [
+      { id: "c1", valor: 25, route_id: "r1", estado: "aprovado" },
+      { id: "c2", valor: 40, route_id: "r2", estado: "aprovado" },
+    ];
+
+    // Filtro por estafeta user-1
+    const resEstafeta = calcularKpisPainel(rotas, paradas, custos, [], { estafetaId: "user-1" });
+    assert.equal(resEstafeta.rotasFiltradas.length, 1);
+    assert.equal(resEstafeta.rotasFiltradas[0].id, "r1");
+    assert.equal(resEstafeta.totalCustos, 25);
+
+    // Filtro por veiculo v-2
+    const resVeiculo = calcularKpisPainel(rotas, paradas, custos, [], { veiculoId: "v-2" });
+    assert.equal(resVeiculo.rotasFiltradas.length, 1);
+    assert.equal(resVeiculo.rotasFiltradas[0].id, "r2");
+    assert.equal(resVeiculo.totalCustos, 40);
+
+    // Filtro por busca textual
+    const resBusca = calcularKpisPainel(rotas, paradas, custos, [], { busca: "sintra" });
+    assert.equal(resBusca.rotasFiltradas.length, 1);
+    assert.equal(resBusca.rotasFiltradas[0].nome, "Rota Sintra Matinal");
+  });
 });

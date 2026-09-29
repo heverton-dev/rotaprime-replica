@@ -43,6 +43,9 @@ export interface VeiculoPainel {
 export interface FiltrosPainel {
   rotaId?: string;
   estado?: string;
+  estafetaId?: string;
+  veiculoId?: string;
+  busca?: string;
   agora?: Date;
 }
 
@@ -79,12 +82,18 @@ export function calcularKpisPainel(
 ): KpisPainelResultado {
   const rotaIdFiltro = filtros.rotaId && filtros.rotaId !== "todas" ? filtros.rotaId : null;
   const estadoFiltro = filtros.estado && filtros.estado !== "todos" ? filtros.estado : null;
+  const estafetaIdFiltro = filtros.estafetaId && filtros.estafetaId !== "todos" ? filtros.estafetaId : null;
+  const veiculoIdFiltro = filtros.veiculoId && filtros.veiculoId !== "todos" ? filtros.veiculoId : null;
+  const buscaFiltro = filtros.busca?.trim().toLowerCase() || null;
   const agoraIso = (filtros.agora ?? new Date()).toISOString();
 
   // 1. Filtrar rotas
   const rotasFiltradas = rotas.filter((r) => {
     if (rotaIdFiltro && r.id !== rotaIdFiltro) return false;
     if (estadoFiltro && r.estado !== estadoFiltro) return false;
+    if (estafetaIdFiltro && r.estafeta_id !== estafetaIdFiltro) return false;
+    if (veiculoIdFiltro && r.vehicle_id !== veiculoIdFiltro) return false;
+    if (buscaFiltro && !r.nome.toLowerCase().includes(buscaFiltro)) return false;
     return true;
   });
 
@@ -162,10 +171,17 @@ export function calcularKpisPainel(
     return total + feitas * tarifa;
   }, 0);
 
-  // 5. Custos operacionais do período (excluindo despesas rejeitadas e aplicando filtro de rota se ativo)
+  // 5. Custos operacionais do período (excluindo despesas rejeitadas e aplicando filtros de rota se ativos)
   const custosValidos = custos.filter((c) => {
     if (c.estado === "rejeitado") return false;
     if (rotaIdFiltro && c.route_id !== rotaIdFiltro) return false;
+    if (
+      (estafetaIdFiltro || veiculoIdFiltro || buscaFiltro) &&
+      c.route_id &&
+      !idsFiltrados.has(c.route_id)
+    ) {
+      return false;
+    }
     return true;
   });
 
