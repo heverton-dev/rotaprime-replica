@@ -33,6 +33,7 @@ import {
   calcularKpisPainel,
   gerarIncidentesPainel,
   buscarParadasPorRotas,
+  buscarTodasPaginas,
   type RotaPainel,
   type CustoPainel,
   type VeiculoPainel,
@@ -216,14 +217,15 @@ function Dashboard() {
     queryKey: ["rotas-painel", inicio, fim],
     refetchInterval: 30_000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("delivery_routes")
-        .select("id, nome, data, estado, valor_por_parada, estafeta_id, vehicle_id")
-        .gte("data", inicio)
-        .lte("data", fim)
-        .order("nome");
-      if (error) throw error;
-      return (data ?? []) as RotaPainel[];
+      return await buscarTodasPaginas<RotaPainel>((de, limite) =>
+        supabase
+          .from("delivery_routes")
+          .select("id, nome, data, estado, valor_por_parada, estafeta_id, vehicle_id")
+          .gte("data", inicio)
+          .lte("data", fim)
+          .order("nome")
+          .range(de, de + limite - 1),
+      );
     },
   });
 
@@ -268,14 +270,15 @@ function Dashboard() {
     queryKey: ["custos-painel", inicio, fim],
     refetchInterval: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("expenses")
-        .select("id, valor, estado, route_id, data")
-        .neq("estado", "rejeitado")
-        .gte("data", inicio)
-        .lte("data", fim);
-      if (error) throw error;
-      return (data ?? []) as CustoPainel[];
+      return await buscarTodasPaginas<CustoPainel>((de, limite) =>
+        supabase
+          .from("expenses")
+          .select("id, valor, estado, route_id, data")
+          .neq("estado", "rejeitado")
+          .gte("data", inicio)
+          .lte("data", fim)
+          .range(de, de + limite - 1),
+      );
     },
   });
 

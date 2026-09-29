@@ -253,6 +253,39 @@ export function gerarIncidentesPainel(
 }
 
 /**
+ * Limite padrão de linhas devolvido pelo PostgREST antes de truncar a resposta.
+ */
+export const LIMITE_PAGINA_POSTGREST = 1000;
+
+interface PaginaPostgrest<T> {
+  data: T[] | null;
+  error: { message: string } | null;
+}
+
+/**
+ * Percorre páginas de 1000 em 1000 até receber uma página incompleta, evitando a
+ * truncagem silenciosa do PostgREST. `buscarPagina` recebe o deslocamento e o
+ * tamanho da página e devolve a consulta já montada com `.range()`.
+ */
+export async function buscarTodasPaginas<T>(
+  buscarPagina: (de: number, limite: number) => PromiseLike<PaginaPostgrest<T>>,
+  limite: number = LIMITE_PAGINA_POSTGREST,
+): Promise<T[]> {
+  const todas: T[] = [];
+  let de = 0;
+
+  for (;;) {
+    const { data, error } = await buscarPagina(de, limite);
+    if (error) throw error;
+    const linhas = data ?? [];
+    todas.push(...linhas);
+
+    if (linhas.length < limite) return todas;
+    de += limite;
+  }
+}
+
+/**
  * Busca paradas em lotes particionados para evitar limites de URL PostgREST
  * e garantir paginação completa caso ultrapasse 1000 paradas.
  */
@@ -267,30 +300,19 @@ export async function buscarParadasPorRotas(
 
   for (let i = 0; i < routeIds.length; i += tamanhoLote) {
     const chunk = routeIds.slice(i, i + tamanhoLote);
-    let de = 0;
-    const limite = 1000;
-    let continuar = true;
 
-    while (continuar) {
-      const { data, error } = await supabaseClient
+    const paradas = await buscarTodasPaginas<ParadaPainel>((de, limite) =>
+      supabaseClient
         .from("stops")
         .select(
           "id, route_id, ordem, cliente, morada, estado, lat, lng, iniciada_em, concluida_em, tipo",
         )
         .in("route_id", chunk)
         .order("ordem")
-        .range(de, de + limite - 1);
+        .range(de, de + limite - 1),
+    );
 
-      if (error) throw error;
-      const linhas = (data ?? []) as ParadaPainel[];
-      todasParadas.push(...linhas);
-
-      if (linhas.length < limite) {
-        continuar = false;
-      } else {
-        de += limite;
-      }
-    }
+    todasParadas.push(...paradas);
   }
 
   return todasParadas;
