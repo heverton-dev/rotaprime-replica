@@ -272,6 +272,12 @@ def cmd_registrar(a: argparse.Namespace) -> int:
             _msg(f"Fase 02 não iniciada (rode: melhorias {slug})")
             return 1
         itens = N.parse_itens(N.ler(sub / C.ARQ_MELHORIAS_CICLO))
+    etapa = estado["melhorias"] if tipo == "melhorias" else C._ciclo(estado, nn)
+    if tipo == "melhorias" or nn in C.CICLOS_COM_PAUSA:
+        pend = C.erros_aprovacao(etapa, sub)
+        if pend:
+            _msg(f"pausa obrigatória: {pend[0]}")
+            return 1
     erros = C.erros_registro(sub, itens, RAIZ, tipo)
     if erros:
         _msg("handoffs incompletos:")

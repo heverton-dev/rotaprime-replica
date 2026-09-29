@@ -300,6 +300,7 @@ class TestCliBloqueia(Base):
     def test_registrar_sem_handoff(self) -> None:
         self.r.ciclo01_auditado()
         self.r.cli("plano", "foo", "--ciclo", "01")
+        self.r.cli("aprovar", "foo", "--ciclo", "01", "--confirmo", "foo")
         res = self.r.cli("registrar", "foo", "--ciclo", "01")
         self.assertEqual(res.returncode, 1)
         self.assertIn("handoff ausente", res.stdout)
@@ -425,6 +426,15 @@ class TestAprovacaoEEvolucao(Base):
         res = self.r.cli("evoluir", "foo", "--ciclo", "01")
         self.assertEqual(res.returncode, 1)
         self.assertIn("RELATORIO-01-ACHADOS.md", res.stdout)
+
+    def test_registrar_sem_aprovacao(self) -> None:
+        self.r.ciclo01_auditado()
+        self.r.cli("plano", "foo", "--ciclo", "01")
+        self.r.escrever("tests/foo.test.ts", "// t\n")
+        self.r.escrever("docs/melhorias/foo/correcao-foo-01/handoff/A-001.md", HANDOFF_FIX)
+        res = self.r.cli("registrar", "foo", "--ciclo", "01")
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("pausa obrigatória", res.stdout)
 
     def test_plano_declara_gate_do_ticket(self) -> None:
         self.r.ciclo01_auditado()
