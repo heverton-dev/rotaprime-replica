@@ -26,7 +26,14 @@ describe("A-009 / A-003 / A-005 / A-011: Agregação pura do Painel de Controlo"
       { id: "r1", nome: "Rota 1", data: "2026-09-29", estado: "concluida", valor_por_parada: 2.5 },
     ];
     const paradas: ParadaPainel[] = [
-      { id: "s1", route_id: "r1", ordem: 1, cliente: "Cli 1", morada: "Rua A", estado: "concluida" },
+      {
+        id: "s1",
+        route_id: "r1",
+        ordem: 1,
+        cliente: "Cli 1",
+        morada: "Rua A",
+        estado: "concluida",
+      },
     ];
     const custos: CustoPainel[] = [
       { id: "c1", valor: 50, estado: "aprovado" },
@@ -43,12 +50,32 @@ describe("A-009 / A-003 / A-005 / A-011: Agregação pura do Painel de Controlo"
 
   it("A-005: filtra custos por rota quando filtro de rota está ativo", () => {
     const rotas: RotaPainel[] = [
-      { id: "r1", nome: "Rota Centro", data: "2026-09-29", estado: "em_curso", valor_por_parada: 3 },
+      {
+        id: "r1",
+        nome: "Rota Centro",
+        data: "2026-09-29",
+        estado: "em_curso",
+        valor_por_parada: 3,
+      },
       { id: "r2", nome: "Rota Norte", data: "2026-09-29", estado: "em_curso", valor_por_parada: 3 },
     ];
     const paradas: ParadaPainel[] = [
-      { id: "s1", route_id: "r1", ordem: 1, cliente: "Cli 1", morada: "Rua 1", estado: "concluida" },
-      { id: "s2", route_id: "r2", ordem: 1, cliente: "Cli 2", morada: "Rua 2", estado: "concluida" },
+      {
+        id: "s1",
+        route_id: "r1",
+        ordem: 1,
+        cliente: "Cli 1",
+        morada: "Rua 1",
+        estado: "concluida",
+      },
+      {
+        id: "s2",
+        route_id: "r2",
+        ordem: 1,
+        cliente: "Cli 2",
+        morada: "Rua 2",
+        estado: "concluida",
+      },
     ];
     const custos: CustoPainel[] = [
       { id: "c1", valor: 15, route_id: "r1", estado: "aprovado" },
@@ -130,12 +157,42 @@ describe("A-009 / A-003 / A-005 / A-011: Agregação pura do Painel de Controlo"
 
   it("filtra rotas e custos por estafetaId, veiculoId e termo de busca", () => {
     const rotas: RotaPainel[] = [
-      { id: "r1", nome: "Rota Sintra Matinal", data: "2026-09-29", estado: "em_curso", estafeta_id: "user-1", vehicle_id: "v-1", valor_por_parada: 2 },
-      { id: "r2", nome: "Rota Cascais Tarde", data: "2026-09-29", estado: "em_curso", estafeta_id: "user-2", vehicle_id: "v-2", valor_por_parada: 2 },
+      {
+        id: "r1",
+        nome: "Rota Sintra Matinal",
+        data: "2026-09-29",
+        estado: "em_curso",
+        estafeta_id: "user-1",
+        vehicle_id: "v-1",
+        valor_por_parada: 2,
+      },
+      {
+        id: "r2",
+        nome: "Rota Cascais Tarde",
+        data: "2026-09-29",
+        estado: "em_curso",
+        estafeta_id: "user-2",
+        vehicle_id: "v-2",
+        valor_por_parada: 2,
+      },
     ];
     const paradas: ParadaPainel[] = [
-      { id: "s1", route_id: "r1", ordem: 1, cliente: "Cli A", morada: "Rua A", estado: "concluida" },
-      { id: "s2", route_id: "r2", ordem: 1, cliente: "Cli B", morada: "Rua B", estado: "concluida" },
+      {
+        id: "s1",
+        route_id: "r1",
+        ordem: 1,
+        cliente: "Cli A",
+        morada: "Rua A",
+        estado: "concluida",
+      },
+      {
+        id: "s2",
+        route_id: "r2",
+        ordem: 1,
+        cliente: "Cli B",
+        morada: "Rua B",
+        estado: "concluida",
+      },
     ];
     const custos: CustoPainel[] = [
       { id: "c1", valor: 25, route_id: "r1", estado: "aprovado" },
@@ -158,5 +215,46 @@ describe("A-009 / A-003 / A-005 / A-011: Agregação pura do Painel de Controlo"
     const resBusca = calcularKpisPainel(rotas, paradas, custos, [], { busca: "sintra" });
     assert.equal(resBusca.rotasFiltradas.length, 1);
     assert.equal(resBusca.rotasFiltradas[0].nome, "Rota Sintra Matinal");
+  });
+
+  it("A-001: restringe custos às rotas filtradas quando o filtro de estado está ativo", () => {
+    const rotas: RotaPainel[] = [
+      { id: "r1", nome: "Rota Ativa", data: "2026-09-29", estado: "em_curso", valor_por_parada: 2 },
+      {
+        id: "r2",
+        nome: "Rota Concluída",
+        data: "2026-09-29",
+        estado: "concluida",
+        valor_por_parada: 2,
+      },
+    ];
+    const paradas: ParadaPainel[] = [
+      {
+        id: "s1",
+        route_id: "r1",
+        ordem: 1,
+        cliente: "Cli A",
+        morada: "Rua A",
+        estado: "concluida",
+      },
+      {
+        id: "s2",
+        route_id: "r2",
+        ordem: 1,
+        cliente: "Cli B",
+        morada: "Rua B",
+        estado: "concluida",
+      },
+    ];
+    const custos: CustoPainel[] = [
+      { id: "c1", valor: 25, route_id: "r1", estado: "aprovado" },
+      { id: "c2", valor: 40, route_id: "r2", estado: "aprovado" },
+    ];
+
+    // Filtro por estado "em_curso": r2 (concluída) deve ser excluída e seu custo c2 não pode entrar no totalCustos
+    const res = calcularKpisPainel(rotas, paradas, custos, [], { estado: "em_curso" });
+    assert.equal(res.rotasFiltradas.length, 1);
+    assert.equal(res.rotasFiltradas[0].id, "r1");
+    assert.equal(res.totalCustos, 25);
   });
 });

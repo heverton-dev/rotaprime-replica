@@ -48,10 +48,7 @@ export function BotaoExportarPdf({
       onClick={() => void handleClick()}
       title={texto}
       aria-label={texto}
-      className={cn(
-        iconOnly && "size-9 sm:size-10 touch-target shrink-0",
-        className,
-      )}
+      className={cn(iconOnly && "size-9 sm:size-10 touch-target shrink-0", className)}
     >
       {emProgresso ? (
         <Loader2 className={cn("size-4 animate-spin", !iconOnly && "mr-1.5")} />
