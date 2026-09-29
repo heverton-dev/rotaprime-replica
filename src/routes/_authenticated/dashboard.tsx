@@ -673,7 +673,7 @@ function Dashboard() {
                     {
                       label: rotuloCustos,
                       valor: euro(kpis.totalCustos),
-                      contexto: `${(custos.data ?? []).length} despesas registadas`,
+                      contexto: `${kpis.totalDespesas} despesas registadas`,
                       tone: kpis.totalCustos > 0 ? "warning" : "muted",
                     },
                     {

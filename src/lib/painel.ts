@@ -66,6 +66,7 @@ export interface KpisPainelResultado {
   slaCumprido: number | null;
   proventos: number;
   totalCustos: number;
+  totalDespesas: number;
   resultadoLiquido: number;
   carrinhasAtivas: number;
 }
@@ -189,6 +190,7 @@ export function calcularKpisPainel(
   });
 
   const totalCustos = custosValidos.reduce((acc, c) => acc + Number(c.valor ?? 0), 0);
+  const totalDespesas = custosValidos.length;
   const resultadoLiquido = proventos - totalCustos;
 
   // 6. Veículos ativos
@@ -210,6 +212,7 @@ export function calcularKpisPainel(
     slaCumprido,
     proventos,
     totalCustos,
+    totalDespesas,
     resultadoLiquido,
     carrinhasAtivas,
   };
